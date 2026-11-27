@@ -9,13 +9,21 @@ ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / 'proposals/RP-004/v0.3/irrm_engine.py'
 
 
-def evaluate(data):
+def load_engine():
     if sys.flags.optimize:
         raise RuntimeError('参考引擎必须在禁用优化的 Python 中运行')
     spec = importlib.util.spec_from_file_location('irrm_engine', ENGINE)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    return module
+
+
+def evaluate(data, *, module=None):
+    if sys.flags.optimize:
+        raise RuntimeError('参考引擎必须在禁用优化的 Python 中运行')
+    module = load_engine() if module is None else module
+    module.shape(data)
     engine = module.Engine(data['roles'], data['authorities'])
     for registration in data['configurations']:
         engine.registry.register(registration['content'], registration['actor'], registration['at'])
@@ -34,8 +42,10 @@ def main():
     parser.add_argument('--input', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     args = parser.parse_args()
-    data = json.loads(args.input.read_text(encoding='utf-8'))
-    result = evaluate(data)
+    module = load_engine()
+    # 外部 JSON 必须在任何字段取值和求值之前通过冻结解析器。
+    data = module.parse(args.input.read_text(encoding='utf-8'))
+    result = evaluate(data, module=module)
     with args.out.open('x', encoding='utf-8', newline='\n') as stream:
         json.dump(result, stream, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
         stream.write('\n')
