@@ -1,0 +1,2 @@
+# Preserve original frozen artifact bytes, including line endings.
+* -text

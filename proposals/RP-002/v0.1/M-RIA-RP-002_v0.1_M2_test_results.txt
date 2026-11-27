@@ -1,0 +1,13 @@
+ST01 candidate directory IDs and group sizes: 19/19 PASS
+ST02 legacy crosswalk row coverage: 28/28 PASS (semantic correctness not automated)
+AT01 group counts and candidate weight sums: PASS
+AT02 group interval endpoint enumeration: 1338/1338 PASS
+AT03 document example: IRI5=69.53125; bridge IRI7=72.1875; PASS
+AT04 document U example: [63.671875,73.046875]; I=-1; PASS
+AT05 independent E/F unknown states: PASS
+AT06 all 19 single-variable unit contributions: PASS
+AT07 range extrema and all-unknown bounds: PASS
+AT08 exact decimal threshold and endpoints: PASS
+AT09 zero-weight unknown: PASS
+AT10 input validation cases: 11/11 PASS
+RESULT: all 12 test groups passed. CT01-CT18 are manual normative cases, not automated or empirical results.

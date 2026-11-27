@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+/private-data/
+/real-cases/
+/reviewer-identities/
+/unblinded-data/
