@@ -1,0 +1,1 @@
+case_id,organization_id,cluster_id,kind,problem_stratum,original_cutoff,source_basis,scope,evidence_manifest_hash,permission_basis,old_config_hash,new_config_hash,eligible,exclusion_reason,coordinator,registered_at

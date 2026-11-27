@@ -1,0 +1,1 @@
+{"authorities":{"appeals":["dataB"],"logs":["dataA"]},"roles":{"approver":["config_approver"],"issuer":["g1_issuer"],"locker":["case_locker"],"r1":["reviewer"],"r2":["reviewer"]}}

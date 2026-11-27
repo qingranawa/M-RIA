@@ -1,0 +1,72 @@
+{
+  "schema": "JOINT-M5-M6-2",
+  "mode": "REAL_PILOT",
+  "study_id": null,
+  "approval_id": null,
+  "custodian": null,
+  "scope_reason": null,
+  "frozen_at": null,
+  "organization_id": null,
+  "cohorts": {
+    "calibration": [],
+    "validation": []
+  },
+  "minimum": {
+    "calibration": {
+      "resolved": null,
+      "clusters": null,
+      "approve_reference": null,
+      "reject_reference": null
+    },
+    "validation": {
+      "resolved": null,
+      "clusters": null,
+      "approve_reference": null,
+      "reject_reference": null
+    }
+  },
+  "allowed_new_config_hashes": [],
+  "loss": {
+    "exact": 0,
+    "discordant_approval": null,
+    "discordant_rejection": null,
+    "uncertainty_or_investigation_difference": null,
+    "startup_authorization_difference": null
+  },
+  "validation_criteria": {
+    "max_mean_loss": null,
+    "max_relative_approval_rate": null,
+    "max_relative_rejection_rate": null,
+    "min_resolved_coverage": null,
+    "max_pending_on_approve_rate": null,
+    "max_pending_on_reject_rate": null
+  },
+  "candidates": [
+    {
+      "id": "baseline-five",
+      "formula": "IRI5",
+      "weights": {
+        "P": 25,
+        "S": 15,
+        "N": 20,
+        "C": 10,
+        "R": 10
+      },
+      "threshold": 70
+    },
+    {
+      "id": "baseline-seven",
+      "formula": "IRI7",
+      "weights": {
+        "P": 25,
+        "S": 15,
+        "N": 20,
+        "C": 10,
+        "R": 10,
+        "E": 15,
+        "F": 5
+      },
+      "threshold": 70
+    }
+  ]
+}

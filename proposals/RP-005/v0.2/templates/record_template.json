@@ -1,0 +1,11 @@
+{
+  "schema": "RP005-pilot-2",
+  "mode": "REAL_PILOT",
+  "model_reviewers": [],
+  "reference_reviewers": [],
+  "seed": null,
+  "enrolled": [],
+  "assignments": {},
+  "flow": {},
+  "cases": []
+}

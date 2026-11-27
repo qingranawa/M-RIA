@@ -1,0 +1,24 @@
+PIL01 frozen M4 regression including M1-M3: PASS
+PIL02 ten synthetic archives replay, four-arm coverage and blocked denominator: PASS
+PIL03 counterbalanced assignment: PASS
+PIL04 missing grade separate from zero: PASS
+PIL05 exact and degenerate kappa: PASS
+PIL06 nonconsensus reference not forced: PASS
+PIL07 pending distinct from rejection and authorization difference: PASS
+PIL08 P01 content return and ordinal raw-grade distribution: PASS
+PIL09 individual arm results use frozen M1: PASS
+PIL10 overlapping panels rejected: PASS
+PIL11 real/synthetic mixing rejected: PASS
+PIL12 archive pin substitution rejected: PASS
+PIL13 unblinded and order mismatch rejected: PASS
+PIL14 reference hindsight and out-of-pack evidence rejected: PASS
+PIL15 time missing stays missing, D not calibrated: PASS
+PIL16 report determinism: PASS
+PIL17 original allocation retained, withdrawals and missing reviewers accounted: PASS
+PIL18 independent seals, late seals and altered records rejected: PASS
+PIL19 late P01 return excludes BCD from primary analysis but preserves diagnostic records: PASS
+PIL20 A-only execution, screen time, missing vs not executed: PASS
+PIL21 independently pinned actual submission order; ties and deviation excluded: PASS
+PIL22 frozen strata and clusters; registered cost versions and tamper rejection: PASS
+PIL23 platform newline adapter and complete frozen regression: PASS
+TOTAL 23/23 groups PASS; constructed verification only; real cases=0, human reviewers=0.

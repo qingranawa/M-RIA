@@ -1,0 +1,21 @@
+BL01 frozen baseline stdout byte match (3): PASS
+EN01 all 19 measures and four-arm results: PASS
+EN02 dual-directory facts 4x4 complete tuples: PASS
+EN03 pending and factual U separation: PASS
+EN04 P01 actual fact ID closure and conflict: PASS
+EN05 severity aggregation and zero events: PASS
+EN06 multiple grants signing and revocation, audit integrity: PASS
+EN07 immutable config and case locks: PASS
+EN08 joint reviewer interval and unknown proportion: PASS
+EN09 exact thresholds, resource input, 162 decision states: PASS
+EN10 trial isolation and G1-B: PASS
+EN11 prospective, U checklist, NA, threshold boundary, config shape: PASS
+EN12 cross-process archive reconstruction: PASS
+EN13 plan freeze and separate RICM interval: PASS
+EN14 simulated B signing and condition confirmation: PASS
+EN15 per-event population denominator: PASS
+EN16 valid factual U with passing lower bound: PASS
+EN17 raw ordinal before U (review counterexample): PASS
+EN18 raw validation across active inputs and masked ancestors: PASS
+EN19 organization scope freeze, lock, evaluation and replay: PASS
+TOTAL 20/20 groups PASS; synthetic reference-engine checks only.

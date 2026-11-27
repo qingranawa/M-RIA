@@ -1,0 +1,17 @@
+{
+  "plan_sha256": null,
+  "calibration_sha256": null,
+  "selected": null,
+  "custodian": null,
+  "approval_id": null,
+  "m5_review_id": null,
+  "validation_access_confirmed": false,
+  "locked_at": null,
+  "m5_review": {
+    "id": null,
+    "report_version": null,
+    "calibration_sha256": null,
+    "reviewed_at": null,
+    "reviewer": null
+  }
+}
