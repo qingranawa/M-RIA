@@ -1,0 +1,10 @@
+test_deleted (__main__.AnchorTampering.test_deleted) ... ok
+test_executable_mode (__main__.AnchorTampering.test_executable_mode) ... ok
+test_modified_and_registry_synchronized (__main__.AnchorTampering.test_modified_and_registry_synchronized) ... ok
+test_original (__main__.AnchorTampering.test_original) ... ok
+test_removed_registry_entry (__main__.AnchorTampering.test_removed_registry_entry) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.318s
+
+OK

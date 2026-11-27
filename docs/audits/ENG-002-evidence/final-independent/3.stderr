@@ -1,0 +1,9 @@
+test_archive_restoration_in_fresh_process (__main__.M4Security.test_archive_restoration_in_fresh_process) ... ok
+test_cli_rejects_without_creating_or_overwriting (__main__.M4Security.test_cli_rejects_without_creating_or_overwriting) ... ok
+test_exact_json_and_shape (__main__.M4Security.test_exact_json_and_shape) ... ok
+test_roles_and_archive_trust (__main__.M4Security.test_roles_and_archive_trust) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.086s
+
+OK

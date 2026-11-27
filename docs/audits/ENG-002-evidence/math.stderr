@@ -1,0 +1,11 @@
+test_authorization_is_not_decision (__main__.IndependentMath.test_authorization_is_not_decision) ... ok
+test_exhaustive_interval_corners (__main__.IndependentMath.test_exhaustive_interval_corners) ... ok
+test_g1_all_162_states (__main__.IndependentMath.test_g1_all_162_states) ... ok
+test_iri7_and_iri5 (__main__.IndependentMath.test_iri7_and_iri5) ... ok
+test_normalize_reviewer_aggregate_disagreement (__main__.IndependentMath.test_normalize_reviewer_aggregate_disagreement) ... ok
+test_quant_equality (__main__.IndependentMath.test_quant_equality) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.006s
+
+OK

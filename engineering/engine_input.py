@@ -44,7 +44,13 @@ def main():
     args = parser.parse_args()
     module = load_engine()
     # 外部 JSON 必须在任何字段取值和求值之前通过冻结解析器。
-    data = module.parse(args.input.read_text(encoding='utf-8'))
+    # Bound the read itself as well as the parser.  Reading an arbitrary file
+    # completely before parse() checks its size defeats the input resource cap.
+    with args.input.open('rb') as stream:
+        raw = stream.read(4_000_001)
+    if len(raw) > 4_000_000:
+        raise ValueError('JSON too large')
+    data = module.parse(raw.decode('utf-8'))
     result = evaluate(data, module=module)
     with args.out.open('x', encoding='utf-8', newline='\n') as stream:
         json.dump(result, stream, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)

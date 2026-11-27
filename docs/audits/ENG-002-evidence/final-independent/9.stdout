@@ -1,0 +1,9 @@
+{
+  "registry_sha256": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50",
+  "registered_files": 331,
+  "sha256_manifests": 14,
+  "manifest_entries": 348,
+  "zip_files": 17,
+  "failures": [],
+  "passed": true
+}

@@ -1,0 +1,12 @@
+test_complete_zero_events (__main__.SQSConformance.test_complete_zero_events) ... ok
+test_known_coverage_over_population_with_unknown_dependency_rejected (__main__.SQSConformance.test_known_coverage_over_population_with_unknown_dependency_rejected) ... expected failure
+test_mapping_and_bounds (__main__.SQSConformance.test_mapping_and_bounds) ... ok
+test_p01_closure_and_conflict (__main__.SQSConformance.test_p01_closure_and_conflict) ... ok
+test_s01_s02_s03_s04_units (__main__.SQSConformance.test_s01_s02_s03_s04_units) ... ok
+test_s03_aggregate_before_cap (__main__.SQSConformance.test_s03_aggregate_before_cap) ... ok
+test_same_impossible_coverage_without_unknown_is_rejected (__main__.SQSConformance.test_same_impossible_coverage_without_unknown_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.058s
+
+OK (expected failures=1)

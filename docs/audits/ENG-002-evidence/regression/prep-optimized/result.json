@@ -1,0 +1,32 @@
+{
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "system": "Linux",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "utc": "2026-11-27T13:15:34.075486+00:00",
+  "archive_sha256": "bbdb3e3cba7511b7a78c647ed2f21d0b3de95c586f21b8831e5cd0c3a1b74c2f",
+  "status": "PASS",
+  "scope": "constructed regression only; no real trial or human data",
+  "launcher_optimization_level": 2,
+  "inherited_PYTHONOPTIMIZE": "2",
+  "validation_PYTHONOPTIMIZE": "0",
+  "assertion_probe": {
+    "direct": {
+      "optimization_level": "0",
+      "returncode": 1,
+      "assertion_triggered": true
+    },
+    "descendant": {
+      "optimization_level": "0",
+      "returncode": 1,
+      "assertion_triggered": true
+    }
+  },
+  "assertions_enabled": true,
+  "top_manifest_count": 45,
+  "baseline_manifest_count": 20,
+  "returncode": 0,
+  "stdout_sha256": "402ecd1ece63abbe1a0809dbc41aca75add89bc6715fdd1acc3c141e2008ec9c",
+  "normalized_stdout_matches": true,
+  "frozen_files_unchanged": true,
+  "windows_actual_run_passed": false
+}

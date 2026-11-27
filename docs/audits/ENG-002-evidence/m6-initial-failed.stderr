@@ -1,0 +1,20 @@
+test_early_unblind_and_selected_candidate_change_rejected (__main__.IntegrationChronology.test_early_unblind_and_selected_candidate_change_rejected) ... FAIL
+test_all_pending_never_passes (__main__.JointChecks.test_all_pending_never_passes) ... ok
+test_direct_conflicts_and_exact_upper_bound (__main__.JointChecks.test_direct_conflicts_and_exact_upper_bound) ... ok
+test_independent_cluster_count (__main__.JointChecks.test_independent_cluster_count) ... ok
+test_missing_class_cannot_pass (__main__.JointChecks.test_missing_class_cannot_pass) ... ok
+test_preregistered_overlap_rejected (__main__.JointChecks.test_preregistered_overlap_rejected) ... ok
+
+======================================================================
+FAIL: test_early_unblind_and_selected_candidate_change_rejected (__main__.IntegrationChronology.test_early_unblind_and_selected_candidate_change_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/M-RIA/tests/eng002/test_joint_independent.py", line 117, in test_early_unblind_and_selected_candidate_change_rejected
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 7.496s
+
+FAILED (failures=1)
