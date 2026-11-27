@@ -1,4 +1,8 @@
+test_all_mapping_anchor_values_and_fractional_values (__main__.SQSConformance.test_all_mapping_anchor_values_and_fractional_values) ... ok
+test_checklist_constructs_are_not_implicitly_reused (__main__.SQSConformance.test_checklist_constructs_are_not_implicitly_reused) ... ok
 test_complete_zero_events (__main__.SQSConformance.test_complete_zero_events) ... ok
+test_e02_bounded_ratio_and_c02_ordinal (__main__.SQSConformance.test_e02_bounded_ratio_and_c02_ordinal) ... ok
+test_each_checklist_construct_range_unknown_and_empty (__main__.SQSConformance.test_each_checklist_construct_range_unknown_and_empty) ... ok
 test_engine_s_window_unknown_and_zero_cases (__main__.SQSConformance.test_engine_s_window_unknown_and_zero_cases) ... ok
 test_engine_zero_events_cumulative_ratio (__main__.SQSConformance.test_engine_zero_events_cumulative_ratio) ... ok
 test_fact_after_cutoff_is_rejected (__main__.SQSConformance.test_fact_after_cutoff_is_rejected) ... ok
@@ -13,6 +17,6 @@ test_s03_aggregate_before_cap (__main__.SQSConformance.test_s03_aggregate_before
 test_same_impossible_coverage_without_unknown_is_rejected (__main__.SQSConformance.test_same_impossible_coverage_without_unknown_is_rejected) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 0.525s
+Ran 17 tests in 3.357s
 
 OK (expected failures=3)

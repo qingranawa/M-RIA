@@ -1,0 +1,28 @@
+test_b_issue_and_confirm (__main__.Workflows.test_b_issue_and_confirm) ... ok
+test_d_grant_sign_and_revoke (__main__.Workflows.test_d_grant_sign_and_revoke) ... ERROR
+test_d_threshold_does_not_change_abc (__main__.Workflows.test_d_threshold_does_not_change_abc) ... ok
+test_new_e_excluded_from_five_dimension_index (__main__.Workflows.test_new_e_excluded_from_five_dimension_index) ... ok
+test_old_score_affects_A_only (__main__.Workflows.test_old_score_affects_A_only) ... ok
+test_reviewers_unknown_and_dissent_preserved (__main__.Workflows.test_reviewers_unknown_and_dissent_preserved) ... ok
+
+======================================================================
+ERROR: test_d_grant_sign_and_revoke (__main__.Workflows.test_d_grant_sign_and_revoke)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/M-RIA/tests/eng002/test_math_workflows.py", line 90, in test_d_grant_sign_and_revoke
+    e.permissions.revoke('g','dataA','2026-01-03T00:00:00Z')
+  File "/workspace/M-RIA/proposals/RP-004/v0.3/irrm_engine.py", line 291, in revoke
+    g=self._grants[id]; fail(actor==g['authority'] and g['revoked_at'] is None and utc(at)>=utc(g['signed_at'] or g['committed_at']),'invalid revocation'); self.audit.add('GRANT_REVOKE',actor,at,{'id':id}); g['revoked_at']=at
+                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/M-RIA/proposals/RP-004/v0.3/irrm_engine.py", line 125, in add
+    utc(at); fail(nonempty(actor),'actor'); fail(not self._rows or utc(at)>=utc(self._rows[-1]['at']),'audit time reversal'); b={'seq':len(self._rows)+1,'kind':kind,'actor':actor,'at':at,'prev':self._rows[-1]['hash'] if self._rows else 'GENESIS','body':exact_out(body)}
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/M-RIA/proposals/RP-004/v0.3/irrm_engine.py", line 28, in fail
+    if not cond: raise ValueError(msg)
+                 ^^^^^^^^^^^^^^^^^^^^^
+ValueError: audit time reversal
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.449s
+
+FAILED (errors=1)

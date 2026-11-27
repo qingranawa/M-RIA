@@ -1,11 +1,14 @@
 test_agreement_independent_arithmetic (__main__.PilotAudit.test_agreement_independent_arithmetic) ... ok
+test_all_incomplete_denominator (__main__.PilotAudit.test_all_incomplete_denominator) ... ok
 test_cost_chain_and_a_only (__main__.PilotAudit.test_cost_chain_and_a_only) ... ok
 test_enrollment_and_return (__main__.PilotAudit.test_enrollment_and_return) ... ok
+test_first_submission_archive_and_log_tamper (__main__.PilotAudit.test_first_submission_archive_and_log_tamper) ... ok
 test_order_eligibility_separate_from_pairing (__main__.PilotAudit.test_order_eligibility_separate_from_pairing) ... ok
 test_order_truth_table (__main__.PilotAudit.test_order_truth_table) ... ok
+test_separate_reference_and_sealed_individuals (__main__.PilotAudit.test_separate_reference_and_sealed_individuals) ... ok
 test_versioned_cost_correction (__main__.PilotAudit.test_versioned_cost_correction) ... ok
 
 ----------------------------------------------------------------------
-Ran 6 tests in 10.306s
+Ran 9 tests in 5.209s
 
 OK

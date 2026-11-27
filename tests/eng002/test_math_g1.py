@@ -55,6 +55,15 @@ class IndependentMath(unittest.TestCase):
         for states in itertools.product((-1,0,1),repeat=3):
             expected=0 if 0 in states else (-1 if -1 in states else 1)
             self.assertEqual(m.aggregate(states),expected)
+    def test_normalization_various_scales_and_invalid(self):
+        for a,b in [(-10,10),(0,1),(1,5),(100,1100)]:
+            for quarter in range(5):
+                x=Q(a)+Q((b-a)*quarter,4)
+                self.assertEqual(m.normalize(x,a,b),Q(quarter))
+            with self.assertRaises(ValueError): m.normalize(a-1,a,b)
+            with self.assertRaises(ValueError): m.normalize(b+1,a,b)
+        with self.assertRaises(ValueError): m.normalize(1,1,1)
+        with self.assertRaises(ValueError): m.normalize(1,2,1)
     def test_authorization_is_not_decision(self):
         self.assertEqual(m.decide(1,-1,-1,1,1),'D')
         self.assertFalse(m.may_start_preliminary('D',False,True,True,True))

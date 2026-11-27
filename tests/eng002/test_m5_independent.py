@@ -3,6 +3,8 @@ import copy
 import importlib.util
 import json
 import pathlib
+import tempfile
+import shutil
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -12,6 +14,56 @@ p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 
 class PilotAudit(unittest.TestCase):
+    def test_separate_reference_and_sealed_individuals(self):
+        root=DIR/'synthetic'; m=json.loads((root/'manifest.json').read_text()); reg=json.loads((root/'registry.json').read_text())
+        # Reference and model panel overlap is rejected before any analysis.
+        overlap=copy.deepcopy(m); overlap['reference_reviewers'][0]=overlap['model_reviewers'][0]
+        with self.assertRaisesRegex(ValueError, 'separate panels'): p.analyze(overlap,reg,root)
+        # Updating only the aggregate reference seal cannot conceal altering an individual vote.
+        c=m['cases'][0]; pin=reg['cases'][c['case_id']]
+        c['reference'][0]['reason']='changed after individual submission'
+        pin['seals']['reference']['sha256']=p.E.digest(c['reference'])
+        with self.assertRaisesRegex(ValueError, 'individual submission changed: reference'): p.analyze(m,reg,root)
+        # Independent pre-reconciliation gate records have the same separate protection.
+        m=json.loads((root/'manifest.json').read_text()); reg=json.loads((root/'registry.json').read_text()); c=m['cases'][0]; pin=reg['cases'][c['case_id']]
+        c['sessions']['r1']['gate_reason']='changed after sealing'
+        pin['seals']['gate_pre']['sha256']=p.E.digest(p.sealed_parts(c)['gate_pre'])
+        with self.assertRaisesRegex(ValueError, 'individual submission changed: gate_pre'): p.analyze(m,reg,root)
+        # At the reconciliation timestamp is too late: strict ordering required.
+        m=json.loads((root/'manifest.json').read_text()); reg=json.loads((root/'registry.json').read_text()); c=m['cases'][0]; pin=reg['cases'][c['case_id']]
+        pin['seals']['gate_pre']['at']=pin['reconcile_started_at']
+        with self.assertRaisesRegex(ValueError, 'gate_pre must be sealed before reconciliation'): p.analyze(m,reg,root)
+
+    def test_first_submission_archive_and_log_tamper(self):
+        root=DIR/'synthetic'; m=json.loads((root/'manifest.json').read_text()); reg=json.loads((root/'registry.json').read_text())
+        c=m['cases'][0]; c['sessions']['r1']['submissions']['old']['seq']=100
+        with self.assertRaisesRegex(ValueError,'submission log changed'): p.analyze(m,reg,root)
+        m=json.loads((root/'manifest.json').read_text()); c=m['cases'][0]
+        with tempfile.TemporaryDirectory() as d:
+            local=pathlib.Path(d); shutil.copytree(root,local,dirs_exist_ok=True)
+            path=local/c['archive']; archive=json.loads(path.read_text())
+            archive['audit'][3]['body']['case']['facts']['C01-0']['value']=2
+            path.write_text(json.dumps(archive),encoding='utf-8')
+            with self.assertRaises(ValueError): p.analyze(m,reg,local)
+
+    def test_all_incomplete_denominator(self):
+        root=DIR/'synthetic'; m=json.loads((root/'manifest.json').read_text()); reg=json.loads((root/'registry.json').read_text())
+        m['cases']=[]; reg['cases']={}
+        for f in m['flow'].values():
+            f.update(status='INCOMPLETE',reason='constructed missing reviewer',missing_reviewers=[m['model_reviewers'][0]])
+        reg['flow_hash']=p.E.digest(m['flow'])
+        result=p.analyze(m,reg,root); s=result['strata']['CONSTRUCTED']
+        self.assertEqual(result['enrolled_count'],10)
+        self.assertEqual(result['case_count'],0)
+        self.assertEqual(result['flow_counts']['INCOMPLETE'],10)
+        self.assertEqual(s['arms']['A']['enrolled_denominator'],10)
+        self.assertEqual(s['arms']['A']['eligible_cases'],0)
+        self.assertIsNone(s['arms']['A']['individual_agreement_shared_gates']['exact_agreement_known'])
+        self.assertEqual(s['paired_transitions']['AB']['unavailable'],10)
+        # A supposedly compliant record cannot list a missing reviewer.
+        cid=next(iter(m['flow'])); m['flow'][cid]['status']='COMPLIANT'; reg['flow_hash']=p.E.digest(m['flow'])
+        with self.assertRaisesRegex(ValueError, 'compliant case missing reviewer'): p.analyze(m,reg,root)
+
     def test_order_truth_table(self):
         t0='2026-01-01T00:00:00Z'; t1='2026-01-01T00:01:00Z'
         e=lambda t,s: {'at':t,'seq':s}

@@ -53,6 +53,42 @@ class Workflows(unittest.TestCase):
         self.assertEqual(base['results']['D']['T'],'69')
         self.assertEqual(changed['results']['D']['T'],'100')
         self.assertEqual(base['results']['D']['bounds'],changed['results']['D']['bounds'])
+    def test_reviewers_unknown_and_dissent_preserved(self):
+        def change(c,p,x):
+            other=copy.deepcopy(x['reviewers'][0]);other['id']='r2';other['order']='BA'
+            x['facts']['r2-p01']={**x['facts']['old-P01'],'reviewer':'r2','value':None,'status':'U','reason':'unverified','supplement':'need evidence'}
+            other['old']['P01']={'fact':'r2-p01','requires':[]}
+            x['reviewers'].append(other);p['assignments']['r2']='BA'
+            x['dissent']=[{'reviewer':'r2','text':'K remains unresolved'}]
+        _,_,r=run(change)
+        spread=r['results']['A']['spread']['P01']
+        self.assertEqual(spread['delta'],None)
+        self.assertEqual(spread['known'],1);self.assertEqual(spread['unknown'],1)
+        self.assertEqual(spread['unknown_ratio'],'1/2')
+        self.assertEqual(r['dissent'],[{'reviewer':'r2','text':'K remains unresolved'}])
+        self.assertEqual(r['K'],-1)
+        self.assertEqual(len(r['results']['A']['reviewer_bounds']),2)
+    def test_d_grant_sign_and_revoke(self):
+        req={'id':'req','grant_id':'g','dataset':'logs','person':'r1','purpose':'research','fields':['entry'],'start':'2026-01-02T00:00:00Z','end':'2026-01-05T00:00:00Z'}
+        def change(c,p,x):
+            for obj in (p,x): obj['mode']='SIMULATED_ISSUANCE';obj['operational_arm']='A';obj['requirements']=[copy.deepcopy(req)]
+        e,_,_=run(change)
+        at='2026-01-02T00:00:00Z'
+        grant={k:v for k,v in req.items() if k not in ('id','grant_id')}
+        grant.update(id='g',basis='synthetic authority',commitment='WILL_GRANT_AT_OR_BEFORE_ISSUANCE')
+        e.permissions.plan(grant,'dataA',at)
+        rid,r=e.evaluate('case','r1',at)
+        self.assertEqual(r['results']['A']['G1'],'D')
+        with self.assertRaises(ValueError): e.issue_d(rid,'A','issuer',at)
+        e.permissions.sign('g','dataA',at)
+        decision=e.issue_d(rid,'A','issuer',at)
+        request={'dataset':'logs','person':'r1','purpose':'research','fields':['entry']}
+        self.assertTrue(e.permissions.may_read(decision,request,'r1',at))
+        self.assertFalse(e.permissions.may_read(decision,{**request,'fields':['secret']},'r1',at))
+        self.assertFalse(e.permissions.may_read(decision,request,'r2',at))
+        e.permissions.revoke('g','dataA','2026-01-03T00:00:00Z')
+        self.assertFalse(e.permissions.may_read(decision,request,'r1','2026-01-03T00:00:00Z'))
+        self.assertFalse(e.permissions.may_read(decision,request,'r1','2026-01-05T00:00:00Z'))
     def test_b_issue_and_confirm(self):
         def change(c,p,x):
             for cfg in c: cfg['threshold']='0'

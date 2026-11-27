@@ -51,6 +51,82 @@ class SQSConformance(unittest.TestCase):
         self.assertEqual(M3.severity(events, 100, 10, True),
                          (2, F(1, 5), F(5, 2), F(7, 2), F(1, 25), F(1, 50)))
 
+    def test_all_mapping_anchor_values_and_fractional_values(self):
+        # M3 §2.3 anchors; exact expected values, no calls to the subject to derive them.
+        for z, expected in [(0,0), (1,1), (2,2), (3,3), (4,4), (5,4), (F(1,2),F(1,2))]:
+            with self.subTest(mapping='A', raw=z): self.assertEqual(M3.cap(z,4), expected)
+        for z, expected in [(0,0), (F(1,4),1), (F(1,2),2), (F(3,4),3), (1,4), (F(1,8),F(1,2))]:
+            with self.subTest(mapping='B', raw=z): self.assertEqual(M3.unit_ratio(z), expected)
+        for yes in range(5):
+            self.assertEqual(4*M3.ratio([(1,int(i < yes)) for i in range(4)]), yes)
+        self.assertEqual(4*M3.ratio([(1,1),(3,0)]), 1)
+        self.assertIsNone(M3.ratio([]))
+        self.assertIsNone(M3.ratio([(1,1),(3,None)]))
+        for grade, expected in enumerate((0,F(1,4),1,3,4)):
+            self.assertEqual(M3.ordinal(grade, [0,F(1,4),1,3,4]), expected)
+        self.assertIsNone(M3.ordinal(None))
+        for invalid in ([-1,1,2,3,4], [0,1,1,3,4], [0,1,2,3,5]):
+            with self.assertRaises(ValueError): M3.ordinal(2, invalid)
+
+    def test_each_checklist_construct_range_unknown_and_empty(self):
+        # N01/N02/C01/R01/R02/E01-E04/F01-F04: M3 §3 locked checklist.
+        # Each item is independently adjudicated; arithmetic is four equal items.
+        codes = ('N01','N02','C01','R01','R02','E01','E02','E03','E04','F01','F02','F03','F04')
+        for code in codes:
+            for yes in range(5):
+                with self.subTest(code=code, yes=yes):
+                    e,c=fixture.make()
+                    for i in range(4): c['facts'][f'{code}-{i}']['value'] = int(i < yes)
+                    _,o=fixture.run(e,c)
+                    self.assertEqual(o['measurements']['new']['r1'][code]['score'], str(yes))
+            with self.subTest(code=code, value='unknown'):
+                e,c=fixture.make()
+                c['facts'][f'{code}-0'].update(status='U',value=None,evidence=[],reason='unknown',supplement='verify')
+                _,o=fixture.run(e,c)
+                self.assertIsNone(o['measurements']['new']['r1'][code]['score'])
+            with self.subTest(code=code, value='invalid'):
+                e,c=fixture.make(); c['facts'][f'{code}-0']['value']=2
+                with self.assertRaises(ValueError): fixture.run(e,c)
+            with self.subTest(code=code, value='empty'):
+                cfg=fixture.config('new'); cfg['checklists'][code]={}; cfg['checklist_definitions'][code]={}
+                e,c=fixture.make(new=cfg); c['reviewers'][0]['new'][code]={}
+                _,o=fixture.run(e,c)
+                self.assertIsNone(o['measurements']['new']['r1'][code]['score'])
+
+    def test_checklist_constructs_are_not_implicitly_reused(self):
+        # M3 §3 explicitly distinguishes constructs; toggling one fact must not alter others.
+        codes=('N01','N02','C01','C02','R01','R02','E01','E02','E03','E04','F01','F02','F03','F04')
+        e,c=fixture.make(); _,baseline=fixture.run(e,c)
+        expected={k:baseline['measurements']['new']['r1'][k]['score'] for k in codes}
+        for changed in codes:
+            with self.subTest(changed=changed):
+                e,c=fixture.make()
+                key='C02' if changed=='C02' else f'{changed}-0'
+                c['facts'][key]['value']=0 if c['facts'][key]['value'] else 1
+                _,o=fixture.run(e,c); actual=o['measurements']['new']['r1']
+                self.assertNotEqual(actual[changed]['score'],expected[changed])
+                for other in codes:
+                    if other != changed: self.assertEqual(actual[other]['score'],expected[other])
+
+    def test_e02_bounded_ratio_and_c02_ordinal(self):
+        for value, expected in [('0','0'), ('0.25','1'), ('0.5','2'), ('0.75','3'), ('1','4')]:
+            with self.subTest(code='E02', value=value):
+                e,c=fixture.make(new=fixture.config('new',e02_mode='ratio'))
+                c['facts']['E02-0']['value']=value
+                c['reviewers'][0]['new']['E02']={'fact':'E02-0'}
+                _,o=fixture.run(e,c)
+                self.assertEqual(o['measurements']['new']['r1']['E02']['score'],expected)
+        for value in ('-0.01','1.01'):
+            e,c=fixture.make(new=fixture.config('new',e02_mode='ratio'))
+            c['facts']['E02-0']['value']=value; c['reviewers'][0]['new']['E02']={'fact':'E02-0'}
+            with self.assertRaises(ValueError): fixture.run(e,c)
+        for grade in range(5):
+            e,c=fixture.make(); c['facts']['C02']['value']=grade
+            _,o=fixture.run(e,c)
+            self.assertEqual(o['measurements']['new']['r1']['C02']['score'],str(grade))
+        e,c=fixture.make(); c['facts']['C02']['value']=5
+        with self.assertRaises(ValueError): fixture.run(e,c)
+
     def test_engine_s_window_unknown_and_zero_cases(self):
         # M3 §3-4: attribute-specific unknown; unknown ledger is not empty ledger.
         cases = (
