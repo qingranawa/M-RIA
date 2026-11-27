@@ -39,9 +39,12 @@ def main():
         print('未知命令: ' + command, file=sys.stderr)
         return 2
     # 防止 demo 默认写入既有目录，避免覆盖样例或历史证据。
-    if command == 'engine' and (len(args) != 2 or args[0] != '--out' or Path(args[1]).exists()):
-        print('engine 必须指定不存在的输出目录：--out PATH', file=sys.stderr)
-        return 2
+    if command == 'engine':
+        if '--input' in args:
+            COMMANDS['engine'] = 'engineering/engine_input.py'
+        elif len(args) != 2 or args[0] != '--out' or Path(args[1]).exists():
+            print('engine 合成示例需要不存在的输出目录：--out PATH；自定义输入使用 --input FILE --out FILE', file=sys.stderr)
+            return 2
     env = dict(os.environ, PYTHONOPTIMIZE='0', PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1')
     return subprocess.run([sys.executable, str(ROOT / COMMANDS[command]), *args], env=env).returncode
 

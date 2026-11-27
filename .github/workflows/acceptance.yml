@@ -36,6 +36,11 @@ jobs:
         run: |
           python -OO engineering/regression.py all --out acceptance-evidence
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: 引擎入口合成归档对照
+        shell: pwsh
+        run: |
+          python engineering/engine_input_test.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: 上传运行证据（含失败输出）
         if: always()
         uses: actions/upload-artifact@v4

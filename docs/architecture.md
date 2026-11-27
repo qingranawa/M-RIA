@@ -36,4 +36,6 @@ python -m engineering pilot --help
 python -m engineering joint --help
 ```
 
-`engine` 调用 M4 合成示例，`pilot`、`joint` 透传参数至对应冻结工具；具体参数以工具帮助与冻结文档为准。输出目录须为尚不存在的新路径，避免覆盖既有证据。保存自动化生成的原始输出和摘要，独立核验其完整性后再用于审议。不同平台各自运行并留存证据。
+`engine --out <新目录>` 调用 M4 合成示例。`python -m engineering engine --input <输入.json> --out <新文件.json>` 使用冻结引擎计算显式输入：顶层包含 `roles`、`authorities`、`configurations` 数组、`plan`、`case`、`evaluation`；配置、计划和案件各自提供 `content`、`actor`、`at`，计算请求提供 `actor`、`at`。各内容结构、配置摘要、计划摘要、角色和时间约束均以冻结引擎为准；调用者必须提供已核实的事实与授权，包装器不会生成或认证这些信息。输出包含结果和可校验的参考引擎归档，不赋予真实决策权限。输出文件必须不存在。
+
+`pilot`、`joint` 透传参数至对应冻结工具；具体参数以工具帮助与冻结文档为准。保存自动化生成的原始输出和摘要，独立核验其完整性后再用于审议。不同平台各自运行并留存证据。
