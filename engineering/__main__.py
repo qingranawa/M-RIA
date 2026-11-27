@@ -1,0 +1,50 @@
+"""工程入口：委托已冻结的参考实现，不复制模型算法。"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+BASELINES = {
+    'M1': 'RP-001 Rev.3', 'M2': 'RP-002 v0.2', 'M3': 'RP-003 v0.2',
+    'M4': 'RP-004 v0.3', 'M5-P': 'RP-005 v0.4',
+    'PREP-02': 'PREP-02', 'RP-006': 'RP-006 v0.2',
+}
+COMMANDS = {
+    'integrity': 'engineering/baseline_check.py',
+    'regression': 'engineering/regression.py',
+    'engine': 'proposals/RP-004/v0.3/demo.py',
+    'pilot': 'proposals/RP-005/v0.4/pilot.py',
+    'joint': 'proposals/RP-006/v0.2/joint.py',
+}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'):
+        print('用法: python -m engineering {status|baseline|integrity|regression|engine|pilot|joint} [参数]')
+        print('engine 调用冻结版合成示例；其他参数直接传给相应冻结工具或工程工具。')
+        return 0
+    command, args = sys.argv[1], sys.argv[2:]
+    if command in ('status', 'baseline'):
+        if args:
+            print('此命令不接受参数', file=sys.stderr)
+            return 2
+        obj = {'snapshot_date': '2026-11-27', 'candidate_baselines': BASELINES, 'empirical_validation': 'NOT_COMPLETED',
+               'real_cases': 0, 'independent_human_reviewers': 0,
+               'GJ-1': 'NOT_STARTED', 'M5-E': 'DEFERRED', 'release': 'NOT_AUTHORIZED'}
+        print(json.dumps(obj, ensure_ascii=False, indent=2))
+        return 0
+    if command not in COMMANDS:
+        print('未知命令: ' + command, file=sys.stderr)
+        return 2
+    # 防止 demo 默认写入既有目录，避免覆盖样例或历史证据。
+    if command == 'engine' and (len(args) != 2 or args[0] != '--out' or Path(args[1]).exists()):
+        print('engine 必须指定不存在的输出目录：--out PATH', file=sys.stderr)
+        return 2
+    env = dict(os.environ, PYTHONOPTIMIZE='0', PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1')
+    return subprocess.run([sys.executable, str(ROOT / COMMANDS[command]), *args], env=env).returncode
+
+
+if __name__ == '__main__':
+    sys.exit(main())
