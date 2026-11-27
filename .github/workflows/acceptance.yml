@@ -18,9 +18,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: 固定迁移提交独立核验
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory anchor-evidence | Out-Null
+          python engineering/baseline_anchor.py 1> anchor-evidence/stdout.txt 2> anchor-evidence/stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path anchor-evidence/exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
       - name: 基线保护的负向测试
         shell: pwsh
         run: |
@@ -39,8 +49,11 @@ jobs:
       - name: 引擎入口合成归档对照
         shell: pwsh
         run: |
-          python engineering/engine_input_test.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory engine-test-evidence | Out-Null
+          python engineering/engine_input_test.py 1> engine-test-evidence/stdout.txt 2> engine-test-evidence/stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path engine-test-evidence/exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
       - name: 上传运行证据（含失败输出）
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,5 +62,7 @@ jobs:
           path: |
             acceptance-evidence/
             baseline-test-evidence/
+            anchor-evidence/
+            engine-test-evidence/
           if-no-files-found: warn
           retention-days: 30
