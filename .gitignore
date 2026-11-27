@@ -6,3 +6,5 @@ __pycache__/
 /real-cases/
 /reviewer-identities/
 /unblinded-data/
+/test-evidence-*/
+/acceptance-evidence/
