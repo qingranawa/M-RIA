@@ -1,0 +1,165 @@
+{
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Jun 18 2026, 14:25:02) [GCC 15.2.0]",
+  "results": [
+    {
+      "name": "historical-sqs",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/test_sqs.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "089de3796baf4c5be8f33e7ad5014ddb14aa33ab292e278b6a67e5c25b2ad82c"
+    },
+    {
+      "name": "historical-p01",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/p01_historical_repro.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "564ff1f855ceb08a40889db8fae4e557419dca82fb41e8f25604387c632f2780",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-sqs",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/test_sqs_candidate.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "cab63295e5a7d3d7eaafc755a4c791946a200b2ad43a81fc0dd68743dc670be1"
+    },
+    {
+      "name": "candidate-m4",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/proposals/RP-004/v0.4/validate.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-m5",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/proposals/RP-005/v0.5-candidate/validate_m5.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "402ecd1ece63abbe1a0809dbc41aca75add89bc6715fdd1acc3c141e2008ec9c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-m6",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/proposals/RP-006/v0.3-candidate/validate_joint.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "6b0a7613e1dc871ae21b9120fe8313e5e7800667b86afc9959f60302b256b0e9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-prep",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/research/PREP-02-candidate/preflight.py",
+        "--out",
+        "/mnt/d/Project/M-RIA/docs/audits/ENG-002-evidence/candidate/linux-independent/candidate-prep-detail"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "49a3ed83e35be5b61ae416b0c97843d6021cf9afcc9551ec0e67ef26d4b6a268",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-prep-optimized",
+      "command": [
+        "/usr/bin/python3",
+        "-OO",
+        "/mnt/d/Project/M-RIA/research/PREP-02-candidate/preflight.py",
+        "--out",
+        "/mnt/d/Project/M-RIA/docs/audits/ENG-002-evidence/candidate/linux-independent/candidate-prep-optimized-detail"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "315315ca2f47c9996bb3cdae3027645122d2ab6c74cf0bb87e3d20ca38e2528c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "math",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/test_math_g1.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "591628c65fbaf1b1a0539b86518f38ed90d0d1af657ece37918ddc0634619f51"
+    },
+    {
+      "name": "workflows",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/test_math_workflows.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "be2bdadd7ce990c1b0a24300f670383a994c1bf93d0e63973464fedb4b4a7708"
+    },
+    {
+      "name": "m5",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/test_m5_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "0f6504d2573444589ff414d697a06ce4726c25e34c0a33661c38888113d6228e"
+    },
+    {
+      "name": "m6",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002/test_joint_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "50b66e284b63ff1a2378dd33f2f2384646d34136ccd938ca235076998555cad0"
+    },
+    {
+      "name": "m4-security",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/tests/eng002_m4_security.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "621a21b96e1fd3fa41dc50f78f77c8a9eaeb4887a8ef5d0778929fe541af10b8"
+    },
+    {
+      "name": "anchor",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/docs/audits/tests/test_anchor_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c4dfc032e16b5bbbb77c261ae6f189d598b89022329c70d2c5351464b6726b94"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+J01 calibration actual frozen archives, baseline equality: PASS
+J02 complete independent validation with locked candidate: PASS
+J03 cluster overlap rejected: PASS
+J04 case ID overlap rejected: PASS
+J05 wrong cohort rejected: PASS
+J06 early unblind rejected: PASS
+J07 plan, selection and calibration tampering rejected: PASS
+J08 insufficient evidence blocks selection: PASS
+J09 unauthorized measurement scope rejected: PASS
+J10 invalid loss and weights rejected: PASS
+J11 mode separation: PASS
+J12 exact threshold and U upper bound: PASS
+J13 failed preregistered coverage cannot authorize release: PASS
+J14 all-pending loophole, separate class ceilings, equality and null denominator: PASS
+J15 late cost correction, exact report version and review-before-lock: PASS
+J16 separate config block and post-score return M2, enrollment partition: PASS
+16/16 constructed groups PASS; real cases 0; human reviewers 0

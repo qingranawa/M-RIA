@@ -1,0 +1,165 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "results": [
+    {
+      "name": "historical-sqs",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\test_sqs.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "8a221f81fd742258b38f6257e4e1ba42c2fc54b9509ca34aebe94de1b9a7e8a3"
+    },
+    {
+      "name": "historical-p01",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\p01_historical_repro.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "ecac3939a549c9560cd3b6fdad98b51583a0ca854026bcae5105b5f6557a82b7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-sqs",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\test_sqs_candidate.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e364d64a04e612e8c6848aaddf04484314ca4aca11e6d9c660e55c770f1093bd"
+    },
+    {
+      "name": "candidate-m4",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.4\\validate.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "3efa3a4134cafd750354c97219188405b5215e25128fad31c5e835a031ee7d4b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-m5",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-005\\v0.5-candidate\\validate_m5.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "65940f7de41c419cd1cc09e47208d5618dd4452800fd784c9b44c23de4ae4c8e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-m6",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-006\\v0.3-candidate\\validate_joint.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "39aea0236c35d1b10d19c698127242aa79a9a508c63146291787690d9ccd025a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-prep",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\research\\PREP-02-candidate\\preflight.py",
+        "--out",
+        "D:\\Project\\M-RIA\\docs\\audits\\ENG-002-evidence\\candidate\\independent-final\\candidate-prep-detail"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "cf3a4ccb177a7240d31ffece076bce6928ab332ec110a8a82b40eb57166a491a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "candidate-prep-optimized",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "-OO",
+        "D:\\Project\\M-RIA\\research\\PREP-02-candidate\\preflight.py",
+        "--out",
+        "D:\\Project\\M-RIA\\docs\\audits\\ENG-002-evidence\\candidate\\independent-final\\candidate-prep-optimized-detail"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "f3f04e056fd92f0107b84455b50ec0e7d681636f7f25715baf5c5a7dd86ad449",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "math",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\test_math_g1.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "4123d9fb8b3ccf8864c1d48b699136a70e18514f9d4e9dfab3b3e0a33b77ff38"
+    },
+    {
+      "name": "workflows",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\test_math_workflows.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "f38cd0b53560f3d07b68f6e8ec831a0aef7ce2bbf9592a929eb2e7e44c0624cc"
+    },
+    {
+      "name": "m5",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\test_m5_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "98aec74318f117b3795476f56c7b4049d09343f4ac587b4f708f849db4aa3f24"
+    },
+    {
+      "name": "m6",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002\\test_joint_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "7ca6154ff640b43bdb4c990587ee22f90c96f5217a8019b45e20d94e2128ad6f"
+    },
+    {
+      "name": "m4-security",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\tests\\eng002_m4_security.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "08b35d7ca82048fe42ff4a10635134399c60402d228bda2abe3ea7bfcdd74b4a"
+    },
+    {
+      "name": "anchor",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\docs\\audits\\tests\\test_anchor_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "41a4bba92a973da8871e03271ce885e80a05a1223ff963db226327bf0ab1a6bc"
+    }
+  ]
+}

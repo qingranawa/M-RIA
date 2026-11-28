@@ -23,6 +23,8 @@ class AnchorTampering(unittest.TestCase):
         self.git('init', '-q')
         self.git('config', 'user.name', 'Test')
         self.git('config', 'user.email', 'test@example.invalid')
+        # 临时仓库的构造提交不依赖本机全局签名密钥或交互代理。
+        self.git('config', 'commit.gpgsign', 'false')
         (self.root / 'standards').mkdir()
         (self.root / 'engineering').mkdir()
         self.file = self.root / 'standards/original.txt'

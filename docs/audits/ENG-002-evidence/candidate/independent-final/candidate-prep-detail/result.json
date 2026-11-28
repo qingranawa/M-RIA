@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "launcher_optimization": 0,
+  "validation_PYTHONOPTIMIZE": "0",
+  "manifest_sha256": "780f9699a87771d4fe2cb1a8288d6cbee4000603fe1edecc4a0069e0eefb4195",
+  "results": [
+    {
+      "name": "probe",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "-c",
+        "import sys; print(sys.flags.optimize); assert False, 'candidate probe'"
+      ],
+      "exit_code": 1,
+      "pass": true,
+      "stdout_sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+      "stderr_sha256": "227174d6002f3e33cfc5047da4a22af7c16baa2008a8a21fca6f7834921f9fe0"
+    },
+    {
+      "name": "descendant",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "-c",
+        "import subprocess,sys; p=subprocess.run([sys.executable,'-c',sys.argv[1]],capture_output=True); sys.stdout.buffer.write(p.stdout); sys.stderr.buffer.write(p.stderr); sys.exit(p.returncode)",
+        "import sys; print(sys.flags.optimize); assert False, 'candidate probe'"
+      ],
+      "exit_code": 1,
+      "pass": true,
+      "stdout_sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+      "stderr_sha256": "227174d6002f3e33cfc5047da4a22af7c16baa2008a8a21fca6f7834921f9fe0"
+    },
+    {
+      "name": "m4",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.4\\validate.py"
+      ],
+      "exit_code": 0,
+      "pass": true,
+      "stdout_sha256": "3efa3a4134cafd750354c97219188405b5215e25128fad31c5e835a031ee7d4b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "m5",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-005\\v0.5-candidate\\validate_m5.py"
+      ],
+      "exit_code": 0,
+      "pass": true,
+      "stdout_sha256": "65940f7de41c419cd1cc09e47208d5618dd4452800fd784c9b44c23de4ae4c8e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "scope": "constructed only; no real trial or approval"
+}

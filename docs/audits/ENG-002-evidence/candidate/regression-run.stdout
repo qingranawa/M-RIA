@@ -1,0 +1,245 @@
+{
+  "scope": "constructed verification only; no empirical validation",
+  "utc": "2026-11-28T10:24:04.601001+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "system": "Windows",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "executable": "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+  "launcher_optimization": 2,
+  "inherited_PYTHONOPTIMIZE": null,
+  "validation_PYTHONOPTIMIZE": "0",
+  "results": {
+    "M1": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline\\M-RIA-RP-001_Rev.3_G1_validation.py"
+      ],
+      "cwd": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline",
+      "exit_code": 0,
+      "stdout_sha256": "a6a4a6806c73dab4975c0384aded79572b58f17075c6ea176251cb01c1b51e6d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_report": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline\\M-RIA-RP-001_Rev.3_G1_test_results.txt",
+      "expected_sha256": "a41f537d32110813e08aa8f2c3057f5756807d1e43db8dcb68f8fd3cc8dc2720",
+      "normalized_stdout_matches": true,
+      "pass": true
+    },
+    "M2": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline\\M-RIA-RP-002_v0.2_M2_validation.py"
+      ],
+      "cwd": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline",
+      "exit_code": 0,
+      "stdout_sha256": "14869d39f77ab8329868c84abd58e8341a81270384d604f70d099a91b97747b2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_report": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline\\M-RIA-RP-002_v0.2_M2_test_results.txt",
+      "expected_sha256": "36470c5f5c6d3047c0b95c609e574b408e1b71286c9957f06245920da9782e53",
+      "normalized_stdout_matches": true,
+      "pass": true
+    },
+    "M3": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline\\M-RIA-RP-003_v0.2_M3_validation.py"
+      ],
+      "cwd": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline",
+      "exit_code": 0,
+      "stdout_sha256": "a37e4ed262c00080fdc0bfdc66584cffb2eb854bd762bd1361c0a4b1a0bd2a88",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_report": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\baseline\\M-RIA-RP-003_v0.2_M3_test_results.txt",
+      "expected_sha256": "5dafdbb8bbec13b6ea4f5886b98c89f2c4984501ca6d48e1bebb56fdd228a124",
+      "normalized_stdout_matches": true,
+      "pass": true
+    },
+    "M4": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-005\\v0.4\\portable_regression.py",
+        "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\validate.py"
+      ],
+      "cwd": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3",
+      "exit_code": 0,
+      "stdout_sha256": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_report": "D:\\Project\\M-RIA\\proposals\\RP-004\\v0.3\\M-RIA-RP-004_v0.3_M4_test_results.txt",
+      "expected_sha256": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+      "normalized_stdout_matches": true,
+      "pass": true
+    },
+    "M5-P": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-005\\v0.4\\validate_m5.py"
+      ],
+      "cwd": "D:\\Project\\M-RIA\\proposals\\RP-005\\v0.4",
+      "exit_code": 0,
+      "stdout_sha256": "65940f7de41c419cd1cc09e47208d5618dd4452800fd784c9b44c23de4ae4c8e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_report": "D:\\Project\\M-RIA\\proposals\\RP-005\\v0.4\\M-RIA-RP-005_v0.4_M5_test_results.txt",
+      "expected_sha256": "402ecd1ece63abbe1a0809dbc41aca75add89bc6715fdd1acc3c141e2008ec9c",
+      "normalized_stdout_matches": true,
+      "pass": true
+    },
+    "PREP-02": {
+      "pass": true,
+      "variants": {
+        "normal": {
+          "command": [
+            "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+            "D:\\Project\\M-RIA\\research\\PREP-02\\preflight.py",
+            "--out",
+            "D:\\Project\\M-RIA\\docs\\audits\\ENG-002-evidence\\candidate\\regression\\prep-normal"
+          ],
+          "cwd": "D:\\Project\\M-RIA",
+          "exit_code": 0,
+          "stdout_sha256": "90a8e18ebbccdc8391265268eb4bca19047cba8474f5ad8c7eab89b2130c27d8",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "platform": "Windows-11-10.0.26300-SP0",
+            "system": "Windows",
+            "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+            "utc": "2026-11-28T10:24:54.038390+00:00",
+            "archive_sha256": "bbdb3e3cba7511b7a78c647ed2f21d0b3de95c586f21b8831e5cd0c3a1b74c2f",
+            "status": "PASS",
+            "scope": "constructed regression only; no real trial or human data",
+            "launcher_optimization_level": 0,
+            "inherited_PYTHONOPTIMIZE": "0",
+            "validation_PYTHONOPTIMIZE": "0",
+            "assertion_probe": {
+              "direct": {
+                "optimization_level": "0",
+                "returncode": 1,
+                "assertion_triggered": true
+              },
+              "descendant": {
+                "optimization_level": "0",
+                "returncode": 1,
+                "assertion_triggered": true
+              }
+            },
+            "assertions_enabled": true,
+            "top_manifest_count": 45,
+            "baseline_manifest_count": 20,
+            "returncode": 0,
+            "stdout_sha256": "65940f7de41c419cd1cc09e47208d5618dd4452800fd784c9b44c23de4ae4c8e",
+            "normalized_stdout_matches": true,
+            "frozen_files_unchanged": true,
+            "windows_actual_run_passed": true
+          },
+          "pass": true
+        },
+        "optimized": {
+          "command": [
+            "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+            "-OO",
+            "D:\\Project\\M-RIA\\research\\PREP-02\\preflight.py",
+            "--out",
+            "D:\\Project\\M-RIA\\docs\\audits\\ENG-002-evidence\\candidate\\regression\\prep-optimized"
+          ],
+          "cwd": "D:\\Project\\M-RIA",
+          "exit_code": 0,
+          "stdout_sha256": "1ae95b6b5b07e5a302977e659489bc35b7af17a6ce15d2a070badcefcaaf5e74",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "platform": "Windows-11-10.0.26300-SP0",
+            "system": "Windows",
+            "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+            "utc": "2026-11-28T10:25:31.872841+00:00",
+            "archive_sha256": "bbdb3e3cba7511b7a78c647ed2f21d0b3de95c586f21b8831e5cd0c3a1b74c2f",
+            "status": "PASS",
+            "scope": "constructed regression only; no real trial or human data",
+            "launcher_optimization_level": 2,
+            "inherited_PYTHONOPTIMIZE": "2",
+            "validation_PYTHONOPTIMIZE": "0",
+            "assertion_probe": {
+              "direct": {
+                "optimization_level": "0",
+                "returncode": 1,
+                "assertion_triggered": true
+              },
+              "descendant": {
+                "optimization_level": "0",
+                "returncode": 1,
+                "assertion_triggered": true
+              }
+            },
+            "assertions_enabled": true,
+            "top_manifest_count": 45,
+            "baseline_manifest_count": 20,
+            "returncode": 0,
+            "stdout_sha256": "65940f7de41c419cd1cc09e47208d5618dd4452800fd784c9b44c23de4ae4c8e",
+            "normalized_stdout_matches": true,
+            "frozen_files_unchanged": true,
+            "windows_actual_run_passed": true
+          },
+          "pass": true
+        }
+      }
+    },
+    "RP-006": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "D:\\Project\\M-RIA\\proposals\\RP-006\\v0.2\\validate_joint.py"
+      ],
+      "cwd": "D:\\Project\\M-RIA\\proposals\\RP-006\\v0.2",
+      "exit_code": 0,
+      "stdout_sha256": "39aea0236c35d1b10d19c698127242aa79a9a508c63146291787690d9ccd025a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_report": "D:\\Project\\M-RIA\\proposals\\RP-006\\v0.2\\test_results.txt",
+      "expected_sha256": "6b0a7613e1dc871ae21b9120fe8313e5e7800667b86afc9959f60302b256b0e9",
+      "normalized_stdout_matches": true,
+      "pass": true
+    }
+  },
+  "integrity_before": {
+    "command": [
+      "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "D:\\Project\\M-RIA\\engineering\\baseline_check.py"
+    ],
+    "cwd": "D:\\Project\\M-RIA",
+    "exit_code": 0,
+    "stdout_sha256": "0f8b8c6e6ab85b1683700da01766bcf94e618037a332cedebc12efa4e7f950e7",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pass": true
+  },
+  "assertion_probes": {
+    "direct": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "-c",
+        "import sys; print(sys.flags.optimize, flush=True); assert False, 'ENG_ASSERT_PROBE'"
+      ],
+      "cwd": "D:\\Project\\M-RIA",
+      "exit_code": 1,
+      "stdout_sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+      "stderr_sha256": "547f0e73ad8e9fc0a9e611d9316b97c79891e7ea722cd47ee8157100247f5845",
+      "pass": true
+    },
+    "descendant": {
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "-c",
+        "import subprocess,sys; p=subprocess.run([sys.executable,'-c',sys.argv[1]],capture_output=True); sys.stdout.buffer.write(p.stdout); sys.stderr.buffer.write(p.stderr); sys.exit(p.returncode)",
+        "import sys; print(sys.flags.optimize, flush=True); assert False, 'ENG_ASSERT_PROBE'"
+      ],
+      "cwd": "D:\\Project\\M-RIA",
+      "exit_code": 1,
+      "stdout_sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+      "stderr_sha256": "547f0e73ad8e9fc0a9e611d9316b97c79891e7ea722cd47ee8157100247f5845",
+      "pass": true
+    }
+  },
+  "historical_files_unchanged": false,
+  "integrity_after": {
+    "command": [
+      "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "D:\\Project\\M-RIA\\engineering\\baseline_check.py"
+    ],
+    "cwd": "D:\\Project\\M-RIA",
+    "exit_code": 0,
+    "stdout_sha256": "0f8b8c6e6ab85b1683700da01766bcf94e618037a332cedebc12efa4e7f950e7",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pass": true
+  },
+  "pass": false
+}

@@ -1,0 +1,105 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "results": [
+    {
+      "name": "historical-sqs",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002/test_sqs.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "1216eb9e87e263dd34cabf0f0905d407be6a5d872c13e5ac9705d65e0f7390fb"
+    },
+    {
+      "name": "candidate-sqs",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002/test_sqs_candidate.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "deec2c6d3e034206a93a456b1bf997f8d2b553e7a2240fd7f1ffdadc78777f41"
+    },
+    {
+      "name": "candidate-m4",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "proposals/RP-004/v0.4/validate.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "3efa3a4134cafd750354c97219188405b5215e25128fad31c5e835a031ee7d4b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "math",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002/test_math_g1.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "4123d9fb8b3ccf8864c1d48b699136a70e18514f9d4e9dfab3b3e0a33b77ff38"
+    },
+    {
+      "name": "workflows",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002/test_math_workflows.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "2fffb35172fadf3e70d6d8e6631b1e7f7fd86407dff5156fed0a236bfd547987"
+    },
+    {
+      "name": "m5",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002/test_m5_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "17b171095445086512ac5f13a485513b061c7ec0cb383d118cabe6cff7b43fd5"
+    },
+    {
+      "name": "m6",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002/test_joint_independent.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "0e6707d45ac56fb1b22d6a96fdd114aa5a5135d2a69f327c45788f4dbd9816da"
+    },
+    {
+      "name": "m4-security",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "tests/eng002_m4_security.py"
+      ],
+      "exit_code": 0,
+      "accepted": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "9252666e619a7d97c14858fa1bebba338c235eaffaab5bc837d6144a90966ac2"
+    },
+    {
+      "name": "anchor",
+      "command": [
+        "C:\\Users\\Jeff\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "docs/audits/tests/test_anchor_independent.py"
+      ],
+      "exit_code": 1,
+      "accepted": false,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "53be7c58dad4cd68d39eed89c23fa860dd43487fa522c85e9504bd32d573384a"
+    }
+  ]
+}

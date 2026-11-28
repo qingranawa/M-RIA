@@ -2,6 +2,8 @@
 
 审计基准 `8f1306406757b27118dafba798c40e8147e790dc`；Linux Python 版本与采集命令、退出码见 `../evidence-governance/environment.json`。本文件仅是单元记录，整体结论由总报告综合。
 
+2026-11-28 补充：G-02 的候选工作流已固定经官方上游查询的完整 SHA；G-01 仍需管理员处理。详细当前状态见 [集中补正记录](../ENG-002-candidate.md)。下列保留原基准审计记录。
+
 ## 对照与覆盖
 
 | 要求 | 结果 | 证据及限度 |
@@ -30,3 +32,5 @@
 对已提交历史树的独立锚定可以发现文件与登记摘要同步改变，但 `SOURCE`、检查器、CI 本身可随仓库变更而改变，因此其独立性不是抗有权同时修改全部控制的证明。应在受保护的外部审阅证据中保留迁移 SHA、登记摘要及工作流版本。工程验证不等于实证验证。
 
 补充：`gh run download 46003948982 --repo qingranawa/M-RIA --dir /tmp/eng002-actions` 退出 1，获取 Ubuntu artifact 的存储服务返回 Forbidden；本次未能核验 artifact 原始文件。响应含临时签名 URL，因此不将该原始 stderr 纳入审计仓库。
+
+2026-11-28 通过 GitHub 连接器重新只读查询：`branches/main` 返回 `protected=false`、`protection.enabled=false`；`branches/main/protection` 返回 403 “Resource not accessible by integration”，该连接器缺少管理权限；`rulesets` 返回 403，GitHub 提示升级 GitHub Pro 或将仓库公开以启用该功能。这里不建议为此公开仓库；管理员应按仓库隐私及适用订阅计划，通过具备管理权限的账户检查并配置保护。`rules/branches/main` 在该连接器被 URL 白名单拒绝，未取得有效规则列表。以上信息不证明所有外部组织级保护均不存在。

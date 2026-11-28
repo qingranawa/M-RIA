@@ -1,0 +1,18 @@
+{
+  "baseline/M-RIA-RP-004_v0.3_M4_test_results.txt": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+  "baseline/baseline/M-RIA-RP-001_Rev.3_G1_review.md": "4dcb0e2445bfbc8e1bb5555a2ca7bae1974b7c6b00e9b40d11dc345c5d88abe3",
+  "baseline/baseline/M-RIA-RP-001_Rev.3_G1_test_results.txt": "a41f537d32110813e08aa8f2c3057f5756807d1e43db8dcb68f8fd3cc8dc2720",
+  "baseline/baseline/M-RIA-RP-001_Rev.3_G1_validation.py": "e8f29171d1b17bb2b60042eb370a774ce1eb89291f67dc0870769f087a36b3ad",
+  "baseline/baseline/M-RIA-RP-002_v0.2_M2_review.md": "0e758cfb24a33f703bf49d1a5b1ec31ae6957f784a7121419a0c288449241a5e",
+  "baseline/baseline/M-RIA-RP-002_v0.2_M2_test_results.txt": "36470c5f5c6d3047c0b95c609e574b408e1b71286c9957f06245920da9782e53",
+  "baseline/baseline/M-RIA-RP-002_v0.2_M2_validation.py": "57d5c87fbd5d356b38b3cb49cdf135a0a6a60335b8e8623bbcf00c1c354df31a",
+  "baseline/baseline/M-RIA-RP-003_v0.2_M3_review.md": "359f207ea3120b8f1bbd802467b665bb2fb2624cef1dfe403c4e0476c9069b03",
+  "baseline/baseline/M-RIA-RP-003_v0.2_M3_test_results.txt": "5dafdbb8bbec13b6ea4f5886b98c89f2c4984501ca6d48e1bebb56fdd228a124",
+  "baseline/baseline/M-RIA-RP-003_v0.2_M3_validation.py": "3bb9af914fa0bd95fde59f5d42adffe0e963df7dabc2a161ec9c1f533f93d90b",
+  "baseline/baseline/M-RIA_Framework_v0.1_IRRM_v0.3.md": "4604cc46d0204ce5592d79fe1cd3a940f3784d75ab501c706ba6df1e6d472fb1",
+  "baseline/irrm_engine.py": "219ecd3cf56eb8983231478205f9e7559e7e715b135ca61480897d703dc5cdd5",
+  "baseline/validate.py": "57a3a559fdd6156f11dc43d6411052c6d5b55792f5eabe7d99ddf87c0ccb92d1",
+  "pilot.py": "5e254cbef61b919aa36fe566eb276c5f0cac96da841464da347b365eec6b0cc8",
+  "portable_regression.py": "71e6fc989b1e8b41752d306127b91c4209277437d5c53a0285e8d00b78a759a5",
+  "validate_m5.py": "72b0085f387a645b4705b6f5c1cb8ecf73af9efd7797583e41f84d9f10476f3f"
+}

@@ -1,0 +1,18 @@
+test_known_p01_contradiction_cannot_be_masked (__main__.PopulationConsistency.test_known_p01_contradiction_cannot_be_masked) ... FAIL
+
+======================================================================
+FAIL: test_known_p01_contradiction_cannot_be_masked (__main__.PopulationConsistency.test_known_p01_contradiction_cannot_be_masked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Project\M-RIA\tests\eng002\test_sqs_candidate.py", line 236, in test_known_p01_contradiction_cannot_be_masked
+    self.reject_unchanged(e,c)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "D:\Project\M-RIA\tests\eng002\test_sqs_candidate.py", line 229, in reject_unchanged
+    with self.assertRaises(ValueError): e.evaluate(c['id'],'r1',fixture.T1)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.029s
+
+FAILED (failures=1)

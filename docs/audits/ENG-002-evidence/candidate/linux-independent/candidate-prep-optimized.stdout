@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Jun 18 2026, 14:25:02) [GCC 15.2.0]",
+  "launcher_optimization": 2,
+  "validation_PYTHONOPTIMIZE": "0",
+  "manifest_sha256": "780f9699a87771d4fe2cb1a8288d6cbee4000603fe1edecc4a0069e0eefb4195",
+  "results": [
+    {
+      "name": "probe",
+      "command": [
+        "/usr/bin/python3",
+        "-c",
+        "import sys; print(sys.flags.optimize); assert False, 'candidate probe'"
+      ],
+      "exit_code": 1,
+      "pass": true,
+      "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stderr_sha256": "4a75718d7ad90185a87e567ebbe847b69a10ac8db4bc61191dc7131f1645ccdd"
+    },
+    {
+      "name": "descendant",
+      "command": [
+        "/usr/bin/python3",
+        "-c",
+        "import subprocess,sys; p=subprocess.run([sys.executable,'-c',sys.argv[1]],capture_output=True); sys.stdout.buffer.write(p.stdout); sys.stderr.buffer.write(p.stderr); sys.exit(p.returncode)",
+        "import sys; print(sys.flags.optimize); assert False, 'candidate probe'"
+      ],
+      "exit_code": 1,
+      "pass": true,
+      "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stderr_sha256": "4a75718d7ad90185a87e567ebbe847b69a10ac8db4bc61191dc7131f1645ccdd"
+    },
+    {
+      "name": "m4",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/proposals/RP-004/v0.4/validate.py"
+      ],
+      "exit_code": 0,
+      "pass": true,
+      "stdout_sha256": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "m5",
+      "command": [
+        "/usr/bin/python3",
+        "/mnt/d/Project/M-RIA/proposals/RP-005/v0.5-candidate/validate_m5.py"
+      ],
+      "exit_code": 0,
+      "pass": true,
+      "stdout_sha256": "402ecd1ece63abbe1a0809dbc41aca75add89bc6715fdd1acc3c141e2008ec9c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "scope": "constructed only; no real trial or approval"
+}

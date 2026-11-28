@@ -1,0 +1,40 @@
+Aggregate state combinations: 162 {'A': 2, 'B': 4, 'C': 48, 'D': 6, 'E': 102}
+Subitem state combinations: 354294
+TC01 G1-E PASS
+TC02 G1-E PASS
+TC03 G1-E PASS
+TC04 G1-C PASS
+TC05 G1-D PASS
+TC06 G1-C PASS
+TC07 G1-E PASS
+TC08 G1-A PASS
+TC09 G1-C PASS
+TC10 G1-C PASS
+TC11 G1-A PASS
+TC12 G1-E PASS
+TC13 G1-A PASS
+TC14 G1-B PASS
+TC15 G1-B PASS
+TC16 G1-A PASS
+TC17 G1-E PASS
+TC18 G1-C PASS
+TC19 G1-A PASS
+TC20 G1-A PASS
+TC21 G1-C PASS
+TC22 G1-C PASS
+TC23 G1-E PASS
+TC24 G1-D PASS
+TC25 G1-D PASS
+TC26 G1-E PASS
+Decision cases: 26 / 26 PASS
+Calculation/input cases: 19 / 19 PASS
+K02 mapping: 3 / 3 PASS
+Eligibility: 3 / 3 PASS
+Issuance abstraction: 5 / 5 PASS
+EV01 evidence-linked U [67.5,75] -> G1-D draft; zero substitution negative control -> G1-E PASS
+KT04 no traceable lead -> K01=-1, V=0, G1-C (I=-1) PASS
+K01 mapping: 4 / 4 PASS
+AT20 exact decimal 70 -> G1-A PASS
+AT21 exact decimal 69.996875 -> G1-E PASS
+Data permission cases: 9 / 9 PASS
+Scope: abstract logic and selected arithmetic only; no automated evidence assessment, real signature/identity verification or empirical validation.

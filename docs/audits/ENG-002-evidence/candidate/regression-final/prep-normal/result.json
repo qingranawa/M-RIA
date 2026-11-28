@@ -1,0 +1,32 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "system": "Windows",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "utc": "2026-11-28T10:29:45.808555+00:00",
+  "archive_sha256": "bbdb3e3cba7511b7a78c647ed2f21d0b3de95c586f21b8831e5cd0c3a1b74c2f",
+  "status": "PASS",
+  "scope": "constructed regression only; no real trial or human data",
+  "launcher_optimization_level": 0,
+  "inherited_PYTHONOPTIMIZE": "0",
+  "validation_PYTHONOPTIMIZE": "0",
+  "assertion_probe": {
+    "direct": {
+      "optimization_level": "0",
+      "returncode": 1,
+      "assertion_triggered": true
+    },
+    "descendant": {
+      "optimization_level": "0",
+      "returncode": 1,
+      "assertion_triggered": true
+    }
+  },
+  "assertions_enabled": true,
+  "top_manifest_count": 45,
+  "baseline_manifest_count": 20,
+  "returncode": 0,
+  "stdout_sha256": "65940f7de41c419cd1cc09e47208d5618dd4452800fd784c9b44c23de4ae4c8e",
+  "normalized_stdout_matches": true,
+  "frozen_files_unchanged": true,
+  "windows_actual_run_passed": true
+}

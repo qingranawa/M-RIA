@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; print(sys.flags.optimize); assert False, 'candidate probe'
+                                                  ^^^^^
+AssertionError: candidate probe

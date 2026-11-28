@@ -1,0 +1,43 @@
+ST01 manual directory 19/19: PASS
+P01 all five complete profile fixtures: PASS
+P02 unknown core and ambiguous upper level: PASS
+P03 logical bounds not missing-evidence penalties: PASS
+P04 contradictory profile inputs rejected: PASS
+P05 profile truth-table 81 cases: PASS
+P06 Q4 entails B/Q2/Q3 with provenance: PASS
+P07 configuration pending distinct from factual U: PASS
+MP01 linear anchors 0..4: PASS
+MP02 saturation, fractional, unknown: PASS
+MP03 ratio anchors: PASS
+MP04 weighted checklists: PASS
+MP04b every positive-weight denominator item with U blocks score: PASS
+MP05 ordinal non-equidistant configuration: PASS
+MP06 invalid mapping input 10/10: PASS
+S01 different/repeated object default and alternative coverage: PASS
+S02 event-equal coverage, object-event intensity, event-equal duration: PASS
+ISS-002a complete zero event default U and frequency 0: PASS
+ISS-002b complete zero event alternative coverage 0: PASS
+ISS-002c incomplete window both U: PASS
+S03 unknown event coverage does not erase known frequency: PASS
+S04 missing intensity does not erase coverage or duration: PASS
+S05 missing duration does not erase intensity: PASS
+S06 invalid ledger inputs 3/3: PASS
+S07 continuous mean then cap; row cap negative control: PASS
+S08 category map then object-event mean: PASS
+S09 complete category anchors and partial/full alternative cases: PASS
+S10 category unknown only when grade ambiguous: PASS
+S11 S03 missing and zero samples: PASS
+S12 invalid intensity config or inputs 5/5: PASS
+IT01 mapped 19-variable fixture matches M2 B/C scores: PASS
+IT02 four arms independent I,V08,V,G1: PASS
+IT03 shared facts across both directories; 4 cases x 4 arms x full decision tuple: PASS
+IT03b stale legacy score negative control; same G1 different IRI and I: PASS
+IT04 threshold one micro-point above upper bound: PASS
+IT08 pending P01 blocks B/C/D before IRI; valid factual U can pass: PASS
+IT09 independent config eligibility; no decision for blocked arms: PASS
+IT10 pending sentinel rejected as a score: PASS
+IT11 S03 ordering threshold reversal: PASS
+IT05 P01 sensitivity: PASS
+IT06 precise boundary: PASS
+IT07 F/E separation: PASS
+TOTAL: 42/42 test groups PASS; constructed fixtures only.

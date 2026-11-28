@@ -1,0 +1,12 @@
+test_archive_restoration_in_fresh_process (__main__.M4Security.test_archive_restoration_in_fresh_process) ... ok
+test_cli_rejects_without_creating_or_overwriting (__main__.M4Security.test_cli_rejects_without_creating_or_overwriting) ... skipped 'symlink unavailable'
+test_configuration_scope_version_and_roles (__main__.M4Security.test_configuration_scope_version_and_roles) ... ok
+test_exact_json_and_shape (__main__.M4Security.test_exact_json_and_shape) ... ok
+test_permission_revocation_and_actor_isolation (__main__.M4Security.test_permission_revocation_and_actor_isolation) ... ok
+test_roles_and_archive_trust (__main__.M4Security.test_roles_and_archive_trust) ... ok
+test_unauthorized_evaluation_is_error_not_g1_e (__main__.M4Security.test_unauthorized_evaluation_is_error_not_g1_e) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.379s
+
+OK (skipped=1)

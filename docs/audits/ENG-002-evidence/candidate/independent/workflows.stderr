@@ -1,0 +1,11 @@
+test_b_issue_and_confirm (__main__.Workflows.test_b_issue_and_confirm) ... ok
+test_d_grant_sign_and_revoke (__main__.Workflows.test_d_grant_sign_and_revoke) ... ok
+test_d_threshold_does_not_change_abc (__main__.Workflows.test_d_threshold_does_not_change_abc) ... ok
+test_new_e_excluded_from_five_dimension_index (__main__.Workflows.test_new_e_excluded_from_five_dimension_index) ... ok
+test_old_score_affects_A_only (__main__.Workflows.test_old_score_affects_A_only) ... ok
+test_reviewers_unknown_and_dissent_preserved (__main__.Workflows.test_reviewers_unknown_and_dissent_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.290s
+
+OK

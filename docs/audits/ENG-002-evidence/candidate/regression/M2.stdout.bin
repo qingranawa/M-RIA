@@ -1,0 +1,23 @@
+ST01 candidate directory IDs and group sizes: 19/19 PASS
+ST02 legacy crosswalk row coverage: 28/28 PASS (semantic correctness not automated)
+AT01 group counts and candidate weight sums: PASS
+AT02 group interval endpoint enumeration: 1338/1338 PASS
+AT03 document example: IRI5=69.53125; bridge IRI7=72.1875; PASS
+AT04 document U example: [63.671875,73.046875]; I=-1; PASS
+AT05 independent E/F unknown states: PASS
+AT06 all 19 single-variable unit contributions: PASS
+AT07 range extrema and all-unknown bounds: PASS
+AT08 exact decimal threshold and endpoints: PASS
+AT09 zero-weight unknown: PASS
+AT10 input validation cases: 11/11 PASS
+BASELINE: all 12 original test groups passed.
+M1 source equivalence: 6 functions identical; 162/162 abstract states PASS
+SU01-SU03 distinct/repeated/multiple accounts: 3/3 PASS
+SU04-SU09 mixed weights / zero events / missing values / invalid denominators: 6/6 PASS
+FA01 full G1 A/B/C/D + cross-arm V negative control: PASS
+FA02 common evidence findings / old and new U propagation: 4/4 PASS
+FA03 V06 pending: PASS
+FA04 launch conditions unmet: PASS
+FA05 arm computation order invariance: 24/24 PASS (not human order effects)
+P01 sensitivity fixture: 69.53125 -> 77.34375 PASS
+RESULT: baseline and supplemental assertions passed; manual CT01-CT21 and empirical validation remain outside automated scope.

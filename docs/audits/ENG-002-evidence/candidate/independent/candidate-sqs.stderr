@@ -1,0 +1,27 @@
+test_frozen_v03_archive_rejected_by_candidate (__main__.ArchiveVersionIsolation.test_frozen_v03_archive_rejected_by_candidate) ... ok
+test_duplicate_objects_and_exact_population_are_legal (__main__.PopulationConsistency.test_duplicate_objects_and_exact_population_are_legal) ... ok
+test_known_subset_union_rejected_even_with_unknown_event (__main__.PopulationConsistency.test_known_subset_union_rejected_even_with_unknown_event) ... ok
+test_per_event_with_all_dependencies_unknown (__main__.PopulationConsistency.test_per_event_with_all_dependencies_unknown) ... ok
+test_primary_unknown_does_not_invent_contradiction (__main__.PopulationConsistency.test_primary_unknown_does_not_invent_contradiction) ... ok
+test_all_mapping_anchor_values_and_fractional_values (__main__.SQSConformance.test_all_mapping_anchor_values_and_fractional_values) ... ok
+test_checklist_constructs_are_not_implicitly_reused (__main__.SQSConformance.test_checklist_constructs_are_not_implicitly_reused) ... ok
+test_complete_zero_events (__main__.SQSConformance.test_complete_zero_events) ... ok
+test_e02_bounded_ratio_and_c02_ordinal (__main__.SQSConformance.test_e02_bounded_ratio_and_c02_ordinal) ... ok
+test_each_checklist_construct_range_unknown_and_empty (__main__.SQSConformance.test_each_checklist_construct_range_unknown_and_empty) ... ok
+test_engine_s_window_unknown_and_zero_cases (__main__.SQSConformance.test_engine_s_window_unknown_and_zero_cases) ... ok
+test_engine_zero_events_cumulative_ratio (__main__.SQSConformance.test_engine_zero_events_cumulative_ratio) ... ok
+test_fact_after_cutoff_is_rejected (__main__.SQSConformance.test_fact_after_cutoff_is_rejected) ... ok
+test_invalid_known_coverage_masked_at_ledger (__main__.SQSConformance.test_invalid_known_coverage_masked_at_ledger) ... ok
+test_invalid_known_coverage_masked_at_population (__main__.SQSConformance.test_invalid_known_coverage_masked_at_population) ... ok
+test_invalid_s_values_are_rejected_even_when_masked (__main__.SQSConformance.test_invalid_s_values_are_rejected_even_when_masked) ... ok
+test_known_coverage_over_population_with_unknown_dependency_rejected (__main__.SQSConformance.test_known_coverage_over_population_with_unknown_dependency_rejected) ... ok
+test_mapping_and_bounds (__main__.SQSConformance.test_mapping_and_bounds) ... ok
+test_p01_closure_and_conflict (__main__.SQSConformance.test_p01_closure_and_conflict) ... ok
+test_s01_s02_s03_s04_units (__main__.SQSConformance.test_s01_s02_s03_s04_units) ... ok
+test_s03_aggregate_before_cap (__main__.SQSConformance.test_s03_aggregate_before_cap) ... ok
+test_same_impossible_coverage_without_unknown_is_rejected (__main__.SQSConformance.test_same_impossible_coverage_without_unknown_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 4.207s
+
+OK
