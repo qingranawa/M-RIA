@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import os
+import fnmatch
+import hashlib
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -50,11 +53,10 @@ def check_registry(data, root):
             if not version or Path(path).name != version: errors.append('提案版本与目录不一致: ' + ident)
             if ident.startswith('RP-') and Path(path).parent.name != ident: errors.append('提案目录归属不一致: ' + ident)
         elif p.get('status') != 'pending_archive': errors.append('提案路径缺失: ' + ident)
-        if p.get('status') not in {'pending_archive','candidate','accepted_research','formal'}: errors.append('提案状态无效: ' + ident)
+        if p.get('status') not in {'pending_archive','candidate','in_research','accepted_research','formal'}: errors.append('提案状态无效: ' + ident)
         if p.get('status') == 'accepted_research' and (not p.get('review_record') or not (root / p['review_record']).is_file()): errors.append('研究验收缺少审议依据: ' + ident)
         if p.get('status') == 'formal':
-            decision = p.get('release_decision')
-            if not decision or not (root / decision).is_file(): errors.append('正式成果缺少发布裁定: ' + ident)
+            if not any(f.get('proposal') == ident for f in data.get('formal_results', [])): errors.append('正式成果缺少发布裁定: ' + ident)
     proposal_text = (root / 'docs/governance/proposals.md').read_text(encoding='utf-8')
     table_ids = re.findall(r'^\| (RP-00[1-7])(?: [^|]*)? \|', proposal_text, re.M)
     if len(table_ids) != len(set(table_ids)) or set(table_ids) != {p for p in ids if p.startswith('RP-')}: errors.append('提案文档与机器登记不一致')
@@ -62,30 +64,165 @@ def check_registry(data, root):
     historical = {p.get('id'): p for p in data.get('proposals', [])}
     if not all(historical.get('RP-%03d' % i, {}).get('series') == 'IRRM' for i in range(1,7)): errors.append('RP-001 至 RP-006 历史系列不一致')
     if historical.get('RP-007', {}).get('mapping') != 'R-JR01-001' or historical.get('RP-007', {}).get('series') != 'JR': errors.append('RP-007 历史映射不一致')
-    for module in data.get('modules', []):
-        if module.get('series') not in SERIES or not (root / module.get('index','')).is_file(): errors.append('模块索引无效: ' + str(module))
-    if {m.get('series') for m in data.get('modules', [])} != {'IRRM','JR','RICM','ENG'}: errors.append('维护模块登记不完整或重复')
-    if len(data.get('modules', [])) != len({m.get('series') for m in data.get('modules', [])}): errors.append('模块登记重复')
+    errors.extend(check_modules(data, root))
+    errors.extend(check_new_proposals(data, root))
+    errors.extend(check_formal(data, root))
     for d in data.get('dependencies', []):
         if d.get('module') not in SERIES or d.get('series') not in SERIES or not all(d.get(k) for k in ('version','proposal','scope')): errors.append('依赖登记不完整')
         if not (root / d.get('path','')).is_file(): errors.append('依赖路径不存在')
         sha = d.get('commit','')
         if not re.fullmatch(r'[0-9a-f]{40}', sha) or subprocess.run(['git','cat-file','-e',sha+'^{commit}'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode: errors.append('依赖提交无效: ' + sha)
         elif subprocess.run(['git','cat-file','-e',sha+':'+d.get('path','')],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode: errors.append('依赖提交不包含登记路径: ' + d.get('path',''))
-    for path in (root / 'modules').glob('**/formal/**/*'):
-        if path.is_file() and not any(p.get('status') == 'formal' and p.get('path') and path.is_relative_to(root / p['path']) for p in data['proposals']): errors.append('formal 文件未关联发布裁定: ' + str(path.relative_to(root)))
     return errors
 
 
-def valid_branch_path(head, base):
+def _file(root, path):
+    if not isinstance(path, str) or not path or Path(path).is_absolute(): return False
+    try:
+        resolved = (root / path).resolve()
+        return resolved.is_relative_to(root.resolve()) and resolved.is_file()
+    except (OSError, ValueError):
+        return False
+
+
+def check_modules(data, root):
+    errors = []
+    controls = data.get('series_controls', {})
+    if set(controls) != set(data.get('series', [])): errors.append('系列状态登记不完整')
+    modules = data.get('modules', [])
+    owners = [m.get('series') for m in modules]
+    if len(owners) != len(set(owners)): errors.append('模块登记重复')
+    required = set()
+    for series, control in controls.items():
+        state = control.get('state')
+        if state not in {'reserve', 'existing', 'approved', 'governance'}: errors.append('系列状态无效: ' + series)
+        if state in {'existing', 'approved'}: required.add(series)
+        if state == 'existing' and not _file(root, control.get('evidence')): errors.append('模块历史依据缺失: ' + series)
+        if state in {'existing', 'approved'}:
+            table = (root/'docs/governance/series.md').read_text(encoding='utf-8')
+            row = re.search(r'^\| '+re.escape(series)+r' \|[^|]*\|([^|]*)\|', table, re.M)
+            terms = ('研发中','已启动','维护中') if state == 'approved' else ('研发中','已启动','维护中','专项研究','初步设计')
+            if not row or not any(term in row.group(1) for term in terms): errors.append('系列状态文档与启动裁定不一致: ' + series)
+        if state == 'approved':
+            decision = control.get('decision') or {}
+            prefix = 'modules/IRRM/extensions/JIRRM/reviews/' if series == 'JR' else f'modules/{series}/reviews/'
+            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not decision.get('path','').startswith(prefix) or not _file(root, decision.get('path')):
+                errors.append('模块启动裁定不完整: ' + series)
+    if set(owners) != required: errors.append('维护模块登记不完整或包含未批准模块')
+    for m in modules:
+        owner = m.get('series','')
+        canonical = 'modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR' else f'modules/{owner}/README.md'
+        if owner not in data.get('series', []) or m.get('index') != canonical or not _file(root, canonical): errors.append('模块索引或目录归属无效: ' + owner)
+    return errors
+
+
+def proposal_root(ident, series):
+    if series == 'JR':
+        stage = ident.split('-')[1]
+        return Path('modules/IRRM/extensions/JIRRM/research/proposals') / stage / ident
+    return Path('modules') / series / 'research/proposals' / ident
+
+
+def check_new_proposals(data, root):
+    errors = []
+    rows = re.findall(r'^\| (R-[A-Z0-9]+-\d{3})(?: [^|]*)? \|', (root/'docs/governance/proposals.md').read_text(encoding='utf-8'), re.M)
+    entries = [p for p in data.get('proposals', []) if p.get('id','').startswith('R-')]
+    if len(rows) != len(set(rows)) or set(rows) != {p['id'] for p in entries}: errors.append('新增提案文档与机器登记不一致')
+    text = (root/'docs/governance/proposals.md').read_text(encoding='utf-8')
+    for proposal in entries:
+        matches = re.findall(r'^\|\s*'+re.escape(proposal['id'])+r'\s*\|([^\n]*)$', text, re.M)
+        if len(matches) == 1:
+            fields = matches[0].split('|')
+            versions = re.findall(r'(?<![A-Za-z0-9])v\d+\.\d+(?![A-Za-z0-9])', matches[0])
+            if len(fields) < 3 or fields[0].strip() != proposal.get('series') or sorted(versions) != sorted(proposal.get('versions', [])): errors.append('提案版本或系列文档与登记不一致: '+proposal['id'])
+            labels = {'pending_archive':'待归档','candidate':'候选','in_research':'研究中','accepted_research':'研究验收通过','formal':'正式发布'}
+            if len(fields) < 3 or fields[2].strip() != labels.get(proposal.get('status')): errors.append('提案状态文档与登记不一致: '+proposal['id'])
+    expected = set()
+    for p in entries:
+        ident, series = p['id'], p.get('series','')
+        if series == 'JR' and not re.fullmatch(r'R-JR0[1-6]-\d{3}', ident):
+            errors.append('JR 提案阶段无效: ' + ident); continue
+        base = proposal_root(ident, series)
+        expected.add(base.as_posix())
+        status = p.get('status')
+        directory = root / base
+        actual = sorted(q.name for q in directory.iterdir() if q.is_dir()) if directory.is_dir() else []
+        declared = p.get('versions', [])
+        if len(declared) != len(set(declared)) or sorted(declared) != actual: errors.append('提案版本登记不一致: ' + ident)
+        if any(not re.fullmatch(r'v\d+\.\d+', v) for v in declared): errors.append('提案版本格式无效: ' + ident)
+        if status == 'pending_archive':
+            if declared or p.get('path') or p.get('version'): errors.append('待归档提案不得登记未取得的版本: ' + ident)
+        else:
+            if not declared or p.get('version') not in declared or p.get('path') != (base / str(p.get('version'))).as_posix(): errors.append('提案路径或版本归属无效: ' + ident)
+            for version in declared:
+                folder = directory / version
+                if not folder.is_dir() or not any(q.is_file() for q in folder.rglob('*')): errors.append('提案版本无实际文件: ' + ident)
+        if status not in {'pending_archive','candidate','in_research','accepted_research','formal'}: errors.append('提案状态无效: ' + ident)
+    roots = [root/'modules/IRRM/extensions/JIRRM/research/proposals'] + [root/'modules'/s/'research/proposals' for s in MODULES]
+    for base in roots:
+        if base.exists():
+            for folder in base.rglob('R-*'):
+                if folder.is_dir() and re.fullmatch(r'R-[A-Z0-9]+-\d{3}', folder.name) and folder.relative_to(root).as_posix() not in expected:
+                    errors.append('提案未登记或目录归属错误: ' + str(folder.relative_to(root)))
+    return errors
+
+
+def check_formal(data, root):
+    errors = []
+    records = data.get('formal_results', [])
+    proposal_map = {p.get('id'):p for p in data.get('proposals', [])}
+    module_map = {m.get('series'):m for m in data.get('modules', [])}
+    ids, registered = set(), set()
+    for result in records:
+        ident, owner = result.get('id',''), result.get('module','')
+        if not re.fullmatch(r'F-'+re.escape(owner)+r'-\d{3}', ident) or ident in ids: errors.append('正式成果编号无效或重复: ' + ident)
+        ids.add(ident)
+        folder = 'modules/IRRM/extensions/JIRRM' if owner == 'JR' else f'modules/{owner}'
+        prefix = folder + '/formal/'
+        result_path = result.get('path','')
+        if owner not in module_map or not result_path.startswith(prefix) or '..' in Path(result_path).parts or not (root/result_path).exists() or not (root/result_path).resolve().is_relative_to((root/folder/'formal').resolve()) or not (root/result_path).resolve().is_relative_to(root.resolve()): errors.append('正式成果路径或模块无效: ' + ident)
+        if not re.fullmatch(r'v\d+\.\d+(?:\.\d+)?', result.get('module_version','')): errors.append('模块版本无效: ' + ident)
+        proposal = proposal_map.get(result.get('proposal'), {})
+        if proposal.get('series') != owner or proposal.get('status') not in {'accepted_research','formal'} or (result.get('proposal_version') not in proposal.get('versions', []) or result.get('proposal_version') != proposal.get('version')): errors.append('正式成果来源研究无效或未验收: ' + ident)
+        decision = result.get('decision') or {}
+        if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id','actor','date','scope','path')) or not str(decision.get('path','')).startswith(folder+'/reviews/') or not _file(root, decision.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')): errors.append('正式成果发布裁定不完整: ' + ident)
+        baseline = result.get('baseline') or {}
+        deps = result.get('dependencies')
+        if not result.get('scope') or not isinstance(deps, list) or not deps or not isinstance(baseline, dict) or not all(baseline.get(k) for k in ('commit','path','version','proposal','scope')): errors.append('正式成果基线、依赖或范围不完整: ' + ident)
+        else:
+            for dep in [baseline, *deps]:
+                if not isinstance(dep, dict) or not all(dep.get(k) for k in ('commit','path','version','proposal','scope')) or not re.fullmatch(r'[0-9a-f]{40}', dep.get('commit','')) or dep.get('proposal') not in proposal_map and dep.get('proposal') != 'historical-framework' or subprocess.run(['git','cat-file','-e',dep.get('commit','')+':'+dep.get('path','')],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode: errors.append('正式成果依赖无效: ' + ident)
+        files = result.get('files', [])
+        if not isinstance(files, list) or not files: errors.append('正式成果文件清单缺失: ' + ident); continue
+        for entry in files:
+            path = entry.get('path','')
+            if path in registered: errors.append('正式成果文件重复登记: ' + path)
+            registered.add(path)
+            if not (path == result_path or path.startswith(result_path.rstrip('/')+'/')) or not path.startswith(prefix) or not _file(root,path): errors.append('正式成果文件路径无效: ' + path); continue
+            if hashlib.sha256((root/path).read_bytes()).hexdigest() != entry.get('sha256'): errors.append('正式成果摘要不匹配: ' + path)
+    for path in (root/'modules').glob('**/formal/**/*'):
+        if path.is_file() and path.relative_to(root).as_posix() not in registered: errors.append('formal 文件未登记: ' + str(path.relative_to(root)))
+    return errors
+
+
+def valid_branch_path(head, base, *, pr=None, state=None, changed=None, exceptions=None, root=ROOT):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
-    if head == 'CORE/001-governance-and-layout' and base == 'main': return True
     if re.fullmatch(r'release/v\d+\.\d+\.\d+', head) and base == 'main': return True
     if head == 'main' and base in {s+'/dev' for s in MODULES}: return True
     if re.fullmatch(r'release/v\d+\.\d+\.\d+',base) and head in {s+'/dev' for s in MODULES}: return True
     prefix = head.split('/')[0]
     owner = 'IRRM' if re.fullmatch(r'JR0[1-6]',prefix) else prefix
-    return '/' in head and head != owner+'/dev' and owner in MODULES and base == owner+'/dev'
+    if '/' in head and head != owner+'/dev' and owner in MODULES and base == owner+'/dev': return True
+    for ex in exceptions or []:
+        approval = ex.get('approval') or {}
+        authorized = (ex.get('status') == 'pending_review' or (ex.get('status') == 'authorized' and isinstance(approval, dict) and approval.get('status') == 'approved' and all(approval.get(k) for k in ('id','actor','date','scope','path')) and bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}', approval.get('date',''))) and _file(root, approval.get('path'))))
+        if (ex.get('pr') == pr and ex.get('head') == head and ex.get('base') == base
+            and state == 'open' and ex.get('expires') == 'pr_closed'
+            and authorized and ex.get('evidence')
+            and (root / ex['evidence']).is_file() and changed
+            and all(not Path(p).is_absolute() and '..' not in Path(p).parts and '\\' not in p and any(fnmatch.fnmatchcase(p, pattern) for pattern in ex.get('paths', [])) for p in changed)):
+            return True
+    return False
 
 
 def check_markdown_text(text, source, root):
@@ -119,18 +256,28 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--head')
     parser.add_argument('--base')
+    parser.add_argument('--pr', type=int)
+    parser.add_argument('--state')
+    parser.add_argument('--changed', action='append')
     args = parser.parse_args()
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
-        import os
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
+        event = os.environ.get('GITHUB_EVENT_PATH')
+        if event and args.head and args.base:
+            payload = json.loads(Path(event).read_text(encoding='utf-8'))
+            args.pr = payload.get('number')
+            args.state = payload.get('pull_request', {}).get('state')
+            proc = subprocess.run(['git','diff','--name-only','-z', 'origin/'+args.base+'...HEAD'], cwd=ROOT, capture_output=True)
+            if proc.returncode: print('无法核对 PR 变更范围', file=sys.stderr); return 1
+            args.changed = [x.decode('utf-8') for x in proc.stdout.split(b'\0') if x]
     errors = check_registry(load_registry(), ROOT)
     for path in ROOT.rglob('*.md'):
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base): errors.append('PR 目标与分支归属不匹配，例外须经书面审议')
-    print('\n'.join(errors) if errors else '治理结构检查通过；科学性、裁定真实性和授权须独立核验。')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', [])): errors.append('PR 目标与分支归属不匹配，例外须经书面审议')
+    print('\n'.join(errors) if errors else '治理结构检查通过，可提交审议；不代表正式批准合并。科学性、裁定真实性和授权须独立核验。')
     return bool(errors)
 
 

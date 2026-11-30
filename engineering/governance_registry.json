@@ -137,5 +137,86 @@
       "commit": "b0a6226df168b782d35c174708a57e9255de2c92",
       "scope": "历史框架及迁移快照"
     }
+  ],
+  "series_controls": {
+    "CORE": {
+      "state": "governance",
+      "evidence": "docs/governance.md"
+    },
+    "IRRM": {
+      "state": "existing",
+      "evidence": "reviews/STATUS.md"
+    },
+    "JR": {
+      "state": "existing",
+      "evidence": "docs/research-directions.md"
+    },
+    "RICM": {
+      "state": "existing",
+      "evidence": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md"
+    },
+    "G2": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "G3": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "POST": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "EVD": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "PART": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "CFG": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "SEC": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "AI": {
+      "state": "reserve",
+      "evidence": null
+    },
+    "ENG": {
+      "state": "existing",
+      "evidence": "docs/audit-eng-001.md"
+    },
+    "DEV": {
+      "state": "reserve",
+      "evidence": null
+    }
+  },
+  "formal_results": [],
+  "branch_exceptions": [
+    {
+      "pr": 6,
+      "head": "CORE/001-governance-and-layout",
+      "base": "main",
+      "status": "pending_review",
+      "expires": "pr_closed",
+      "evidence": "docs/governance/branch-inventory.md",
+      "paths": [
+        "README.md",
+        "CONTRIBUTING.md",
+        "CHANGELOG.md",
+        "reviews/STATUS.md",
+        "docs/**",
+        "modules/**",
+        "engineering/governance*",
+        "engineering/GOVERNANCE.md",
+        "engineering/__main__.py",
+        ".github/workflows/acceptance.yml"
+      ]
+    }
   ]
 }
