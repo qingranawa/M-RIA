@@ -5,3 +5,5 @@ IRRM v0.4 为候选，M5-E 暂缓，M6 未完成。各阶段验收范围及条�
 [联合立项扩展 JIRRM](extensions/JIRRM/README.md) 独立登记；[冻结材料清单](../../engineering/baseline_registry.json)索引原始路径和摘要。
 
 [研究入口](research/README.md) · [审议依据](reviews/README.md) · [逐项历史成果索引](docs/archives/history.md)。
+
+模块文档：[治理](docs/governance/README.md) · [技术](docs/technical/README.md) · [问题](docs/issues/README.md) · [路线](docs/roadmap/README.md)。

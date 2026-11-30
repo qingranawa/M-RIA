@@ -39,6 +39,14 @@ jobs:
           $testExit = $LASTEXITCODE
           Set-Content -Path baseline-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
+      - name: 治理登记与负向测试
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory governance-evidence | Out-Null
+          python -m unittest engineering.governance_test 1> governance-evidence/tests.stdout.txt 2> governance-evidence/tests.stderr.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m engineering governance 1> governance-evidence/check.stdout.txt 2> governance-evidence/check.stderr.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: 构造回归和原始证据
         shell: pwsh
         env:
@@ -63,6 +71,7 @@ jobs:
             acceptance-evidence/
             baseline-test-evidence/
             anchor-evidence/
+            governance-evidence/
             engine-test-evidence/
           if-no-files-found: warn
           retention-days: 30

@@ -1,0 +1,141 @@
+{
+  "series": [
+    "CORE",
+    "IRRM",
+    "JR",
+    "RICM",
+    "G2",
+    "G3",
+    "POST",
+    "EVD",
+    "PART",
+    "CFG",
+    "SEC",
+    "AI",
+    "ENG",
+    "DEV"
+  ],
+  "proposals": [
+    {
+      "id": "RP-001",
+      "series": "IRRM",
+      "version": "Rev.3",
+      "path": "proposals/RP-001/Rev.3",
+      "status": "accepted_research",
+      "release_decision": null,
+      "review_record": "reviews/STATUS.md",
+      "versions": [
+        "Rev.1",
+        "Rev.2",
+        "Rev.3"
+      ]
+    },
+    {
+      "id": "RP-002",
+      "series": "IRRM",
+      "version": "v0.2",
+      "path": "proposals/RP-002/v0.2",
+      "status": "accepted_research",
+      "release_decision": null,
+      "review_record": "reviews/STATUS.md",
+      "versions": [
+        "v0.1",
+        "v0.2"
+      ]
+    },
+    {
+      "id": "RP-003",
+      "series": "IRRM",
+      "version": "v0.2",
+      "path": "proposals/RP-003/v0.2",
+      "status": "accepted_research",
+      "release_decision": null,
+      "review_record": "reviews/STATUS.md",
+      "versions": [
+        "v0.1",
+        "v0.2"
+      ]
+    },
+    {
+      "id": "RP-004",
+      "series": "IRRM",
+      "version": "v0.3",
+      "path": "proposals/RP-004/v0.3",
+      "status": "accepted_research",
+      "release_decision": null,
+      "review_record": "reviews/STATUS.md",
+      "versions": [
+        "v0.1",
+        "v0.2",
+        "v0.3"
+      ]
+    },
+    {
+      "id": "RP-005",
+      "series": "IRRM",
+      "version": "v0.4",
+      "path": "proposals/RP-005/v0.4",
+      "status": "accepted_research",
+      "release_decision": null,
+      "review_record": "reviews/STATUS.md",
+      "versions": [
+        "v0.1",
+        "v0.2",
+        "v0.3",
+        "v0.4"
+      ]
+    },
+    {
+      "id": "RP-006",
+      "series": "IRRM",
+      "version": "v0.2",
+      "path": "proposals/RP-006/v0.2",
+      "status": "accepted_research",
+      "release_decision": null,
+      "review_record": "reviews/STATUS.md",
+      "versions": [
+        "v0.1",
+        "v0.2"
+      ]
+    },
+    {
+      "id": "RP-007",
+      "mapping": "R-JR01-001",
+      "series": "JR",
+      "version": null,
+      "path": null,
+      "status": "pending_archive",
+      "release_decision": null,
+      "versions": []
+    }
+  ],
+  "modules": [
+    {
+      "series": "IRRM",
+      "index": "modules/IRRM/README.md"
+    },
+    {
+      "series": "JR",
+      "index": "modules/IRRM/extensions/JIRRM/README.md"
+    },
+    {
+      "series": "RICM",
+      "index": "modules/RICM/README.md"
+    },
+    {
+      "series": "ENG",
+      "index": "modules/ENG/README.md"
+    }
+  ],
+  "dependencies": [
+    {
+      "module": "IRRM",
+      "series": "CORE",
+      "version": "M-RIA v0.1 / IRRM v0.3",
+      "proposal": "historical-framework",
+      "path": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md",
+      "commit": "b0a6226df168b782d35c174708a57e9255de2c92",
+      "scope": "历史框架及迁移快照"
+    }
+  ]
+}

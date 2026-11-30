@@ -14,3 +14,5 @@
 项目尚未选定开源许可证。使用和贡献须符合项目授权及适用规则。
 
 分支归属、分级验收及提案编号见[模块化研发治理](docs/governance.md#模块化研发治理)。
+
+运行 `python -m engineering governance` 和 `python -m unittest engineering.governance_test` 检查治理结构；校验边界和例外程序见[治理检查说明](engineering/GOVERNANCE.md)。
