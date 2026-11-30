@@ -60,6 +60,17 @@ def check_registry(data, root):
     proposal_text = (root / 'docs/governance/proposals.md').read_text(encoding='utf-8')
     table_ids = re.findall(r'^\| (RP-00[1-7])(?: [^|]*)? \|', proposal_text, re.M)
     if len(table_ids) != len(set(table_ids)) or set(table_ids) != {p for p in ids if p.startswith('RP-')}: errors.append('提案文档与机器登记不一致')
+    for proposal in data.get('proposals', []):
+        ident = proposal.get('id', '')
+        if not ident.startswith('RP-'): continue
+        rows = re.findall(r'^\|\s*'+re.escape(ident)+r'(?:\s+([^|]*?))?\s*\|([^\n]*)$', proposal_text, re.M)
+        if len(rows) != 1: continue
+        version, remainder = rows[0]
+        if ident != 'RP-007':
+            if version.strip() != proposal.get('version') or remainder.split('|')[0].strip() != proposal.get('series') or proposal.get('path','') not in remainder:
+                errors.append('历史提案版本或系列文档与登记不一致: '+ident)
+        elif proposal.get('mapping','') not in remainder:
+            errors.append('历史提案映射文档与登记不一致: '+ident)
     if ids & mappings: errors.append('映射与提案编号重复')
     historical = {p.get('id'): p for p in data.get('proposals', [])}
     if not all(historical.get('RP-%03d' % i, {}).get('series') == 'IRRM' for i in range(1,7)): errors.append('RP-001 至 RP-006 历史系列不一致')

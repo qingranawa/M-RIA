@@ -177,6 +177,11 @@ class DefectReproduction(unittest.TestCase):
         table.write_text(table.read_text(encoding='utf-8').replace('v0.2 | 研究中','v0.1, v0.2 | 已发布'), encoding='utf-8')
         self.assertTrue(any('状态' in e for e in g.check_registry(self.data,self.root)))
 
+    def test_historical_markdown_version_must_match_registry(self):
+        table = self.root/'docs/governance/proposals.md'
+        table.write_text(table.read_text(encoding='utf-8').replace('| RP-001 Rev.3 |', '| RP-001 Rev.2 |'), encoding='utf-8')
+        self.assertTrue(any('文档' in e for e in g.check_registry(self.data,self.root)))
+
     def test_historical_mapping_conflict(self):
         self.data['proposals'].append({'id':'R-JR01-001','series':'JR','status':'pending_archive'})
         self.assertTrue(any('重复' in e for e in g.check_registry(self.data,self.root)))
