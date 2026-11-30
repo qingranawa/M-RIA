@@ -29,12 +29,16 @@ def check_registry(data, root):
         ident, series = p.get('id', ''), p.get('series', '')
         if ident in ids: errors.append('提案编号重复: ' + ident)
         ids.add(ident)
-        if not re.fullmatch(r'RP-00[1-7]|R-(?:[A-Z]+|JR0[1-6])-\d{3}', ident): errors.append('提案编号无效: ' + ident)
+        if not re.fullmatch(r'RP-00[1-7]|R-(?:[A-Z]+|G[23]|JR0[1-6])-\d{3}', ident): errors.append('提案编号无效: ' + ident)
         mapping = p.get('mapping')
         if mapping:
             if mapping in mappings or mapping in ids: errors.append('映射编号重复: ' + mapping)
             mappings.add(mapping)
         if series not in SERIES: errors.append('提案系列无效: ' + ident)
+        if ident.startswith('R-'):
+            part = ident.split('-')[1]
+            expected = 'JR' if re.fullmatch(r'JR0[1-6]', part) else part
+            if expected != series or series in {'ENG', 'DEV'}: errors.append('提案编号与系列不一致: ' + ident)
         if ident.startswith('RP-'):
             directory = root / 'proposals' / ident
             versions = sorted(x.name for x in directory.iterdir() if x.is_dir()) if directory.is_dir() else []

@@ -14,6 +14,16 @@ class GovernanceTest(unittest.TestCase):
     def test_current_registry(self):
         self.assertEqual(self.errors(), [])
 
+    def test_new_g2_proposal_number_is_valid(self):
+        data = copy.deepcopy(self.data)
+        data['proposals'].append({'id': 'R-G2-001', 'series': 'G2', 'status': 'pending_archive'})
+        self.assertEqual(self.errors(data), [])
+
+    def test_number_series_must_match(self):
+        data = copy.deepcopy(self.data)
+        data['proposals'].append({'id': 'R-G2-001', 'series': 'G3', 'status': 'pending_archive'})
+        self.assertTrue(any('系列' in e for e in self.errors(data)))
+
     def test_duplicate_mapping_is_rejected(self):
         data = copy.deepcopy(self.data)
         data['proposals'].append(copy.deepcopy(data['proposals'][0]))
