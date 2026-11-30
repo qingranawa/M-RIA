@@ -187,7 +187,10 @@ class DefectReproduction(unittest.TestCase):
         self.assertTrue(any('裁定' in e for e in g.check_registry(self.data,self.root)))
         p['module'] = 'RICM'
         self.assertTrue(any('模块' in e for e in g.check_registry(self.data,self.root)))
-        p['module'] = 'IRRM'; p['proposal_version'] = 'Rev.1'
+        p['module'] = 'IRRM'; self.data['proposals'][0]['status'] = 'formal'; self.data['proposals'][0].pop('review_record')
+        self.assertTrue(any('审议依据' in e for e in g.check_registry(self.data,self.root)))
+        self.data['proposals'][0]['status'] = 'accepted_research'; self.data['proposals'][0]['review_record'] = 'reviews/STATUS.md'
+        p['proposal_version'] = 'Rev.1'
         self.assertTrue(any('来源研究' in e for e in g.check_registry(self.data,self.root)))
         p['proposal_version'] = 'Rev.3'; self.data['proposals'][0]['status'] = 'candidate'
         self.assertTrue(any('来源研究' in e for e in g.check_registry(self.data,self.root)))

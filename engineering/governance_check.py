@@ -54,7 +54,7 @@ def check_registry(data, root):
             if ident.startswith('RP-') and Path(path).parent.name != ident: errors.append('提案目录归属不一致: ' + ident)
         elif p.get('status') != 'pending_archive': errors.append('提案路径缺失: ' + ident)
         if p.get('status') not in {'pending_archive','candidate','in_research','accepted_research','formal'}: errors.append('提案状态无效: ' + ident)
-        if p.get('status') == 'accepted_research' and (not p.get('review_record') or not (root / p['review_record']).is_file()): errors.append('研究验收缺少审议依据: ' + ident)
+        if p.get('status') in {'accepted_research', 'formal'} and (not p.get('review_record') or not (root / p['review_record']).is_file()): errors.append('研究验收缺少审议依据: ' + ident)
         if p.get('status') == 'formal':
             if not any(f.get('proposal') == ident for f in data.get('formal_results', [])): errors.append('正式成果缺少发布裁定: ' + ident)
     proposal_text = (root / 'docs/governance/proposals.md').read_text(encoding='utf-8')
