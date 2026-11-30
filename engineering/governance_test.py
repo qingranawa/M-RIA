@@ -73,6 +73,9 @@ class GovernanceTest(unittest.TestCase):
         data['proposals'][0]['release_decision'] = 'reviews/missing.md'
         self.assertTrue(any('发布裁定' in e for e in self.errors(data)))
 
+    def test_broken_anchor_detected(self):
+        self.assertTrue(g.check_markdown_text('[missing](README.md#definitely-missing-anchor)', g.ROOT / 'README.md', g.ROOT))
+
     def test_broken_link_detected(self):
         self.assertTrue(g.check_markdown_text('[missing](missing-file.md)', g.ROOT / 'README.md', g.ROOT))
 

@@ -92,7 +92,22 @@ def check_markdown_text(text, source, root):
         parsed = urlsplit(target)
         if parsed.scheme or parsed.netloc: continue
         path = unquote(parsed.path)
-        if path and not (source.parent / path).exists(): errors.append(f'{source.relative_to(root)}: 目标不存在: {target}')
+        destination = source.parent / path if path else source
+        if not destination.exists():
+            errors.append(f'{source.relative_to(root)}: 目标不存在: {target}')
+        elif parsed.fragment and destination.is_file() and destination.suffix.lower() == '.md':
+            content = destination.read_text(encoding='utf-8', errors='replace')
+            content = re.sub(r'```.*?```', '', content, flags=re.S)
+            anchors = set(re.findall(r'(?:id|name)=[\"\']([^\"\']+)', content))
+            counts = {}
+            for heading in re.findall(r'^#{1,6}\s+(.+?)\s*#*$', content, re.M):
+                heading = re.sub(r'<[^>]*>', '', heading).lower().replace('\u3000', '')
+                slug = re.sub(r'[^\w\- ]', '', heading).replace(' ', '-')
+                count = counts.get(slug, 0)
+                counts[slug] = count + 1
+                anchors.add(slug if count == 0 else f'{slug}-{count}')
+            if unquote(parsed.fragment) not in anchors:
+                errors.append(f'{source.relative_to(root)}: 锚点不存在: {target}')
     return errors
 
 
