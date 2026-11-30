@@ -129,7 +129,7 @@ class DefectReproduction(unittest.TestCase):
         p = self.root / 'modules/IRRM/formal/specifications/a.md'; p.parent.mkdir(parents=True); p.write_text('test')
         dep = {'commit':'b0a6226df168b782d35c174708a57e9255de2c92', 'path':'standards/M-RIA_Framework_v0.1_IRRM_v0.3.md', 'version':'v0.3', 'proposal':'RP-001', 'scope':'测试范围'}
         decision_file = self.root/'modules/IRRM/reviews/test-release.md'; decision_file.write_text('isolated test')
-        record = {'id':'F-IRRM-001','module':'IRRM','module_version':'v1.0.0','path':'modules/IRRM/formal/specifications/a.md', 'proposal':'RP-001','proposal_version':'Rev.3', 'baseline':dep, 'dependencies':[dep], 'decision':{'id':'测试裁定','status':'approved','path':'modules/IRRM/reviews/test-release.md','actor':'测试主体','date':'2026-01-01','scope':'测试范围'}, 'scope':'测试范围','files':[{'path':'modules/IRRM/formal/specifications/a.md','sha256':hashlib.sha256(p.read_bytes()).hexdigest()}]}
+        record = {'id':'F-IRRM-001','module':'IRRM','module_version':'v1.0.0','path':'modules/IRRM/formal/specifications/a.md', 'proposal':'RP-001','proposal_version':'Rev.3', 'source_review':{'status':'accepted','proposal':'RP-001','version':'Rev.3','path':'reviews/STATUS.md','actor':'测试主体','date':'2026-01-01','scope':'测试范围'}, 'baseline':dep, 'dependencies':[dep], 'decision':{'id':'测试裁定','status':'approved','path':'modules/IRRM/reviews/test-release.md','actor':'测试主体','date':'2026-01-01','scope':'测试范围'}, 'scope':'测试范围','files':[{'path':'modules/IRRM/formal/specifications/a.md','sha256':hashlib.sha256(p.read_bytes()).hexdigest()}]}
         self.data['formal_results'] = [record]
         return record
 
@@ -191,13 +191,21 @@ class DefectReproduction(unittest.TestCase):
         self.assertTrue(any('审议依据' in e for e in g.check_registry(self.data,self.root)))
         self.data['proposals'][0]['status'] = 'accepted_research'; self.data['proposals'][0]['review_record'] = 'reviews/STATUS.md'
         p['proposal_version'] = 'Rev.1'
-        self.assertTrue(any('来源研究' in e for e in g.check_registry(self.data,self.root)))
+        self.assertTrue(any('来源审议' in e for e in g.check_registry(self.data,self.root)))
         p['proposal_version'] = 'Rev.3'; self.data['proposals'][0]['status'] = 'candidate'
         self.assertTrue(any('来源研究' in e for e in g.check_registry(self.data,self.root)))
         p['files'][0]['sha256'] = '0'*64
         self.assertTrue(any('摘要' in e for e in g.check_registry(self.data,self.root)))
         self.data['formal_results'] = []
         self.assertTrue(any('未登记' in e for e in g.check_registry(self.data,self.root)))
+
+    def test_formal_research_source_version_survives_research_progress(self):
+        result = self.formal_fixture()
+        result['proposal_version'] = 'Rev.2'
+        result['source_review']['version'] = 'Rev.2'
+        self.assertEqual(g.check_registry(self.data,self.root), [])
+        result['source_review']['version'] = 'Rev.1'
+        self.assertTrue(any('来源审议' in e for e in g.check_registry(self.data,self.root)))
 
     def test_scoped_exception(self):
         ex = self.data['branch_exceptions']

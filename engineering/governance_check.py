@@ -183,7 +183,17 @@ def check_formal(data, root):
         if owner not in module_map or not result_path.startswith(prefix) or '..' in Path(result_path).parts or not (root/result_path).exists() or not (root/result_path).resolve().is_relative_to((root/folder/'formal').resolve()) or not (root/result_path).resolve().is_relative_to(root.resolve()): errors.append('正式成果路径或模块无效: ' + ident)
         if not re.fullmatch(r'v\d+\.\d+(?:\.\d+)?', result.get('module_version','')): errors.append('模块版本无效: ' + ident)
         proposal = proposal_map.get(result.get('proposal'), {})
-        if proposal.get('series') != owner or proposal.get('status') not in {'accepted_research','formal'} or (result.get('proposal_version') not in proposal.get('versions', []) or result.get('proposal_version') != proposal.get('version')): errors.append('正式成果来源研究无效或未验收: ' + ident)
+        source_version = result.get('proposal_version')
+        if (proposal.get('series') != owner or proposal.get('status') == 'pending_archive'
+            or source_version not in proposal.get('versions', [])
+            or (source_version == proposal.get('version') and proposal.get('status') not in {'accepted_research','formal'})):
+            errors.append('正式成果来源研究无效或未验收: ' + ident)
+        source_review = result.get('source_review') or {}
+        if (not isinstance(source_review, dict) or source_review.get('status') != 'accepted'
+            or source_review.get('proposal') != result.get('proposal') or source_review.get('version') != source_version
+            or not all(source_review.get(k) for k in ('path','actor','date','scope'))
+            or not _file(root, source_review.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', source_review.get('date',''))):
+            errors.append('正式成果来源审议依据不完整或版本不符: ' + ident)
         decision = result.get('decision') or {}
         if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id','actor','date','scope','path')) or not str(decision.get('path','')).startswith(folder+'/reviews/') or not _file(root, decision.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')): errors.append('正式成果发布裁定不完整: ' + ident)
         baseline = result.get('baseline') or {}
