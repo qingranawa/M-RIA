@@ -55,3 +55,7 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 - [变更记录](CHANGELOG.md)
 
 冻结文件通过新版本修订，原始研究材料保持不变。真实案件、评审员身份、权限记录及未解盲数据由授权人员独立保管，不提交至仓库。项目尚未选定软件许可证。
+
+模块索引与治理改革入口：[IRRM](modules/IRRM/README.md)、[JIRRM](modules/IRRM/extensions/JIRRM/README.md)、[RICM](modules/RICM/README.md)、[研发系列登记册](docs/governance/series.md)和[提案登记册](docs/governance/proposals.md)。目录分类不构成研究启动或模型发布。
+
+[全体系战略入口](docs/strategy/README.md)和[工程模块索引](modules/ENG/README.md)汇集既有战略和工程资料。
