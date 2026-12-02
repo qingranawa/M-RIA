@@ -247,6 +247,27 @@ class DefectReproduction(unittest.TestCase):
         result['source_review']['version'] = 'Rev.1'
         self.assertTrue(any('来源审议' in e for e in g.check_registry(self.data,self.root)))
 
+    def test_formal_proposal_requires_release_for_current_version(self):
+        result = self.formal_fixture()
+        proposal = next(p for p in self.data['proposals'] if p['id'] == 'RP-001')
+        proposal['status'] = 'formal'
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+        result['proposal_version'] = 'Rev.2'
+        result['source_review']['version'] = 'Rev.2'
+        self.assertIn('正式成果缺少发布裁定: RP-001', g.check_registry(self.data, self.root))
+
+    def test_formal_directory_can_register_nested_deliverable(self):
+        result = self.formal_fixture()
+        result['path'] = 'modules/IRRM/formal/specifications'
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+
+    def test_new_proposal_requires_parseable_table_row(self):
+        self.jr_fixture()
+        table = self.root / 'docs/governance/proposals.md'
+        rows = table.read_text(encoding='utf-8')
+        table.write_text(rows.replace('| R-JR02-001 | JR', '| R-JR02-001 v0.2 | JR'), encoding='utf-8')
+        self.assertIn('新增提案文档与机器登记不一致', g.check_new_proposals(self.data, self.root))
+
     def test_scoped_exception(self):
         ex = self.data['branch_exceptions']
         def run(**kw): return g.valid_branch_path('CORE/001-governance-and-layout','main',exceptions=ex,root=self.root,**kw)
