@@ -96,6 +96,21 @@ def _file(root, path):
         return False
 
 
+def _module_review_file(root, path, directory):
+    """只接受所属模块 reviews 目录内的真实文件。"""
+    if not isinstance(path, str) or not path or Path(path).is_absolute():
+        return False
+    if '\\' in path or '..' in Path(path).parts or not path.startswith(directory + '/'):
+        return False
+    try:
+        # 使用仓库真实根目录下的规范目录，避免符号链接将模块边界移出。
+        expected = root.resolve() / directory
+        resolved = (root / path).resolve()
+        return resolved.is_relative_to(expected) and resolved.is_file()
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
 def check_modules(data, root):
     errors = []
     controls = data.get('series_controls', {})
@@ -116,8 +131,8 @@ def check_modules(data, root):
             if not row or not any(term in row.group(1) for term in terms): errors.append('系列状态文档与启动裁定不一致: ' + series)
         if state == 'approved':
             decision = control.get('decision') or {}
-            prefix = 'modules/IRRM/extensions/JIRRM/reviews/' if series == 'JR' else f'modules/{series}/reviews/'
-            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not decision.get('path','').startswith(prefix) or not _file(root, decision.get('path')):
+            directory = 'modules/IRRM/extensions/JIRRM/reviews' if series == 'JR' else f'modules/{series}/reviews'
+            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not _module_review_file(root, decision.get('path'), directory):
                 errors.append('模块启动裁定不完整: ' + series)
     if set(owners) != required: errors.append('维护模块登记不完整或包含未批准模块')
     for m in modules:
@@ -206,7 +221,7 @@ def check_formal(data, root):
             or not _file(root, source_review.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', source_review.get('date',''))):
             errors.append('正式成果来源审议依据不完整或版本不符: ' + ident)
         decision = result.get('decision') or {}
-        if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id','actor','date','scope','path')) or not str(decision.get('path','')).startswith(folder+'/reviews/') or not _file(root, decision.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')): errors.append('正式成果发布裁定不完整: ' + ident)
+        if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id','actor','date','scope','path')) or not _module_review_file(root, decision.get('path'), folder+'/reviews') or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')): errors.append('正式成果发布裁定不完整: ' + ident)
         baseline = result.get('baseline') or {}
         deps = result.get('dependencies')
         if not result.get('scope') or not isinstance(deps, list) or not deps or not isinstance(baseline, dict) or not all(baseline.get(k) for k in ('commit','path','version','proposal','scope')): errors.append('正式成果基线、依赖或范围不完整: ' + ident)
