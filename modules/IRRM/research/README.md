@@ -1,0 +1,3 @@
+# IRRM 研究材料
+
+历史提案与版本、冻结提交及验收范围见[提案登记册](../../../docs/governance/proposals.md)与[逐项历史索引](../docs/archives/history.md)。原始送审包和研究材料保留原路径。M5-E 的准备材料见 [PREP-02](../../../research/PREP-02/README.md)。新材料按研究任务、提案编号和版本组织，候选成果不得标记为正式有效。

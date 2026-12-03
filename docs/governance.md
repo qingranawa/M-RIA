@@ -27,3 +27,8 @@
 | GJ-3 | 完成独立验证、适用范围及发布审议 |
 
 各阶段保留退回补正程序。构念、测量和引擎缺陷须按相应程序处理，不以调整权重代替修正。当前真实案件和独立评审员均为 0。GJ-3 未通过前保留候选状态。
+
+## 模块化研发治理
+
+- [研发系列登记册](governance/series.md)与[提案登记册](governance/proposals.md)
+- [研发与模块治理](governance/development.md)、[分支管理](governance/branch-management.md)、[提案管理](governance/proposal-management.md)、[分级审议与发布](governance/review-management.md)
