@@ -47,6 +47,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m engineering governance 1> governance-evidence/check.stdout.txt 2> governance-evidence/check.stderr.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: 联测输入保护检查
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory ji-test-evidence | Out-Null
+          python modules/IRRM/research/M5E-JR01/test_smoke.py 1> ji-test-evidence/stdout.txt 2> ji-test-evidence/stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path ji-test-evidence/exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
       - name: 构造回归和原始证据
         shell: pwsh
         env:
@@ -73,5 +81,6 @@ jobs:
             anchor-evidence/
             governance-evidence/
             engine-test-evidence/
+            ji-test-evidence/
           if-no-files-found: warn
           retention-days: 30
