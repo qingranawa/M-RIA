@@ -56,7 +56,7 @@ def check_registry(data, root):
         if p.get('status') not in {'pending_archive','candidate','in_research','accepted_research','formal'}: errors.append('提案状态无效: ' + ident)
         if p.get('status') in {'accepted_research', 'formal'} and (not p.get('review_record') or not (root / p['review_record']).is_file()): errors.append('研究验收缺少审议依据: ' + ident)
         if p.get('status') == 'formal':
-            if not any(f.get('proposal') == ident for f in data.get('formal_results', [])): errors.append('正式成果缺少发布裁定: ' + ident)
+            if not version or not any((f.get('proposal'), f.get('proposal_version')) == (ident, version) for f in data.get('formal_results', [])): errors.append('正式成果缺少发布裁定: ' + ident)
     proposal_text = (root / 'docs/governance/proposals.md').read_text(encoding='utf-8')
     table_ids = re.findall(r'^\| (RP-00[1-7])(?: [^|]*)? \|', proposal_text, re.M)
     if len(table_ids) != len(set(table_ids)) or set(table_ids) != {p for p in ids if p.startswith('RP-')}: errors.append('提案文档与机器登记不一致')
@@ -96,6 +96,21 @@ def _file(root, path):
         return False
 
 
+def _module_review_file(root, path, directory):
+    """只接受所属模块 reviews 目录内的真实文件。"""
+    if not isinstance(path, str) or not path or Path(path).is_absolute():
+        return False
+    if '\\' in path or '..' in Path(path).parts or not path.startswith(directory + '/'):
+        return False
+    try:
+        # 使用仓库真实根目录下的规范目录，避免符号链接将模块边界移出。
+        expected = root.resolve() / directory
+        resolved = (root / path).resolve()
+        return resolved.is_relative_to(expected) and resolved.is_file()
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
 def check_modules(data, root):
     errors = []
     controls = data.get('series_controls', {})
@@ -116,8 +131,8 @@ def check_modules(data, root):
             if not row or not any(term in row.group(1) for term in terms): errors.append('系列状态文档与启动裁定不一致: ' + series)
         if state == 'approved':
             decision = control.get('decision') or {}
-            prefix = 'modules/IRRM/extensions/JIRRM/reviews/' if series == 'JR' else f'modules/{series}/reviews/'
-            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not decision.get('path','').startswith(prefix) or not _file(root, decision.get('path')):
+            directory = 'modules/IRRM/extensions/JIRRM/reviews' if series == 'JR' else f'modules/{series}/reviews'
+            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not _module_review_file(root, decision.get('path'), directory):
                 errors.append('模块启动裁定不完整: ' + series)
     if set(owners) != required: errors.append('维护模块登记不完整或包含未批准模块')
     for m in modules:
@@ -142,12 +157,14 @@ def check_new_proposals(data, root):
     text = (root/'docs/governance/proposals.md').read_text(encoding='utf-8')
     for proposal in entries:
         matches = re.findall(r'^\|\s*'+re.escape(proposal['id'])+r'\s*\|([^\n]*)$', text, re.M)
-        if len(matches) == 1:
-            fields = matches[0].split('|')
-            versions = re.findall(r'(?<![A-Za-z0-9])v\d+\.\d+(?![A-Za-z0-9])', matches[0])
-            if len(fields) < 3 or fields[0].strip() != proposal.get('series') or sorted(versions) != sorted(proposal.get('versions', [])): errors.append('提案版本或系列文档与登记不一致: '+proposal['id'])
-            labels = {'pending_archive':'待归档','candidate':'候选','in_research':'研究中','accepted_research':'研究验收通过','formal':'正式发布'}
-            if len(fields) < 3 or fields[2].strip() != labels.get(proposal.get('status')): errors.append('提案状态文档与登记不一致: '+proposal['id'])
+        if len(matches) != 1:
+            errors.append('新增提案文档与机器登记不一致')
+            continue
+        fields = matches[0].split('|')
+        versions = re.findall(r'(?<![A-Za-z0-9])v\d+\.\d+(?![A-Za-z0-9])', fields[1]) if len(fields) >= 3 else []
+        if len(fields) < 3 or fields[0].strip() != proposal.get('series') or sorted(versions) != sorted(proposal.get('versions', [])): errors.append('提案版本或系列文档与登记不一致: '+proposal['id'])
+        labels = {'pending_archive':'待归档','candidate':'候选','in_research':'研究中','accepted_research':'研究验收通过','formal':'正式发布'}
+        if len(fields) < 3 or fields[2].strip() != labels.get(proposal.get('status')): errors.append('提案状态文档与登记不一致: '+proposal['id'])
     expected = set()
     for p in entries:
         ident, series = p['id'], p.get('series','')
@@ -178,6 +195,18 @@ def check_new_proposals(data, root):
     return errors
 
 
+def _formal_path(root, path, directory):
+    if not isinstance(path, str) or not path.startswith(directory + '/'):
+        return None
+    if '\\' in path or '..' in Path(path).parts:
+        return None
+    try:
+        resolved = (root / path).resolve(strict=True)
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return resolved if resolved.is_relative_to(root.resolve() / directory) else None
+
+
 def check_formal(data, root):
     errors = []
     records = data.get('formal_results', [])
@@ -189,9 +218,10 @@ def check_formal(data, root):
         if not re.fullmatch(r'F-'+re.escape(owner)+r'-\d{3}', ident) or ident in ids: errors.append('正式成果编号无效或重复: ' + ident)
         ids.add(ident)
         folder = 'modules/IRRM/extensions/JIRRM' if owner == 'JR' else f'modules/{owner}'
-        prefix = folder + '/formal/'
+        directory = folder + '/formal'
         result_path = result.get('path','')
-        if owner not in module_map or not result_path.startswith(prefix) or '..' in Path(result_path).parts or not (root/result_path).exists() or not (root/result_path).resolve().is_relative_to((root/folder/'formal').resolve()) or not (root/result_path).resolve().is_relative_to(root.resolve()): errors.append('正式成果路径或模块无效: ' + ident)
+        resolved_result = _formal_path(root, result_path, directory)
+        if owner not in module_map or resolved_result is None: errors.append('正式成果路径或模块无效: ' + ident)
         if not re.fullmatch(r'v\d+\.\d+(?:\.\d+)?', result.get('module_version','')): errors.append('模块版本无效: ' + ident)
         proposal = proposal_map.get(result.get('proposal'), {})
         source_version = result.get('proposal_version')
@@ -206,7 +236,7 @@ def check_formal(data, root):
             or not _file(root, source_review.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', source_review.get('date',''))):
             errors.append('正式成果来源审议依据不完整或版本不符: ' + ident)
         decision = result.get('decision') or {}
-        if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id','actor','date','scope','path')) or not str(decision.get('path','')).startswith(folder+'/reviews/') or not _file(root, decision.get('path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')): errors.append('正式成果发布裁定不完整: ' + ident)
+        if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id','actor','date','scope','path')) or not _module_review_file(root, decision.get('path'), folder+'/reviews') or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')): errors.append('正式成果发布裁定不完整: ' + ident)
         baseline = result.get('baseline') or {}
         deps = result.get('dependencies')
         if not result.get('scope') or not isinstance(deps, list) or not deps or not isinstance(baseline, dict) or not all(baseline.get(k) for k in ('commit','path','version','proposal','scope')): errors.append('正式成果基线、依赖或范围不完整: ' + ident)
@@ -219,8 +249,13 @@ def check_formal(data, root):
             path = entry.get('path','')
             if path in registered: errors.append('正式成果文件重复登记: ' + path)
             registered.add(path)
-            if not (path == result_path or path.startswith(result_path.rstrip('/')+'/')) or not path.startswith(prefix) or not _file(root,path): errors.append('正式成果文件路径无效: ' + path); continue
-            if hashlib.sha256((root/path).read_bytes()).hexdigest() != entry.get('sha256'): errors.append('正式成果摘要不匹配: ' + path)
+            resolved_file = _formal_path(root, path, directory)
+            if (resolved_result is None or resolved_file is None or not resolved_file.is_file()
+                or not (path == result_path or path.startswith(result_path.rstrip('/')+'/'))
+                or not resolved_file.is_relative_to(resolved_result)):
+                errors.append('正式成果文件路径无效: ' + path)
+                continue
+            if hashlib.sha256(resolved_file.read_bytes()).hexdigest() != entry.get('sha256'): errors.append('正式成果摘要不匹配: ' + path)
     for path in (root/'modules').glob('**/formal/**/*'):
         if path.is_file() and path.relative_to(root).as_posix() not in registered: errors.append('formal 文件未登记: ' + str(path.relative_to(root)))
     return errors

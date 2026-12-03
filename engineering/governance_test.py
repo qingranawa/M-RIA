@@ -69,7 +69,7 @@ class GovernanceTest(unittest.TestCase):
 
     def test_historical_mapping_must_match(self):
         data = copy.deepcopy(self.data)
-        data['proposals'][-1]['mapping'] = 'R-JR02-001'
+        next(p for p in data['proposals'] if p['id'] == 'RP-007')['mapping'] = 'R-JR02-001'
         self.assertTrue(any('RP-007' in e for e in self.errors(data)))
 
     def test_version_wrong_directory(self):
@@ -111,14 +111,24 @@ class DefectReproduction(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_r01_legitimate_module_can_be_added(self):
+    def approved_module_fixture(self):
         p = self.root / 'modules/G2/README.md'; p.parent.mkdir(parents=True); p.write_text('G2')
         self.data['modules'].append({'series':'G2','index':'modules/G2/README.md'})
         decision = self.root/'modules/G2/reviews/activation.md'; decision.parent.mkdir(parents=True); decision.write_text('test')
         self.data['series_controls']['G2'] = {'state':'approved','decision':{'id':'TEST-G2','status':'approved','path':'modules/G2/reviews/activation.md','actor':'测试主体','date':'2026-01-01','scope':'测试范围'}}
         series = self.root/'docs/governance/series.md'
         series.write_text(series.read_text(encoding='utf-8').replace('| G2 | 规制方案评价及审查 | 储备 |', '| G2 | 规制方案评价及审查 | 研发中 |'),encoding='utf-8')
+        return self.data['series_controls']['G2']['decision']
+
+    def test_r01_legitimate_module_can_be_added(self):
+        self.approved_module_fixture()
         self.assertEqual(g.check_registry(self.data, self.root), [])
+
+    def test_approved_module_decision_must_stay_in_reviews(self):
+        decision = self.approved_module_fixture()
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+        decision['path'] = 'modules/G2/reviews/../../../reviews/STATUS.md'
+        self.assertTrue(any('模块启动裁定不完整: G2' in e for e in g.check_registry(self.data, self.root)))
 
     def test_r02_unregistered_jr_proposal_is_detected(self):
         p = self.root / 'modules/IRRM/extensions/JIRRM/research/proposals/R-JR02-001/v0.1'
@@ -136,6 +146,22 @@ class DefectReproduction(unittest.TestCase):
     def test_r03_formal_outside_research_directory_can_be_registered(self):
         self.formal_fixture()
         self.assertEqual(g.check_registry(self.data, self.root), [])
+
+    def test_formal_decision_must_stay_in_reviews(self):
+        result = self.formal_fixture()
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+        result['decision']['path'] = 'modules/IRRM/reviews/../../../reviews/STATUS.md'
+        self.assertTrue(any('正式成果发布裁定不完整: F-IRRM-001' in e for e in g.check_registry(self.data, self.root)))
+
+    def test_review_symlink_cannot_escape_module(self):
+        result = self.formal_fixture()
+        alias = self.root / 'modules/IRRM/reviews/alias.md'
+        try:
+            alias.symlink_to(self.root / 'reviews/STATUS.md')
+        except (OSError, NotImplementedError):
+            self.skipTest('当前环境不支持创建符号链接')
+        result['decision']['path'] = 'modules/IRRM/reviews/alias.md'
+        self.assertTrue(any('正式成果发布裁定不完整: F-IRRM-001' in e for e in g.check_registry(self.data, self.root)))
 
     def test_r04_same_named_branch_is_not_a_permanent_exception(self):
         self.assertFalse(g.valid_branch_path('CORE/001-governance-and-layout','main'))
@@ -182,6 +208,15 @@ class DefectReproduction(unittest.TestCase):
         table.write_text(table.read_text(encoding='utf-8').replace('| RP-001 Rev.3 |', '| RP-001 Rev.2 |'), encoding='utf-8')
         self.assertTrue(any('文档' in e for e in g.check_registry(self.data,self.root)))
 
+    def test_historical_mapping_after_new_proposal(self):
+        new_proposal = self.jr_fixture()
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+        historical = next(p for p in self.data['proposals'] if p['id'] == 'RP-007')
+        historical['mapping'] = 'R-JR03-001'
+        self.assertTrue(any('RP-007 历史映射不一致' in e for e in g.check_registry(self.data, self.root)))
+        self.assertEqual(new_proposal['id'], 'R-JR02-001')
+        self.assertNotIn('mapping', new_proposal)
+
     def test_historical_mapping_conflict(self):
         self.data['proposals'].append({'id':'R-JR01-001','series':'JR','status':'pending_archive'})
         self.assertTrue(any('重复' in e for e in g.check_registry(self.data,self.root)))
@@ -211,6 +246,27 @@ class DefectReproduction(unittest.TestCase):
         self.assertEqual(g.check_registry(self.data,self.root), [])
         result['source_review']['version'] = 'Rev.1'
         self.assertTrue(any('来源审议' in e for e in g.check_registry(self.data,self.root)))
+
+    def test_formal_proposal_requires_release_for_current_version(self):
+        result = self.formal_fixture()
+        proposal = next(p for p in self.data['proposals'] if p['id'] == 'RP-001')
+        proposal['status'] = 'formal'
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+        result['proposal_version'] = 'Rev.2'
+        result['source_review']['version'] = 'Rev.2'
+        self.assertIn('正式成果缺少发布裁定: RP-001', g.check_registry(self.data, self.root))
+
+    def test_formal_directory_can_register_nested_deliverable(self):
+        result = self.formal_fixture()
+        result['path'] = 'modules/IRRM/formal/specifications'
+        self.assertEqual(g.check_registry(self.data, self.root), [])
+
+    def test_new_proposal_requires_parseable_table_row(self):
+        self.jr_fixture()
+        table = self.root / 'docs/governance/proposals.md'
+        rows = table.read_text(encoding='utf-8')
+        table.write_text(rows.replace('| R-JR02-001 | JR', '| R-JR02-001 v0.2 | JR'), encoding='utf-8')
+        self.assertIn('新增提案文档与机器登记不一致', g.check_new_proposals(self.data, self.root))
 
     def test_scoped_exception(self):
         ex = self.data['branch_exceptions']
