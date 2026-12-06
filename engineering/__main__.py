@@ -42,7 +42,7 @@ def main():
             'JR01_theory_review': 'ACCEPTED_LIMITED_SCOPE',
             'JR01_formal_ruling': 'SIGNED_2026-12-06',
             'JR02_proposal': 'R-JR02-001 v0.1',
-            'JR02_approval': 'CONDITIONAL_APPROVED_PENDING_START_GATES',
+            'JR02_approval': 'AMENDMENT_APPROVED_PENDING_PR_MERGE',
             'JR02_started': False,
             'empirical_validation': 'NOT_COMPLETED',
             'real_cases': 0,
