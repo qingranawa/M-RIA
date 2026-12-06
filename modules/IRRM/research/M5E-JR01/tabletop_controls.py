@@ -3,13 +3,26 @@ from datetime import datetime
 
 
 def inspect(cal, val, lock, unblind):
+    # Missing identifiers cannot establish either independence or a timeline.
+    if not cal or not val or any(
+        not isinstance(x, dict)
+        or not isinstance(x.get('id'), str) or not x['id'].strip()
+        or not isinstance(x.get('cluster'), str) or not x['cluster'].strip()
+        for group in (cal, val) for x in group
+    ):
+        return 'STOP_INCOMPLETE_COHORT'
     ids = ({x['id'] for x in group} for group in (cal, val))
     a, b = ids
     clusters = ({x['cluster'] for x in group} for group in (cal, val))
     ca, cb = clusters
     if a & b or ca & cb:
         return 'STOP_OVERLAP'
-    if lock is None or unblind is None or datetime.fromisoformat(lock) >= datetime.fromisoformat(unblind):
+    try:
+        lock_time, unblind_time = (datetime.fromisoformat(t) for t in (lock, unblind))
+        if (lock_time.utcoffset() is None or unblind_time.utcoffset() is None
+                or lock_time >= unblind_time):
+            return 'STOP_LOCK_ORDER'
+    except (TypeError, ValueError, OverflowError):
         return 'STOP_LOCK_ORDER'
     return 'TABLETOP_OK'
 
