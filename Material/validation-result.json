@@ -1,0 +1,86 @@
+{
+  "scope": "constructed arithmetic and set relations only",
+  "passed": 20,
+  "results": [
+    {
+      "id": "JT01_singleton_same_input",
+      "passed": true
+    },
+    {
+      "id": "JT02_bounded",
+      "passed": true
+    },
+    {
+      "id": "JT03_monotone_attributes",
+      "passed": true
+    },
+    {
+      "id": "JT04_nonidentifiability",
+      "passed": true
+    },
+    {
+      "id": "JT05_mean_is_descriptive",
+      "passed": true
+    },
+    {
+      "id": "JT06_second_difference",
+      "passed": true
+    },
+    {
+      "id": "JT07_symmetry",
+      "passed": true
+    },
+    {
+      "id": "JT08_positive_interaction_negative_marginal",
+      "passed": true
+    },
+    {
+      "id": "JT09_affine_transform",
+      "passed": true
+    },
+    {
+      "id": "JT10_ordinal_transform_changes_sign",
+      "passed": true
+    },
+    {
+      "id": "JT11_int_bounds",
+      "passed": true
+    },
+    {
+      "id": "JT12_higher_order_interaction",
+      "passed": true
+    },
+    {
+      "id": "JT13_conservative_interval",
+      "passed": true
+    },
+    {
+      "id": "JT14_shared_unknown",
+      "passed": true
+    },
+    {
+      "id": "JT15_shared_event_dedup",
+      "passed": true
+    },
+    {
+      "id": "JT16_order_invariance",
+      "passed": true
+    },
+    {
+      "id": "JT17_minimal_nonunique",
+      "passed": true
+    },
+    {
+      "id": "JT18_saturation",
+      "passed": true
+    },
+    {
+      "id": "JT19_invalid_inputs",
+      "passed": true
+    },
+    {
+      "id": "JT20_fixed_weight_decomposition",
+      "passed": true
+    }
+  ]
+}

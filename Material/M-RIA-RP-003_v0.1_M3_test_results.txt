@@ -1,0 +1,29 @@
+ST01 manual directory 19/19: PASS
+P01 all five complete profile fixtures: PASS
+P02 unknown core and ambiguous upper level: PASS
+P03 logical bounds not missing-evidence penalties: PASS
+P04 contradictory profile inputs rejected: PASS
+P05 profile truth-table 62 cases: PASS
+MP01 linear anchors 0..4: PASS
+MP02 saturation, fractional, unknown: PASS
+MP03 ratio anchors: PASS
+MP04 weighted checklists: PASS
+MP05 ordinal non-equidistant configuration: PASS
+MP06 invalid mapping input 10/10: PASS
+S01 different/repeated object default and alternative coverage: PASS
+S02 event-equal coverage, object-event intensity, event-equal duration: PASS
+ISS-002a complete zero event default U and frequency 0: PASS
+ISS-002b complete zero event alternative coverage 0: PASS
+ISS-002c incomplete window both U: PASS
+S03 unknown event coverage does not erase known frequency: PASS
+S04 missing intensity does not erase coverage or duration: PASS
+S05 missing duration does not erase intensity: PASS
+S06 invalid ledger inputs 3/3: PASS
+IT01 mapped 19-variable fixture matches M2 B/C scores: PASS
+IT02 four arms independent I,V08,V,G1: PASS
+IT03 shared unknown facts and upper-bound equality: PASS
+IT04 threshold one micro-point above upper bound: PASS
+IT05 P01 sensitivity: PASS
+IT06 precise boundary: PASS
+IT07 F/E separation: PASS
+TOTAL: 28/28 test groups PASS; constructed fixtures only.
