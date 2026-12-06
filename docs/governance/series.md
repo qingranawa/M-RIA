@@ -6,7 +6,7 @@
 |---|---|---|---|
 | CORE | 总体框架及公共规范 | 治理维护 | 全体系 |
 | IRRM | 立项合理性审查 | 研发中，v0.4 候选 | 现行研究 |
-| JR | 联合立项，IRRM 扩展 JIRRM | SR-01 专项研究；JR02 启动条件已批准，待 PR #14 合并 | SR-01 |
+| JR | 联合立项，IRRM 扩展 JIRRM | SR-01 专项研究；JR02 第一阶段研究中 | SR-01 |
 | RICM | 规制影响分级 | 历史概念与定性初步设计；新增专项研究储备 | 待确定 |
 | G2 | 规制方案评价及审查 | 储备 | SR-02 |
 | G3 | 规则试行及实施审查 | 储备 | 待确定 |
@@ -21,6 +21,6 @@
 
 IRRM 现行候选基线见[提案登记册](proposals.md)；CORE 历史基线见[历史规范](../../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md)。RICM 历史概念与定性基线见[模块索引](../../modules/RICM/README.md)，无独立正式发布基线；其他储备系列尚无独立正式发布基线。JR 依赖 IRRM，具体版本和 SHA 待研究材料确认。
 
-创建基线和现有分支见[分支登记](branch-inventory.md)。IRRM 的历史材料按[逐项索引](../../modules/IRRM/docs/archives/history.md)核验。研究依赖在研究任务批准时登记具体规范版本、提案、提交 SHA 和适用范围；当前未取得的记录不得推定。SR-01 专项研究中，RP-007 v0.3 已通过 JR01 理论与概念限定范围验收；R-JR02-001 v0.1 启动条件已由清然正式批准并完成版本锁定，当前等待 PR #14 合并，合并后立即创建 JR02 研究分支并启动，详见[启动裁定](../../modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订正式裁定-2026-12-06.md)及[状态记录](../../reviews/STATUS.md)。
+创建基线和现有分支见[分支登记](branch-inventory.md)。IRRM 的历史材料按[逐项索引](../../modules/IRRM/docs/archives/history.md)核验。研究依赖在研究任务批准时登记具体规范版本、提案、提交 SHA 和适用范围；当前未取得的记录不得推定。SR-01 专项研究中，RP-007 v0.3 已通过 JR01 理论与概念限定范围验收；R-JR02-001 v0.1 已获正式启动条件批准并锁定，PR #14 已合并，JR02 第一阶段已从最新 `IRRM/dev` 建立专属分支并启动。状态及证据见[启动记录](../../modules/IRRM/extensions/JIRRM/reviews/JR02第一阶段启动记录-2026-12-06.md)和[状态记录](../../reviews/STATUS.md)。
 
 可计算字段同时登记在[工程治理登记](../../engineering/governance_registry.json)，修改时同步本表及适用审议依据。自动核验边界见[治理检查说明](../../engineering/GOVERNANCE.md)。

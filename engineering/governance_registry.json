@@ -116,13 +116,13 @@
       "series": "JR",
       "version": "v0.1",
       "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
-      "status": "candidate",
+      "status": "in_research",
       "versions": [
         "v0.1"
       ],
       "conditional_approval": {
         "id": "JR01-JR02-2026-12-06",
-        "status": "amendment_approved_pending_pr_merge",
+        "status": "started_2026-12-06",
         "actor": "清然",
         "date": "2026-12-06",
         "scope": "JR02第一阶段：冻结规范映射、构念定义、候选测量路径比较、操作手册设计、合成边界验证及后续研究方案准备",
@@ -154,8 +154,14 @@
           "Luna 执行与 Sol 独立 AI 会话技术复核分工、输入版本摘要和留痕方法已确认",
           "R-JR02-001 v0.1 §4 交付物、§5 质量标准、§6 资源安排及 §8 验收条件已按 SHA-256 锁定",
           "正式裁定和提案版本完成文档登记",
-          "PR #14 合并后从最新 IRRM/dev 建立 JR02 分支并立即登记研究中"
-        ]
+          "PR #14 已合并；JR02 研究分支从合并后的最新 IRRM/dev 建立并登记研究中"
+        ],
+        "started_at_utc": "2026-12-06T07:17:33Z",
+        "start_record": "modules/IRRM/extensions/JIRRM/reviews/JR02第一阶段启动记录-2026-12-06.md",
+        "research_branch": "JR02/001-first-phase-research",
+        "base_commit": "3e62d3658230416526980c24e137950babbcf8d9",
+        "pr_14_merge_commit": "3e62d3658230416526980c24e137950babbcf8d9",
+        "resource_ledger": "modules/IRRM/extensions/JIRRM/research/execution/JR02/R-JR02-001/resource-ledger.md"
       }
     }
   ],
