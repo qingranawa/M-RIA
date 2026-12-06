@@ -102,11 +102,61 @@
       "id": "RP-007",
       "mapping": "R-JR01-001",
       "series": "JR",
-      "version": null,
-      "path": null,
-      "status": "pending_archive",
+      "version": "v0.3",
+      "path": "proposals/RP-007/v0.3",
+      "status": "accepted_research",
       "release_decision": null,
-      "versions": []
+      "versions": [
+        "v0.3"
+      ],
+      "review_record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md"
+    },
+    {
+      "id": "R-JR02-001",
+      "series": "JR",
+      "version": "v0.1",
+      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
+      "status": "candidate",
+      "versions": [
+        "v0.1"
+      ],
+      "conditional_approval": {
+        "id": "JR01-JR02-2026-12-06",
+        "status": "amendment_approved_pending_pr_merge",
+        "actor": "清然",
+        "date": "2026-12-06",
+        "scope": "JR02第一阶段：冻结规范映射、构念定义、候选测量路径比较、操作手册设计、合成边界验证及后续研究方案准备",
+        "record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md",
+        "amendment": {
+          "id": "JR02-START-2026-12-06",
+          "status": "approved",
+          "actor": "清然",
+          "date": "2026-12-06",
+          "record": "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订正式裁定-2026-12-06.md",
+          "proposal_sha256": "6b0adf217312036e132cbb11ec302475fc19e93f552be6fefd9e12400af5e512",
+          "amendment_sha256": "f3aba95a05fb9b56f32b8cc279ec0cd6bafdb0ce56c175aaf997211bf3ec640c",
+          "review_sha256": "1df313a0bdc53bb1dccdebaa6dd954c8716d6531d6d0fd5aab63407359f3a3b7",
+          "locked_sections": ["§4", "§5", "§6", "§8"],
+          "resource_cap_ai_equivalent_hours": 16,
+          "execution_ai_role": "Luna",
+          "technical_review_ai_role": "Sol",
+          "independent_human_review": "required_for_formal_acceptance; not replaced by AI review"
+        },
+        "original_start_gates": [
+          "研究负责人实名接受职责",
+          "独立审阅者实名确认独立性与回避",
+          "质量门槛与验收标准锁定",
+          "计划资源确认",
+          "正式提案登记完成"
+        ],
+        "start_gates": [
+          "清然已接受研究负责人、研究管理者及最终裁定者职责",
+          "Luna 执行与 Sol 独立 AI 会话技术复核分工、输入版本摘要和留痕方法已确认",
+          "R-JR02-001 v0.1 §4 交付物、§5 质量标准、§6 资源安排及 §8 验收条件已按 SHA-256 锁定",
+          "正式裁定和提案版本完成文档登记",
+          "PR #14 合并后从最新 IRRM/dev 建立 JR02 分支并立即登记研究中"
+        ]
+      }
     }
   ],
   "modules": [
