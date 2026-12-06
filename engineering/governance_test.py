@@ -180,12 +180,13 @@ class DefectReproduction(unittest.TestCase):
         self.assertTrue(any('重复' in e for e in g.check_registry(self.data,self.root)))
 
     def jr_fixture(self):
-        base = 'modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001'
+        # R-JR02-001 v0.1 is the live proposal; use a fresh fixture ID.
+        base = 'modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-002'
         for v in ('v0.1','v0.2'):
             p = self.root/base/v/'proposal.md'; p.parent.mkdir(parents=True); p.write_text('test')
-        row = {'id':'R-JR02-001','series':'JR','path':base+'/v0.2','version':'v0.2','versions':['v0.1','v0.2'],'status':'in_research'}
+        row = {'id':'R-JR02-002','series':'JR','path':base+'/v0.2','version':'v0.2','versions':['v0.1','v0.2'],'status':'in_research'}
         self.data['proposals'].append(row)
-        with (self.root/'docs/governance/proposals.md').open('a',encoding='utf-8') as f: f.write('\n| R-JR02-001 | JR | v0.1, v0.2 | 研究中 |\n')
+        with (self.root/'docs/governance/proposals.md').open('a',encoding='utf-8') as f: f.write('\n| R-JR02-002 | JR | v0.1, v0.2 | 研究中 |\n')
         return row
 
     def test_jr_valid_and_wrong_phase_and_missing_version(self):
@@ -214,7 +215,7 @@ class DefectReproduction(unittest.TestCase):
         historical = next(p for p in self.data['proposals'] if p['id'] == 'RP-007')
         historical['mapping'] = 'R-JR03-001'
         self.assertTrue(any('RP-007 历史映射不一致' in e for e in g.check_registry(self.data, self.root)))
-        self.assertEqual(new_proposal['id'], 'R-JR02-001')
+        self.assertEqual(new_proposal['id'], 'R-JR02-002')
         self.assertNotIn('mapping', new_proposal)
 
     def test_historical_mapping_conflict(self):
@@ -265,7 +266,7 @@ class DefectReproduction(unittest.TestCase):
         self.jr_fixture()
         table = self.root / 'docs/governance/proposals.md'
         rows = table.read_text(encoding='utf-8')
-        table.write_text(rows.replace('| R-JR02-001 | JR', '| R-JR02-001 v0.2 | JR'), encoding='utf-8')
+        table.write_text(rows.replace('| R-JR02-002 | JR', '| R-JR02-002 v0.2 | JR'), encoding='utf-8')
         self.assertIn('新增提案文档与机器登记不一致', g.check_new_proposals(self.data, self.root))
 
     def test_scoped_exception(self):

@@ -102,11 +102,39 @@
       "id": "RP-007",
       "mapping": "R-JR01-001",
       "series": "JR",
-      "version": null,
-      "path": null,
-      "status": "pending_archive",
+      "version": "v0.3",
+      "path": "proposals/RP-007/v0.3",
+      "status": "accepted_research",
       "release_decision": null,
-      "versions": []
+      "versions": [
+        "v0.3"
+      ],
+      "review_record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md"
+    },
+    {
+      "id": "R-JR02-001",
+      "series": "JR",
+      "version": "v0.1",
+      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
+      "status": "candidate",
+      "versions": [
+        "v0.1"
+      ],
+      "conditional_approval": {
+        "id": "JR01-JR02-2026-12-06",
+        "status": "conditional_approved_pending_start_gates",
+        "actor": "清然",
+        "date": "2026-12-06",
+        "scope": "JR02第一阶段：冻结规范映射、构念定义、候选测量路径比较、操作手册设计、合成边界验证及后续研究方案准备",
+        "record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md",
+        "start_gates": [
+          "研究负责人实名接受职责",
+          "独立审阅者实名确认独立性与回避",
+          "质量门槛与验收标准锁定",
+          "计划资源确认",
+          "正式提案登记完成"
+        ]
+      }
     }
   ],
   "modules": [
