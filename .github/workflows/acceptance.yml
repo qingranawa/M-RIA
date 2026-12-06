@@ -55,6 +55,14 @@ jobs:
           $testExit = $LASTEXITCODE
           Set-Content -Path ji-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
+          python modules/IRRM/research/M5E-JR01/test_access_drill.py 1> ji-test-evidence/access.stdout.txt 2> ji-test-evidence/access.stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path ji-test-evidence/access-exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
+          python modules/IRRM/research/M5E-JR01/test_tabletop_controls.py 1> ji-test-evidence/tabletop.stdout.txt 2> ji-test-evidence/tabletop.stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path ji-test-evidence/tabletop-exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
       - name: 构造回归和原始证据
         shell: pwsh
         env:
