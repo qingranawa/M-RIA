@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use M-RIA, please cite this repository and identify the exact commit or frozen proposal used."
+title: "M-RIA: Micro-Regulatory Impact Assessment"
+type: software
+authors:
+  - name: "M-RIA contributors"
+repository-code: "https://github.com/qingranawa/M-RIA"
+abstract: "Research framework and reference tools for evaluating proposed rules and institutional changes in small organizations. IRRM remains a candidate model pending empirical validation."
+keywords:
+  - regulatory impact assessment
+  - decision science
+  - institutional governance
+  - reproducible research
