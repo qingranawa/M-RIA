@@ -217,6 +217,28 @@
         "engineering/__main__.py",
         ".github/workflows/acceptance.yml"
       ]
+    },
+    {
+      "pr": 15,
+      "head": "docs/open-source-readiness",
+      "base": "main",
+      "status": "pending_review",
+      "expires": "pr_closed",
+      "evidence": "docs/governance/pr-15-open-source-readiness.md",
+      "paths": [
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/feature_request.md",
+        ".github/ISSUE_TEMPLATE/research_feedback.md",
+        "CITATION.cff",
+        "CODE_OF_CONDUCT.md",
+        "README.en.md",
+        "README.md",
+        "SECURITY.md",
+        "docs/governance/pr-15-open-source-readiness.md",
+        "docs/quickstart.md",
+        "engineering/governance_registry.json"
+      ]
     }
   ]
 }
