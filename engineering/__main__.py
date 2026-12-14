@@ -13,6 +13,7 @@ BASELINES = {
 }
 COMMANDS = {
     'integrity': 'engineering/baseline_check.py',
+    'governance': 'engineering/governance_check.py',
     'regression': 'engineering/regression.py',
     'engine': 'proposals/RP-004/v0.3/demo.py',
     'pilot': 'proposals/RP-005/v0.4/pilot.py',
@@ -22,7 +23,7 @@ COMMANDS = {
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'):
-        print('用法: python -m engineering {status|baseline|integrity|regression|engine|pilot|joint} [参数]')
+        print('用法: python -m engineering {status|baseline|integrity|governance|regression|engine|pilot|joint} [参数]')
         print('engine 调用冻结版合成示例；其他参数直接传给相应冻结工具或工程工具。')
         return 0
     command, args = sys.argv[1], sys.argv[2:]

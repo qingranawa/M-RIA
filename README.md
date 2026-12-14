@@ -1,8 +1,14 @@
 # M-RIA | 微型规制影响评估
 
+中文 | [English](README.en.md)
+
 Micro-Regulatory Impact Assessment (M-RIA) is a research framework for evaluating proposed rules and institutional changes in small organizations. Its current research module is the Initiation Rationality Review Model (IRRM).
 
 M-RIA 面向微型组织的制度制定与调整，研究规制影响评估的方法。当前主要研究模块为立项合理性审查模型 IRRM，涵盖立项条件、指标测量、区间计算、配置管理及审查程序。
+
+## 快速入门
+
+使用 Python 3.10 或更高版本运行既有参考引擎的构造示例，无需安装第三方依赖。见[快速入门与结果说明](docs/quickstart.md)。引用本仓库请使用 [CITATION.cff](CITATION.cff)。
 
 ## 研发状态
 
@@ -54,4 +60,19 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 - [参与研发](CONTRIBUTING.md)
 - [变更记录](CHANGELOG.md)
 
-冻结文件通过新版本修订，原始研究材料保持不变。真实案件、评审员身份、权限记录及未解盲数据由授权人员独立保管，不提交至仓库。项目尚未选定软件许可证。
+冻结文件通过新版本修订，原始研究材料保持不变。真实案件、评审员身份、权限记录及未解盲数据由授权人员独立保管，不提交至仓库。
+
+模块索引与治理改革入口：[IRRM](modules/IRRM/README.md)、[JIRRM](modules/IRRM/extensions/JIRRM/README.md)、[RICM](modules/RICM/README.md)、[研发系列登记册](docs/governance/series.md)和[提案登记册](docs/governance/proposals.md)。目录分类不构成研究启动或模型发布。
+
+[全体系战略入口](docs/strategy/README.md)和[工程模块索引](modules/ENG/README.md)汇集既有战略和工程资料。
+
+## 许可证 / Licensing
+
+M-RIA 采用分域许可（split licensing），并非同一材料可任选两种许可证。
+
+- 软件源代码、参考计算引擎、测试程序、构建与自动化脚本及软件配置（包括研究目录中的程序文件）：[Apache License 2.0](LICENSE)（SPDX: Apache-2.0）。
+- 原创研究报告、模型规范、测量手册、研究提案、研究图表及项目文档（含 README、贡献指南）：[Creative Commons Attribution-ShareAlike 4.0 International](LICENSE-CC-BY-SA-4.0)（SPDX: CC-BY-SA-4.0）。
+
+上述许可仅适用于项目权利人有权授权的内容。第三方材料及其原有版权、许可声明不变；归档中的混合材料按各自性质和原有许可分别处理。项目名称和标志的商标权不随上述许可授予。许可不替代真实研究所需的知情同意、数据访问权限或研究授权。
+
+Software, including reference engines, tests, build scripts and software configuration, is licensed under Apache-2.0. Original research documents, model specifications, measurement manuals, proposals, figures and project documentation are licensed under CC BY-SA 4.0. Third-party materials remain subject to their original terms. No trademark rights are granted. These licenses do not substitute for research authorization, consent or data-access permissions.
