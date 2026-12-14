@@ -161,7 +161,18 @@
         "research_branch": "JR02/001-first-phase-research",
         "base_commit": "3e62d3658230416526980c24e137950babbcf8d9",
         "pr_14_merge_commit": "3e62d3658230416526980c24e137950babbcf8d9",
-        "resource_ledger": "modules/IRRM/extensions/JIRRM/research/execution/JR02/R-JR02-001/resource-ledger.md"
+        "resource_ledger": "modules/IRRM/extensions/JIRRM/research/execution/JR02/R-JR02-001/resource-ledger.md",
+        "ai_workflow_role_change": {
+          "status": "approved",
+          "actor": "清然",
+          "approved_at_utc": "2026-12-14T08:22:41Z",
+          "record": "modules/IRRM/extensions/JIRRM/reviews/JR02-AI工作流变更记录-2026-12-14.md",
+          "execution_ai_role": "Dot 内部执行子代理工作流",
+          "technical_review_ai_role": "独立 Dot 内部技术复核子代理工作流",
+          "resource_cap_ai_equivalent_hours": 16,
+          "remaining_ai_equivalent_hours": null,
+          "research_execution_hold": "pending_verified_resource_balance"
+        }
       }
     }
   ],
