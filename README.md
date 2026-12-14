@@ -1,8 +1,14 @@
 # M-RIA | 微型规制影响评估
 
+中文 | [English](README.en.md)
+
 Micro-Regulatory Impact Assessment (M-RIA) is a research framework for evaluating proposed rules and institutional changes in small organizations. Its current research module is the Initiation Rationality Review Model (IRRM).
 
 M-RIA 面向微型组织的制度制定与调整，研究规制影响评估的方法。当前主要研究模块为立项合理性审查模型 IRRM，涵盖立项条件、指标测量、区间计算、配置管理及审查程序。
+
+## 快速入门
+
+使用 Python 3.10 或更高版本运行既有参考引擎的构造示例，无需安装第三方依赖。见[快速入门与结果说明](docs/quickstart.md)。引用本仓库请使用 [CITATION.cff](CITATION.cff)。
 
 ## 研发状态
 
