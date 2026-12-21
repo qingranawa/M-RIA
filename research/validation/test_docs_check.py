@@ -13,6 +13,37 @@ class DocCheckTests(unittest.TestCase):
         self.assertTrue(any('table header/separator' in x for x in markdown_lint('| A | B |\n| --- |\n')[0]))
         self.assertTrue(any('table row has' in x for x in markdown_lint('| A | B |\n| --- | --- |\n| only-one |\n')[0]))
         self.assertTrue(any('unclosed' in x for x in markdown_lint('```text\n~~~\n')[0]))
+    def test_markdown_table_counts_only_unescaped_pipes(self):
+        valid='| A \\| B | Value |\n| --- | --- |\n| x \\| y | z |\n'
+        self.assertEqual(markdown_lint(valid)[0],[])
+        genuine_three_columns='| A | B |\n| --- | --- |\n| x \\\\| y | z |\n'
+        self.assertTrue(any('3 columns; expected 2' in err
+                            for err in markdown_lint(genuine_three_columns)[0]))
+        self.assertEqual(markdown_lint('A | B\n--- | ---\nx | z \\|\n')[0],[])
+
+    def test_unicode_statistic_names_match_and_preserve_code_examples(self):
+        name='平均 得分'
+        idx={'statistics':[{'name':name,'value':2.5}]}
+        text='结果 {{stat:平均 得分}}；代码 `{{stat:平均 得分}}`'
+        self.assertTrue(has_stat_placeholders(text))
+        self.assertEqual(render_statistics(text,idx,[name]),('结果 2.5；代码 `{{stat:平均 得分}}`',[]))
+        self.assertIn('unknown statistic placeholder',
+                      ' '.join(render_statistics('结果 {{stat:缺失}}',idx)[1]))
+
+    def test_malformed_statistic_placeholders_fail_outside_only(self):
+        idx={'statistics':[{'name':'有效分数','value':0}]}
+        for token in ('{{stat:missing','{{stat:}}','{{stat:   }}','{{stat:有效分数}'):
+            with self.subTest(token=token):
+                self.assertTrue(has_stat_placeholders(token))
+                text=f'原样示例 `{token}`；报告 {token}；已知 {{{{stat:有效分数}}}}'
+                rendered,errors=render_statistics(text,idx)
+                self.assertEqual(rendered,f'原样示例 `{token}`；报告 {token}；已知 0')
+                self.assertEqual(len(errors),1,errors)
+                self.assertIn('malformed statistic placeholder',errors[0])
+        code='示例：`{{stat:missing`\n\n```text\n{{stat:}}\n```\n\n    {{stat:indented\n'
+        self.assertFalse(has_stat_placeholders(code))
+        self.assertEqual(render_statistics(code,idx),(code,[]))
+
     def test_link_encoded_unicode_and_anchor_boundary(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t); target=root/'中文 文档.md'; target.write_text('# 目标\n')
@@ -99,6 +130,30 @@ class DocCheckTests(unittest.TestCase):
         graph=traceability_index(indexes); evidence=[n for n in graph['nodes'] if n['type']=='evidence']
         self.assertEqual({n['id'] for n in evidence},{'study:study-a/evidence:e1','study:study-b/evidence:e1'})
         self.assertEqual({n['study_id'] for n in evidence},{'study-a','study-b'})
+
+    def test_traceability_preserves_local_ids_and_links_across_stages(self):
+        stages = [
+            {'study_id': 'same-study', 'stage': stage,
+             'sources': [{'id': 'source', 'path': path}],
+             'evidence': [{'id': 'evidence', 'source_id': 'source'}],
+             'cases': [{'id': 'case', 'evidence_ids': ['evidence']}]}
+            for stage, path in [('M4', 'm4-source.md'), ('M5-P', 'm5-source.md')]
+        ]
+        graph = traceability_index(stages)
+        sources = {row['id']: row['label'] for row in graph['nodes']
+                   if row['type'] == 'source'}
+        self.assertEqual(sources, {
+            'study:same-study/stage:M4/source:source': 'm4-source.md',
+            'study:same-study/stage:M5-P/source:source': 'm5-source.md',
+        })
+        documents = {(row['from'], row['to']) for row in graph['edges']
+                     if row['relation'] == 'documents'}
+        self.assertEqual(documents, {
+            (f'study:same-study/stage:{stage}/source:source',
+             f'study:same-study/stage:{stage}/evidence:evidence')
+            for stage in ('M4', 'M5-P')
+        })
+        self.assertEqual(graph, traceability_index(list(reversed(stages))))
 
     def test_version_consistency_positive_negative_and_legacy_boundary(self):
         root=Path(__file__).resolve().parents[2]
