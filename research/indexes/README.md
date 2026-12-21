@@ -1,0 +1,3 @@
+# Structured index location
+
+Place prospective, explicitly authorized indexes here as one JSON file per study or stage. Keep legacy source documents intact; use `research.validation.adapters.adapt_prep_csv` only for the supported PREP screening CSV shape. The adapter output is a draft with `unknown` admission and `calculation_eligible=false`; it is not a factual backfill. CI scans nested JSON indexes recursively and checks [`migration-register.json`](migration-register.json) for the compatibility scope and pending transitions. No migrated historical index currently exists, so report-level evidence/statistic/traceability checks emit `NOTICE` until structured records are supplied.
