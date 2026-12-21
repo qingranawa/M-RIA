@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "canonical": ["M-RIA", "IRRM", "IRI", "SQS", "G1", "GJ-1", "Unknown"],
+  "deprecated": {"M RIA": "M-RIA", "GJ1": "GJ-1", "unknown（小写状态）": "Unknown（未知状态值）"},
+  "review_only": ["权重有效性", "证据真实性", "理论有效性", "独立人类验证"]
+}

@@ -3,39 +3,67 @@ name: Research CI
 on:
   pull_request:
   push:
-    branches: [main, 'engineering/**']
+    branches: [main, '**/dev']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  research-integrity:
+  research-validation:
+    name: Research checks RCI-01–10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
-      - name: Frozen baseline, authorization and research gates
+      - name: RCI-01 Frozen baseline, authorization and hash tests
         run: |
           mkdir -p research-ci
-          python engineering/baseline_anchor.py > research-ci/baseline-anchor.txt 2>&1
-          python engineering/baseline_test.py > research-ci/baseline-negative-tests.txt 2>&1
-          python -m unittest engineering.governance_test > research-ci/governance-tests.txt 2>&1
-          python -m engineering integrity > research-ci/integrity.txt 2>&1
-          python -m engineering governance > research-ci/governance.txt 2>&1
-          python -m engineering regression all --out research-ci/regression
-      - name: Job summary
+          python engineering/baseline_anchor.py > research-ci/baseline-anchor.json
+          python engineering/baseline_test.py > research-ci/baseline-negative-tests.txt
+          python -m engineering integrity > research-ci/integrity.json
+          python -m engineering governance > research-ci/governance.txt
+      - name: RCI-02/03 Specification, parameter and engine conformance
+        run: |
+          python -m unittest engineering.governance_test research.validation.test_check_index research.validation.test_adapters research.validation.test_docs_check research.validation.test_quality > research-ci/unit-tests.txt 2>&1
+          python -m engineering regression all --out research-ci/frozen-regression > research-ci/replay-summary.json
+      - name: RCI-04–08 Schema, references, eligibility, four arms, isolation and statistics
+        run: python -m research.validation.quality research --out research-ci > research-ci/research-quality-report.log
+      - name: RCI Quality Gate summary
         if: always()
         run: |
-          { echo '## Research CI'; echo; echo 'Frozen baseline, governance, reference regression and existing research preflight checks are reported in the attached artifact.'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+          if [ -f research-ci/research-quality-report.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p=json.load(open('research-ci/research-quality-report.json',encoding='utf8'))
+          print('## Research Quality Gate')
+          for c in p['checks']:
+              detail=c.get('errors') or c.get('warnings') or c.get('detail','')
+              print(f"- **{c['id']} {c['name']}** — {c['status']}: {detail}")
+          print('\nMachine-checkable status does not assert scientific validity, evidence truth, or authorization sufficiency.')
+          PY
+          else
+            echo '## Research Quality Gate' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Report was not produced; inspect failed step logs and artifact.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: research-ci-report
+          name: research-quality-report
           path: research-ci/
           if-no-files-found: warn
           retention-days: 30
+
+  research-quality-gate:
+    name: Research Quality Gate
+    if: always()
+    needs: [research-validation]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Research CI checks
+        run: test "${{ needs.research-validation.result }}" = success

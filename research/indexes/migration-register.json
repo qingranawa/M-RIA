@@ -1,0 +1,62 @@
+{
+  "format": "mria-research-migration-register/1.0.0",
+  "scope_note": "This register records source compatibility and migration state only; it does not assert research findings or fill missing historical values.",
+  "entries": [
+    {
+      "id": "M1-G1",
+      "status": "frozen_source",
+      "source_paths": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md"],
+      "compatibility": "Keep the frozen G1 specification and its existing executable regression authoritative.",
+      "next_action": "Create an additive index only when a prospective study record needs structured references."
+    },
+    {
+      "id": "M2-INDICATORS",
+      "status": "frozen_source",
+      "source_paths": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md"],
+      "compatibility": "Retain the candidate metric and parameter definitions as frozen source; do not rewrite historical material.",
+      "next_action": "Record new measurements prospectively with explicit evidence and status references."
+    },
+    {
+      "id": "M3-MEASUREMENT",
+      "status": "frozen_source",
+      "source_paths": ["proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md"],
+      "compatibility": "Retain measurement rules and missing-state wording in the archived source.",
+      "next_action": "Map only new measurements through the v1 index without inventing old values."
+    },
+    {
+      "id": "M4-ENGINE",
+      "status": "frozen_source",
+      "source_paths": ["proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md"],
+      "compatibility": "Use existing engine replay and archive checks for frozen inputs and outputs.",
+      "next_action": "Attach source hashes and engine version to future indexed runs."
+    },
+    {
+      "id": "M5-P-CONSTRUCTED",
+      "status": "frozen_source",
+      "source_paths": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md", "proposals/RP-005/v0.4/validate_m5.py"],
+      "compatibility": "Constructed fixture archives remain regression-only and are not counted as real cases or human review.",
+      "next_action": "Keep seven-suite replay; add actual research records only when authorized and supplied."
+    },
+    {
+      "id": "PREP-01-SCREENING",
+      "status": "adapter_only",
+      "source_paths": ["research/PREP-01/01_案例初筛.csv"],
+      "compatibility": "Read-only CSV adapter checks header and row structure; current zero data rows stay zero and no eligibility is inferred.",
+      "next_action": "Preserve CSV; create reviewed case/evidence records prospectively when source material is available."
+    },
+    {
+      "id": "PREP-02-SCREENING",
+      "status": "adapter_only",
+      "source_paths": ["research/PREP-02/01_案例初筛.csv"],
+      "compatibility": "Read-only CSV adapter checks header and row structure; current zero data rows stay zero and no eligibility is inferred.",
+      "next_action": "Preserve CSV; create reviewed case/evidence records prospectively when source material is available."
+    },
+    {
+      "id": "M5-E-REAL-REVIEW",
+      "status": "not_supplied",
+      "source_paths": [],
+      "compatibility": "No structured real-candidate/human-review index is present; this is a migration notice, not a failed preparation check.",
+      "next_action": "Record only actual authorized cases, reviewer events, blinding and formal rulings when they exist."
+    }
+  ]
+}
