@@ -239,6 +239,21 @@
         "docs/quickstart.md",
         "engineering/governance_registry.json"
       ]
+    },
+    {
+      "pr": 20,
+      "head": "ci/research-documentation",
+      "base": "main",
+      "status": "pending_review",
+      "expires": "pr_closed",
+      "evidence": "docs/governance/pr-20-ci-exception.md",
+      "paths": [
+        ".github/workflows/docs.yml",
+        ".github/workflows/research.yml",
+        "engineering/governance_registry.json",
+        "docs/governance/pr-20-ci-exception.md",
+        "docs/governance/branch-inventory.md"
+      ]
     }
   ]
 }
