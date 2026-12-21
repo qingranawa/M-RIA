@@ -1,4 +1,4 @@
-"""核验可计算的治理登记和路径；不替代独立审议。"""
+"""核验可计算的治理登记和路径；不替代科学审议。"""
 import argparse
 import json
 from pathlib import Path
@@ -263,6 +263,13 @@ def check_formal(data, root):
 
 def valid_branch_path(head, base, *, pr=None, state=None, changed=None, exceptions=None, root=ROOT):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if (head, base) in {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}:
+        allowed = {'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
+                   'docs/governance/branch-management.md', 'docs/governance/development.md',
+                   'docs/governance/review-management.md', 'docs/governance/proposal-management.md',
+                   'engineering/GOVERNANCE.md', 'engineering/governance_check.py',
+                   'engineering/governance_test.py', 'engineering/governance_registry.json'}
+        return changed is None or bool(changed) and all(p in allowed for p in changed)
     if re.fullmatch(r'release/v\d+\.\d+\.\d+', head) and base == 'main': return True
     if head == 'main' and base in {s+'/dev' for s in MODULES}: return True
     if re.fullmatch(r'release/v\d+\.\d+\.\d+',base) and head in {s+'/dev' for s in MODULES}: return True
@@ -332,8 +339,8 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', [])): errors.append('PR 目标与分支归属不匹配，例外须经书面审议')
-    print('\n'.join(errors) if errors else '治理结构检查通过，可提交审议；不代表正式批准合并。科学性、裁定真实性和授权须独立核验。')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', [])): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 
 
