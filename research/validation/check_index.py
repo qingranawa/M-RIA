@@ -1,11 +1,12 @@
 """Versioned, stdlib-only M-RIA research index schema and semantic validator."""
 from __future__ import annotations
-import argparse, json, re, sys
+import argparse, json, math, re, sys
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / 'schema/v1/research-record.schema.json'
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_PATH = REPOSITORY_ROOT / 'research/schema/v1/research-record.schema.json'
 SCHEMA_VERSION = '1.0.0'
 ARMS = {'A', 'B', 'C', 'D'}
 POPS = {'constructed', 'ai_trial', 'candidate', 'human_review'}
@@ -26,6 +27,8 @@ def _matches_type(value: Any, name: str) -> bool:
 
 def schema_errors(value: Any, schema: dict, where='$') -> list[str]:
     """Validate the JSON Schema subset used in our checked-in v1 schema."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return [f'{where}: non-finite JSON number']
     out=[]
     unknown=set(schema)-SCHEMA_KEYS
     if unknown: return [f'{where}: unsupported schema keywords {sorted(unknown)}']
@@ -165,7 +168,8 @@ def _validate_m5e(gate, case_by, exp, results, sources, root, err):
             continue
         reviewers_by_role[role].add(reviewer)
         panels_by_case.setdefault(cid, {'model': {}, 'reference': {}})[role].setdefault(group, set()).add(reviewer)
-        if role == 'model' and record['arm'] in {'A', 'B'} and record.get('scores'):
+        if (role == 'model' and record['arm'] in {'A', 'B'}
+                and any(score is not None for score in record.get('scores', {}).values())):
             # RP-005 assigns A (old) and B (new) to the same reviewer; C/D reuse B.
             # Recorded scores are not proof of actual submissions or independent seals.
             scored_model_arms.setdefault((cid, reviewer), set()).add(record['arm'])
@@ -224,13 +228,13 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     ev={x.get('id'):x for x in evidence if isinstance(x,dict)}
     case_by={x.get('id'):x for x in cases if isinstance(x,dict)}
     for i,s in enumerate(sources):
-        if s.get('path'):
-            p=(root/s['path']).resolve()
-            if not p.is_relative_to(root.resolve()) or not p.exists(): err(f'sources[{i}].path',f'not a repository-local file: {s["path"]}')
-        if s.get('sha256') and s.get('path') and (root/s['path']).is_file():
+        p=(root/s['path']).resolve()
+        if not p.is_relative_to(root.resolve()) or not p.is_file():
+            err(f'sources[{i}].path',f'not a repository-local file: {s["path"]}')
+        elif s.get('sha256'):
             import hashlib
-            safe=(root/s['path']).resolve()
-            if safe.is_relative_to(root.resolve()) and hashlib.sha256(safe.read_bytes()).hexdigest().lower()!=s['sha256'].lower(): err(f'sources[{i}].sha256','does not match source file')
+            if hashlib.sha256(p.read_bytes()).hexdigest().lower()!=s['sha256'].lower():
+                err(f'sources[{i}].sha256','does not match source file')
     evidence_locations={}
     for i,x in enumerate(evidence):
         if x.get('source_id') not in src: err(f'evidence[{i}].source_id',f'unknown source {x.get("source_id")!r}')
@@ -255,6 +259,9 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     exp=data.get('experiment')
     usable_experiment_cases=set()
     usable_cases_by_result={}
+    # RP-005 §§4–5 allow independent validity per arm (including A without B/C/D).
+    # v1 can declare a single arm per statistic; don't infer paired cohorts.
+    included_by_arm={arm:set() for arm in ARMS}
     if exp:
         arms=exp.get('arms',[])
         if len(arms)!=4 or set(arms)!=ARMS: err('experiment.arms','must contain A, B, C, D exactly once')
@@ -279,6 +286,7 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             if computed and not blocked and _eligible_case(c):
                 usable_experiment_cases.add(cid)
                 if r.get('result_id'): usable_cases_by_result.setdefault(r['result_id'],set()).add(cid)
+                if counted and arm in included_by_arm: included_by_arm[arm].add(cid)
             if r.get('population') not in POPS: err(f'{loc}.population','invalid population classification')
             if r.get('population') in {'constructed','ai_trial'} and counted: err(loc,'constructed/AI trial cannot count as human validation')
             if r.get('population')=='human_review' and counted and (not _eligible_case(c) or c.get('population')!='candidate'):
@@ -289,14 +297,6 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             for score in r.get('scores',{}).values():
                 if isinstance(score,(int,float)) and (isinstance(score,bool) or score<0 or score>4): err(loc+'.scores','score must be within frozen 0..4 scale')
         if orders and (len(orders)!=len(set(orders)) or sorted(orders)!=list(range(1,len(orders)+1))): err('experiment.records.assignment_order','assignment sequence must be unique and contiguous from 1')
-        included_by_arm={}
-        for arm in ARMS:
-            arm_cases={r.get('case_id') for r in records if r.get('arm')==arm and r.get('included_in_statistics')}
-            included_by_arm[arm]=arm_cases
-            for cid in arm_cases:
-                if cid not in case_by or not case_by[cid].get('calculation_eligible'): err('experiment.records',f'ineligible/missing case {cid!r} counted in arm {arm}')
-        all_sets=list(included_by_arm.values())
-        if any(all_sets) and any(s!=all_sets[0] for s in all_sets[1:]): err('experiment.records','included case denominators differ across arms')
     plan=data.get('analysis_plan')
     if plan:
         if plan.get('source_id') and plan.get('source_id') not in src: err('analysis_plan.source_id',f'unknown preregistration source {plan.get("source_id")!r}')
@@ -323,18 +323,27 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             if s.get('stratum') and s.get('stratum') not in plan.get('strata',[]): err(f'statistics[{i}].stratum','stratum was not preregistered')
             if s.get('arm') and plan.get('allowed_arms') and s['arm'] not in plan['allowed_arms']: err(f'statistics[{i}].arm','arm not allowed by plan')
             if s.get('n') is not None and s['n']<plan.get('minimum_n',0): err(f'statistics[{i}].n','below preregistered minimum_n')
-        case_ids=s.get('case_ids',[])
-        if case_ids:
-            unknown=set(case_ids)-set(case_by)
+        arm=s.get('arm')
+        case_ids=s.get('case_ids')
+        selected=set(case_ids) if case_ids is not None else None
+        if arm is not None and selected is None:
+            err(f'statistics[{i}].case_ids','arm-scoped statistics require explicit case_ids')
+        if selected is not None:
+            unknown=selected-set(case_by)
             if unknown: err(f'statistics[{i}].case_ids',f'unknown cases {sorted(unknown)}')
-            if s.get('n')!=len(case_ids): err(f'statistics[{i}].n','denominator differs from case_ids count')
+            if (arm is not None or case_ids or 'n' in s) and s.get('n')!=len(case_ids):
+                err(f'statistics[{i}].n','denominator differs from case_ids count')
             for cid in case_ids:
                 if cid in case_by and not case_by[cid].get('calculation_eligible'): err(f'statistics[{i}].case_ids',f'ineligible case {cid!r} is included')
-                if s.get('arm') and not any(r.get('case_id')==cid and r.get('arm')==s['arm'] and r.get('included_in_statistics') for r in (exp or {}).get('records',[])): err(f'statistics[{i}].case_ids',f'no included experiment record for {cid!r}/{s["arm"]}')
+                if arm is not None and cid not in included_by_arm[arm]: err(f'statistics[{i}].case_ids',f'no included experiment record for {cid!r}/{arm}')
+            if arm is not None:
+                selected &= included_by_arm[arm]
         if s.get('method') in {'count','sum','mean'}:
             if not s.get('metric'): err(f'statistics[{i}].metric','recomputed statistic requires a metric identifier')
-            else:
-                selected=set(case_ids) if case_ids else {cid for cid,c in case_by.items() if c.get('calculation_eligible')}
+            elif selected is not None or arm is None:
+                # Omitted population retains legacy unscoped replay; [] is explicitly empty.
+                if selected is None:
+                    selected={cid for cid,c in case_by.items() if c.get('calculation_eligible')}
                 values=[m.get('value') for m in metrics if m.get('case_id') in selected and m.get('metric')==s['metric'] and m.get('state')=='known' and 'value' in m]
                 try:
                     nums=[Fraction(str(v)) for v in values]
@@ -437,9 +446,23 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     return e
 
 
+def _nonfinite_errors(value, where='$'):
+    # This also covers arbitrary JSON values in unconstrained extension fields.
+    if isinstance(value,float) and not math.isfinite(value):
+        yield f'{where}: non-finite JSON number'
+    elif isinstance(value,dict):
+        for key,item in value.items():
+            yield from _nonfinite_errors(item,f'{where}.{key}')
+    elif isinstance(value,list):
+        for i,item in enumerate(value):
+            yield from _nonfinite_errors(item,f'{where}[{i}]')
+
+
 def check(data: Any, root: Path|str=Path.cwd()) -> list[str]:
     root=Path(root)
     if not isinstance(data,dict): return ['$: expected object']
+    number_errors=list(_nonfinite_errors(data))
+    if number_errors: return number_errors
     try: schema=json.loads(SCHEMA_PATH.read_text(encoding='utf8'))
     except (OSError,json.JSONDecodeError) as ex: return [f'{SCHEMA_PATH}: schema cannot load: {ex}']
     definition_errors=schema_definition_errors(schema)
@@ -457,11 +480,15 @@ def _unique_json_pairs(pairs):
     return obj
 
 
+def _reject_nonfinite_literal(value):
+    raise ValueError(f'non-finite JSON number {value}')
+
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument('index',type=Path); a=p.parse_args()
-    try: d=json.loads(a.index.read_text(encoding='utf-8'),object_pairs_hook=_unique_json_pairs)
+    try: d=json.loads(a.index.read_text(encoding='utf-8'),object_pairs_hook=_unique_json_pairs,parse_constant=_reject_nonfinite_literal)
     except Exception as ex: print(f'{a.index}: invalid JSON: {ex}',file=sys.stderr); return 2
-    errors=check(d,a.index.resolve().parent)
+    errors=check(d,REPOSITORY_ROOT)
     report={'validator':'mria-research-index/'+SCHEMA_VERSION,'file':str(a.index),'errors':errors,'error_count':len(errors),'academic_validity_assessed':False,'evidence_truth_assessed':False}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return bool(errors)

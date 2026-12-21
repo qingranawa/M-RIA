@@ -1,6 +1,6 @@
 """One deterministic, machine-readable Research/Documentation quality report."""
 from __future__ import annotations
-import argparse, json, os, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 import ast
 from research.validation.check_index import check, _unique_json_pairs
@@ -205,7 +205,12 @@ def docs_report(out:Path,base=None):
                 index_docs[path]=ip.relative_to(ROOT)
                 text=path.read_text(encoding='utf8',errors='replace')
                 completeness+=document_completeness(doc['kind'],text)
-                if doc.get('sha256') and __import__('hashlib').sha256(path.read_bytes()).hexdigest()!=doc['sha256']: document_errors.append(f'{label}: SHA-256 mismatch')
+                if 'sha256' in doc:
+                    declared=doc['sha256']
+                    if not isinstance(declared,str) or re.fullmatch(r'[0-9a-fA-F]{64}',declared) is None:
+                        document_errors.append(f'{label}: expected 64 hexadecimal characters for SHA-256')
+                    elif hashlib.sha256(path.read_bytes()).hexdigest()!=declared.lower():
+                        document_errors.append(f'{label}: SHA-256 mismatch')
                 for section in missing_sections(text,doc.get('required_sections',[])):
                     completeness.append(f'{label}: missing required section {section!r}')
                 citations+=citation_errors(text,idx,rel)

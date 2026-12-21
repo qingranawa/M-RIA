@@ -1,4 +1,4 @@
-import copy, hashlib, tempfile, unittest
+import copy, hashlib, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from research.validation.check_index import check, schema_errors, schema_definition_errors, SCHEMA_PATH
 import json
@@ -9,7 +9,7 @@ BASE={"schema_version":"1.0.0","study_id":"fixture","stage":"M5-P","status":"act
 "cases":[{"id":"c1","admission":"included","calculation_eligible":True,"configuration_status":"ready","evidence_ids":["e1"]}],
 "experiment":{"arms":["A","B","C","D"],"configuration_blocked":False,"records":[{"case_id":"c1","arm":"A","population":"constructed","calculation_state":"computed","included_in_statistics":False}]},
 "analysis_plan":{"source_id":"s1","status":"exploratory","minimum_n":1,"allowed_arms":["A"]},
-"statistics":[{"name":"n","value":1,"n":1,"arm":"A","analysis_type":"exploratory"}],
+"statistics":[{"name":"n","value":1,"n":1,"analysis_type":"exploratory"}],
 "conclusions":[{"id":"con1","text":"candidate statement","evidence_ids":["e1"],"experiment_case_ids":["c1"]}]}
 
 class IndexTests(unittest.TestCase):
@@ -45,12 +45,56 @@ class IndexTests(unittest.TestCase):
         self.assertIn('cannot compute results',errors); self.assertIn('constructed/AI trial cannot count',errors)
         d=copy.deepcopy(BASE); d['cases'][0]['configuration_status']='blocked'; d['experiment']['records'][0]['calculation_state']='computed'
         self.assertIn('configuration-blocked case cannot compute','\n'.join(check(d,Path(__file__).resolve().parents[2])))
+    def test_cli_resolves_index_references_from_repository_root(self):
+        with tempfile.TemporaryDirectory() as t:
+            folder=Path(t)/'research'/'indexes'; folder.mkdir(parents=True)
+            source=folder/'sample.json'; source.write_text(json.dumps(BASE),encoding='utf-8')
+            cli=self.root/'research/validation/check_index.py'
+            call=subprocess.run([sys.executable,'-B',str(cli),str(source)],cwd=folder,capture_output=True)
+            self.assertEqual(call.returncode,0,call.stdout+call.stderr)
+            self.assertEqual(json.loads(call.stdout)['error_count'],0)
+
+    def test_nonfinite_scores_and_arbitrary_json_values_are_rejected(self):
+        for number in (float('nan'),float('inf'),float('-inf')):
+            with self.subTest(number=number):
+                d=copy.deepcopy(BASE)
+                d['experiment']['records'][0]['scores']={'H':number}
+                self.assertIn('non-finite','\n'.join(check(d,self.root)))
+                d['experiment']['records'][0].pop('scores')
+                d['extensions']={'org.example.numeric':{'value':[number]}}
+                self.assertIn('non-finite','\n'.join(check(d,self.root)))
+        d=copy.deepcopy(BASE); d['experiment']['records'][0]['scores']={'H':2.5}
+        self.assertEqual(check(d,self.root),[])
+
+    def test_cli_rejects_nonfinite_json_literals(self):
+        with tempfile.TemporaryDirectory() as t:
+            source=Path(t)/'index.json'
+            source.write_text(json.dumps({**BASE,'extensions':{'org.example.test':float('nan')}}),encoding='utf-8')
+            cli=self.root/'research/validation/check_index.py'
+            call=subprocess.run([sys.executable,'-B',str(cli),str(source)],cwd=self.root,capture_output=True)
+            self.assertEqual(call.returncode,2,call.stdout+call.stderr)
+            self.assertIn(b'non-finite JSON number',call.stderr)
+
     def test_negative_duplicate_arm_case_and_score_out_of_range(self):
         d=copy.deepcopy(BASE); d['experiment']['records']=[{"case_id":"c1","arm":"A","population":"human_review","scores":{"H":4}},{"case_id":"c1","arm":"A","population":"human_review"}]
         errors="\n".join(check(d,Path(__file__).resolve().parents[2]))
         self.assertIn('duplicate case/arm',errors)
         d['experiment']['records'][0]['scores']['H']=4.1
         self.assertIn('above maximum 4','\n'.join(check(d,Path(__file__).resolve().parents[2])))
+    def test_preregistered_source_must_be_a_real_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); (root/'plans').mkdir()
+            (root/'plan.json').write_bytes(b'{}')
+            digest=hashlib.sha256((root/'plan.json').read_bytes()).hexdigest()
+            d=copy.deepcopy(BASE); d['sources'][0].update(path='plan.json',sha256=digest)
+            d['analysis_plan'].update(status='preregistered',version='1',locked_at='2026-01-01',
+                                      lock_sha256=digest,methods=['registered-method'])
+            self.assertEqual(check(d,root),[])
+            d['sources'][0]['path']='plans'
+            errors=check(d,root)
+            self.assertTrue(any('sources[0].path' in err and 'not a repository-local file' in err
+                                for err in errors),errors)
+
     def test_negative_preregistration_source_lock_and_plan_constraints(self):
         d=copy.deepcopy(BASE); d['analysis_plan'].update(status='preregistered',source_id='missing',version='1',locked_at='2026-01-01'); d['statistics'][0].update(analysis_type='confirmatory',n=0)
         errors="\n".join(check(d,Path(__file__).resolve().parents[2]))
@@ -102,10 +146,77 @@ class IndexTests(unittest.TestCase):
         d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'
         d['experiment']['records']=[{'case_id':'c1','arm':arm,'population':'human_review','reviewer_id':'r1','blind':True,'assignment_order':i,'included_in_statistics':True,'calculation_state':'computed'} for i,arm in enumerate('ABCD',1)]
         self.assertEqual(check(d,Path(__file__).resolve().parents[2]),[])
-    def test_negative_unbalanced_arm_denominator_and_duplicate_metric(self):
-        d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'; d['experiment']['records']=[{'case_id':'c1','arm':'A','population':'human_review','reviewer_id':'r1','blind':True,'included_in_statistics':True}]
+    def _p01_arm_fixture(self):
+        d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'
+        lead={'population':'human_review','reviewer_id':'r1','blind':True}
+        d['experiment']['records']=[
+            {**lead,'case_id':'c1','arm':'A','calculation_state':'computed','included_in_statistics':True},
+            *[{**lead,'case_id':'c1','arm':arm,'configuration_blocked':True,
+               'calculation_state':'blocked','included_in_statistics':False} for arm in 'BCD']]
+        d['statistics']=[{'name':'A eligible','value':1,'n':1,'arm':'A','case_ids':['c1']}]
+        d['analysis_plan']['allowed_arms']=['A','B','C','D']
+        return d
+
+    def test_p01_exclusion_can_keep_valid_a_with_blocked_bcd(self):
+        d=self._p01_arm_fixture()
+        self.assertEqual(check(d,self.root),[])
+
+    def test_p01_blocked_arm_cannot_enter_an_arm_denominator(self):
+        d=self._p01_arm_fixture()
+        d['statistics'][0].update(name='B eligible',arm='B')
+        self.assertIn("no included experiment record for 'c1'/B",'\n'.join(check(d,self.root)))
+        d['experiment']['records'][1]['included_in_statistics']=True
+        errors='\n'.join(check(d,self.root))
+        self.assertIn('configuration-blocked experiment/case cannot enter statistics',errors)
+        self.assertIn('only computed records can enter statistics',errors)
+
+    def test_p01_blocked_arms_cannot_claim_cases_with_omitted_or_empty_case_ids(self):
+        for arm in 'BCD':
+            for explicit_empty in (False,True):
+                for replay in (False,True):
+                    with self.subTest(arm=arm,explicit_empty=explicit_empty,replay=replay):
+                        d=self._p01_arm_fixture()
+                        d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':0}]
+                        stat={'name':f'{arm} claimed n','value':1,'n':1,'arm':arm}
+                        if explicit_empty: stat['case_ids']=[]
+                        if replay: stat.update(method='count',metric='H')
+                        d['statistics']=[stat]
+                        errors='\n'.join(check(d,self.root))
+                        self.assertIn('denominator differs from case_ids count' if explicit_empty
+                                      else 'arm-scoped statistics require explicit case_ids',errors)
+
+    def test_p01_empty_arms_replay_zero_without_counting_valid_a(self):
+        d=self._p01_arm_fixture()
+        d['analysis_plan']['minimum_n']=0
+        d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':0}]
+        for arm in 'BCD':
+            with self.subTest(arm=arm):
+                d['statistics']=[{'name':'A count','value':1,'n':1,'arm':'A',
+                                  'case_ids':['c1'],'method':'count','metric':'H'},
+                                 {'name':f'{arm} count','value':0,'n':0,'arm':arm,
+                                  'case_ids':[],'method':'count','metric':'H'}]
+                self.assertEqual(check(d,self.root),[])
+                d['statistics'][1].pop('case_ids')
+                self.assertIn('arm-scoped statistics require explicit case_ids','\n'.join(check(d,self.root)))
+                d['statistics'][1]['case_ids']=[]
+                d['statistics'][1].pop('n')
+                self.assertIn('denominator differs from case_ids count','\n'.join(check(d,self.root)))
+
+    def test_unscoped_legacy_replay_distinguishes_omitted_and_empty_case_ids(self):
+        d=copy.deepcopy(BASE)
+        d['analysis_plan']['minimum_n']=0
+        d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':0}]
+        d['statistics']=[{'name':'all eligible','value':1,'n':1,'method':'count','metric':'H'}]
+        self.assertEqual(check(d,self.root),[])
+        d['statistics'][0].update(value=0,n=0,case_ids=[])
+        self.assertEqual(check(d,self.root),[])
+
+    def test_negative_arm_denominator_and_duplicate_metric(self):
+        d=self._p01_arm_fixture(); d['statistics'][0]['n']=2
         d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':1},{'case_id':'c1','metric':'H','state':'known','value':2}]
-        errors='\n'.join(check(d,Path(__file__).resolve().parents[2])); self.assertIn('denominators differ across arms',errors); self.assertIn('duplicate case/metric',errors)
+        errors='\n'.join(check(d,self.root))
+        self.assertIn('denominator differs from case_ids count',errors)
+        self.assertIn('duplicate case/metric',errors)
     def test_negative_unknown_metric_cannot_carry_a_fabricated_value(self):
         d=copy.deepcopy(BASE); d['metrics']=[{'case_id':'c1','metric':'H','state':'unknown','value':0}]
         self.assertIn('must not carry a value','\n'.join(check(d,Path(__file__).resolve().parents[2])))
@@ -185,6 +296,17 @@ class IndexTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root,d=self._synthetic_m5e(tmp)
             self.assertEqual(check(d,root),[])
+
+    def test_m5e_model_arms_require_an_actual_score_and_accept_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            model_records=[row for row in d['experiment']['records'] if row['assigned_role']=='model']
+            for row in model_records: row['scores']={'unknown':None}
+            self.assertIn('each model reviewer needs completed A and B scores','\n'.join(check(d,root)))
+            for row in model_records: row['scores']={'unknown':None,'zero':0}
+            self.assertEqual(check(d,root),[])
+            next(row for row in model_records if row['arm']=='B')['scores']={'unknown':None}
+            self.assertIn('each model reviewer needs completed A and B scores','\n'.join(check(d,root)))
 
     def test_negative_m5e_cannot_mix_unreviewed_candidate_with_human_rows_on_other_case(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -296,7 +418,6 @@ class IndexTests(unittest.TestCase):
                 d['conclusions'][0]['result_ids']=['r']
                 if via_statistic:
                     d['results'][0]['statistic_names']=['n']
-                    d['statistics'][0].pop('arm')
                     d['statistics'][0]['case_ids']=['c1']
                 else:
                     d['experiment']['records'][0]['result_id']='r'
