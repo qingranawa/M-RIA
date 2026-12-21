@@ -1,0 +1,41 @@
+name: Research CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'engineering/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Frozen baseline, authorization and research gates
+        run: |
+          mkdir -p research-ci
+          python engineering/baseline_anchor.py > research-ci/baseline-anchor.txt 2>&1
+          python engineering/baseline_test.py > research-ci/baseline-negative-tests.txt 2>&1
+          python -m unittest engineering.governance_test > research-ci/governance-tests.txt 2>&1
+          python -m engineering integrity > research-ci/integrity.txt 2>&1
+          python -m engineering governance > research-ci/governance.txt 2>&1
+          python -m engineering regression all --out research-ci/regression
+      - name: Job summary
+        if: always()
+        run: |
+          { echo '## Research CI'; echo; echo 'Frozen baseline, governance, reference regression and existing research preflight checks are reported in the attached artifact.'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-ci-report
+          path: research-ci/
+          if-no-files-found: warn
+          retention-days: 30
