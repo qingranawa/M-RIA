@@ -1,4 +1,4 @@
-import copy, json, tempfile, unittest
+import copy, hashlib, json, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -79,18 +79,20 @@ class QualityMatrixTests(unittest.TestCase):
         self.assertIn('missing',errors); self.assertIn('threshold marker',errors); self.assertIn('baseline integrity',errors)
 
 class DocumentationOwnershipTests(unittest.TestCase):
-    def documentation_report(self, changes, documents, indexes):
+    def documentation_report(self, changes, documents, indexes, document_checksums=None):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t)/'repository'; index_dir=root/'research/indexes'; index_dir.mkdir(parents=True)
+            document_checksums = document_checksums or {}
             for rel,text in documents.items():
-                (root/rel).write_text(text,encoding='utf8')
+                (root/rel).write_bytes(text.encode('utf8'))
             for study,rel,evidence in indexes:
                 data={'schema_version':'1.0.0','study_id':study,'stage':'M5-P','status':'active',
                       'sources':[{'id':'s','path':'source.md','kind':'legacy_document'}],
                       'evidence':[{'id':eid,'source_id':'s','state':state,**(
                           {'locator':'p1','sha256':'a'*64} if state=='available' else {})}
                           for eid,state in evidence],
-                      'documents':([{'id':'doc','path':rel,'kind':'other','required_sections':['限定范围']}]
+                      'documents':([{'id':'doc','path':rel,'kind':'other','required_sections':['限定范围'],
+                                     **({'sha256':document_checksums[rel]} if rel in document_checksums else {})}]
                                    if rel else [])}
                 (index_dir/f'{study}.json').write_text(json.dumps(data),encoding='utf8')
             target='source.md'; (root/target).write_text('# 合成来源\n',encoding='utf8')
@@ -133,6 +135,33 @@ class DocumentationOwnershipTests(unittest.TestCase):
         findings=self.documentation_report(['a.md'],{'a.md':
             '`[@EVIDENCE:inline]`\n\n```text\n[@EVIDENCE:fenced]\n```\n'},[])
         self.assertEqual(findings['DCI-04']['status'],'NOTICE')
+
+    def test_dci08_accepts_matching_ascii_hex_in_either_case(self):
+        document='# 限定范围\n'
+        digest=hashlib.sha256(document.encode('utf8')).hexdigest()
+        for checksum in (digest,digest.upper(),digest[:32].upper()+digest[32:]):
+            with self.subTest(checksum=checksum):
+                gate=self.documentation_report(['a.md'],{'a.md':document},[
+                    ('study-a','a.md',[])],{'a.md':checksum})['DCI-08']
+                self.assertEqual(gate['status'],'PASS',gate['errors'])
+
+    def test_dci08_rejects_mismatched_or_malformed_document_digest(self):
+        document='# 限定范围\n'
+        digest=hashlib.sha256(document.encode('utf8')).hexdigest()
+        wrong=digest[:-1] + ('0' if digest[-1]!='0' else '1')
+        for label,checksum,expected in (
+            ('mismatch',wrong.upper(),'SHA-256 mismatch'),
+            ('non-hex','g'+digest[1:],'expected 64 hexadecimal'),
+            ('trailing newline',digest+'\n','expected 64 hexadecimal'),
+            ('non-string',123,'expected 64 hexadecimal'),
+            ('empty','','expected 64 hexadecimal'),
+            ('explicit null',None,'expected 64 hexadecimal'),
+        ):
+            with self.subTest(label=label):
+                gate=self.documentation_report(['a.md'],{'a.md':document},[
+                    ('study-a','a.md',[])],{'a.md':checksum})['DCI-08']
+                self.assertEqual(gate['status'],'ERROR',gate['errors'])
+                self.assertIn(expected,'\n'.join(gate['errors']))
 
     def test_dci08_explicit_required_section_must_be_a_heading(self):
         findings=self.documentation_report(['a.md'],{'a.md':'# 其他\n文中提及限定范围。\n'},[
