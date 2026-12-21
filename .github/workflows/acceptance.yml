@@ -84,6 +84,18 @@ jobs:
         run: |
           python -OO engineering/regression.py all --out acceptance-evidence
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: M5 Round 2 与 Round 2.1 专项回归
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+        run: |
+          New-Item -ItemType Directory m5-round2-test-evidence | Out-Null
+          python -m unittest -v engineering.m5_round2_test engineering.m5_round21_test 1> m5-round2-test-evidence/stdout.txt 2> m5-round2-test-evidence/stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path m5-round2-test-evidence/exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
       - name: 引擎入口合成归档对照
         shell: pwsh
         run: |
@@ -104,6 +116,6 @@ jobs:
             governance-evidence/
             engine-test-evidence/
             ji-test-evidence/
-            m5-r4-evidence/
+            m5-round2-test-evidence/
           if-no-files-found: warn
           retention-days: 30
