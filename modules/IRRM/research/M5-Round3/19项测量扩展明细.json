@@ -1,0 +1,801 @@
+{
+  "mode": "M5_R3_REVIEW_ONLY_NO_SCORE",
+  "version": "1.0",
+  "categories": {
+    "direct_partial": "公开原件中能定位至少一段操作相关材料，但不能据此称完整指标可评分",
+    "proxy_only": "只定位代理或上下文，不能代替冻结口径事实",
+    "authorized_only": "当前证据需授权端/内部记录核验；不表示记录已存在或许可已获",
+    "not_located": "此样本未定位，不作不存在/零值判断",
+    "human_judgment": "冻结定义包含不可由 AI 代替的真人语义、适用性或独立判断",
+    "currently_unreliable": "在当前九案/配置/许可条件下不能可靠用于四臂，不代表理论普遍不可测"
+  },
+  "source_file": "19项可测量性与证据矩阵.json",
+  "diagnostic_file": "公开矩阵诊断.json",
+  "rows": [
+    {
+      "id": "P01",
+      "name": "问题构成条件符合度",
+      "frozen": {
+        "id": "P01",
+        "name": "问题构成条件符合度",
+        "definition": "逻辑定义明确；现实中间级的内容效度尚待检验",
+        "operation": "M-D：锁 B、Q2/Q3/Q4，逐事实作闭包；证明递进非人数、频次或严重度",
+        "public": "版本政策、公开流程及匿名个案说明往往只界定部分条件",
+        "restricted": "原事件事实、等效补正记录、反证及有权双盲内容审议",
+        "minimum_fields": "事实 ID、原规则版本、前提/反证、核验者、截止、配置批准",
+        "prevalence_evidence": "目的专用；不能假定机构已有分级记录",
+        "cost_repeatability": "高：逐案取证及相邻等级双盲意见；可用同一锁定定义异日复核",
+        "suitability": "有实质递进的权限/流程条件性较强；真二元应送回不强做；不按组织大小推定",
+        "unknown_and_effect": "有合规配置却未唯一认定→U；配置未审或无中间级非 U，B/C/D 阻断且 A 独立",
+        "frozen_locator": "§3 P01 / §6 IT05, IT08–IT10"
+      },
+      "measurement_object": "事件中的权利条件、逐级事实闭包及其最终结果",
+      "required_raw_data": "规则版本；申请/事件时间线；补正入口与等效渠道记录；决定原件；每个逻辑条件的正反证据。",
+      "minimum_evidence": "锁定规则和截止；可追溯事件原件；条件间必要/充分关系的书面图；至少两名独立合格内容评审员逐级判定。",
+      "public_internal_dependency": "版本政策、公开流程及匿名个案说明往往只界定部分条件；受限侧：原事件事实、等效补正记录、反证及有权双盲内容审议",
+      "human_judgment": "必须由真人判定相邻等级是否有实质且可重复的内容差异；AI/规则引擎不能代替 P01 内容审议。",
+      "cost_and_repeatability": "高：逐案取证、隐私筛查和独立内容评审；一次配置可复用但适用性逐案核。",
+      "error_and_bias": "把频次/严重度误当逻辑等级；结果泄漏；受访/投诉可见性偏差；把缺失当否定。",
+      "unknown_condition": "有合规配置却未唯一认定→U；配置未审或无中间级非 U，B/C/D 阻断且 A 独立",
+      "feasibility": "理论上可测但本轮无获批配置；真实适配取决于事项是否有可核中间条件。",
+      "improvement": "先由不接触分数的两人做内容审议；若仅二元/无中间级，按冻结流程回送，不扩充等级。",
+      "nine_case_observation": "P=9, A=0, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 9,
+        "A": 0,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "S01",
+      "name": "影响范围",
+      "frozen": {
+        "id": "S01",
+        "name": "影响范围",
+        "definition": "明确区分对象、事件、事件平均、累计唯一与群体比例",
+        "operation": "M-A：在同案窗口按锁定人数／比率，事件等权；不能临时改累计",
+        "public": "统计发布常有总用户、访客、总体参与人次，不能直接作分母或分子",
+        "restricted": "完整去重事件、对象单位和匹配总体；固定人口和事件级人口选其一",
+        "minimum_fields": "窗口、事件 ID、对象 ID、总体边界、单位、人数/比率约定",
+        "prevalence_evidence": "事件台账与账号目录可能日常存在；匹配联表需另核",
+        "cost_repeatability": "高：ID 去重、同口径覆盖、重复者隔离，在版本固定后机械可复算",
+        "suitability": "有明确覆盖对象的操作与前瞻场景；无对象登记的非正式小组织常需新建最小表",
+        "unknown_and_effect": "缺对象或分母导致 U；无事件默认均值 U，完整累计可零；不得给零代替",
+        "frozen_locator": "§3 S01 / §4 零事件"
+      },
+      "measurement_object": "固定观察窗内事件影响对象及其匹配总体",
+      "required_raw_data": "事件/对象去重台账；对象单位；同一截止窗总体目录；分子分母定义；覆盖和失测说明。",
+      "minimum_evidence": "可复算的事件 ID 与对象 ID；有效总体分母；单位和窗口；授权的去重/匹配程序。",
+      "public_internal_dependency": "统计发布常有总用户、访客、总体参与人次，不能直接作分母或分子；受限侧：完整去重事件、对象单位和匹配总体；固定人口和事件级人口选其一",
+      "human_judgment": "需要真人先定对象与总体边界；去重、比例复算可自动。",
+      "cost_and_repeatability": "高：对象去重、总体边界核验和跨源匹配。",
+      "error_and_bias": "人次替代唯一对象、分母漂移、群体边界错配、重复对象、只记录已响应者。",
+      "unknown_condition": "缺对象或分母导致 U；无事件默认均值 U，完整累计可零；不得给零代替",
+      "feasibility": "公开源多可得代理指标，精确计算通常依赖组织日志和授权。",
+      "improvement": "事前冻结单位/窗口/总体，保留去重键于受控区，只发布核验后的聚合。",
+      "nine_case_observation": "P=0, A=8, I=0, N=1（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 8,
+        "I": 0,
+        "N": 1
+      },
+      "public_measurement_level": "proxy_only"
+    },
+    {
+      "id": "S02",
+      "name": "发生频率",
+      "frozen": {
+        "id": "S02",
+        "name": "发生频率",
+        "definition": "定义清楚；暴露类型需按问题选择",
+        "operation": "M-A：去重事件数除有效时间/机会数及预锁倍率；前瞻使用有依据的机制",
+        "public": "有时公开起止、汇总投诉或访问次数；不等效同案事件台账",
+        "restricted": "覆盖范围、去重事件及同期间有效暴露，锁定失测标准",
+        "minimum_fields": "事件 ID/时间、纳入规则、分母、暴露单位、观测区间、监测不足",
+        "prevalence_evidence": "系统日志可能日常存在；组织活动或长期志愿场域 不完整，不从样本外推",
+        "cost_repeatability": "中至高：去重及监测校核；锁定义后同一输入易复算",
+        "suitability": "时段明确且事件可枚举；已获证充分的前瞻单场景是独立约定",
+        "unknown_and_effect": "分子／正分母缺失 E→U；完整窗口零事件且正分母才零；非法分母拒绝",
+        "frozen_locator": "§3 S02 / §4 零事件"
+      },
+      "measurement_object": "锁定期间的去重事件次数与有效暴露量",
+      "required_raw_data": "事件 ID/时间/去重规则；完整观察区间；有效机会/时间暴露；监测中断及纳排。",
+      "minimum_evidence": "来源日志和去重记录；正分母及单位；观察完整性证据；预先锁定的倍率。",
+      "public_internal_dependency": "有时公开起止、汇总投诉或访问次数；不等效同案事件台账；受限侧：覆盖范围、去重事件及同期间有效暴露，锁定失测标准",
+      "human_judgment": "真人选择符合机制的暴露单位并审查缺测；已锁定定义下计数可自动。",
+      "cost_and_repeatability": "中高：对齐时间、去重、监测完整度和暴露单位核验。",
+      "error_and_bias": "报告/投诉率冒充发生率、观察窗长度差异、重复事件、监测强度不均。",
+      "unknown_condition": "分子／正分母缺失 E→U；完整窗口零事件且正分母才零；非法分母拒绝",
+      "feasibility": "适用于事件枚举、暴露可定义场景；本轮多数只找到代理或未找到。",
+      "improvement": "记录监测完整度与偏差；不以外部新闻个数估计内部发生率。",
+      "nine_case_observation": "P=0, A=3, I=4, N=2（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 3,
+        "I": 4,
+        "N": 2
+      },
+      "public_measurement_level": "proxy_only"
+    },
+    {
+      "id": "S03",
+      "name": "单位损害强度",
+      "frozen": {
+        "id": "S03",
+        "name": "单位损害强度",
+        "definition": "稳定区分单位人次强度与范围、频次、持续",
+        "operation": "连续量先均值后封顶，类别按对象映射后汇总；事前定量纲及互斥等级",
+        "public": "影响评估描述风险类别，不能替代受限功能及实际等效路径",
+        "restricted": "对象—事件原始强度/权益、替代渠道及被剥夺状况的证据",
+        "minimum_fields": "对象/事件 ID、功能集合、强度量/单位、替代路径、时间拆分、映射",
+        "prevalence_evidence": "很可能依赖目的专用记录；公共影响文本不等于核定损失",
+        "cost_repeatability": "高：独立核验不同对象的真实可用性，类别锚点定后复算容易",
+        "suitability": "优先同类服务/权限；金额、时长和不同权利不能直接相加",
+        "unknown_and_effect": "必要强度有未知或零样本→U，不能用总体预算或时长替代；同案其他严重性可保留",
+        "frozen_locator": "§3 S03 / §4"
+      },
+      "measurement_object": "同一单位/事件的损害强度及可比强度依据",
+      "required_raw_data": "对象—事件原始损害/受限功能；量纲、等级锚点；替代路径；时间拆分和缺失。",
+      "minimum_evidence": "原始事实及授权核验；预注册量纲/互斥类别；两个判断者对边界例复核。",
+      "public_internal_dependency": "影响评估描述风险类别，不能替代受限功能及实际等效路径；受限侧：对象—事件原始强度/权益、替代渠道及被剥夺状况的证据",
+      "human_judgment": "必须由真人核验损害含义、权利/功能和类别锚点；统计汇总可自动。",
+      "cost_and_repeatability": "高：收集对象级资料、保护敏感数据、校准类别映射和复核边界。",
+      "error_and_bias": "货币化偏差、权利种类不等值、把群体规模/频次重复计入强度、可见损害偏差。",
+      "unknown_condition": "必要强度有未知或零样本→U，不能用总体预算或时长替代；同案其他严重性可保留",
+      "feasibility": "同类服务/权限场景较适用；不能把不同权利简单相加。",
+      "improvement": "先写等量纲映射及反例，再做盲复核；不同量纲分开，不造总量。",
+      "nine_case_observation": "P=2, A=3, I=2, N=2（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 2,
+        "A": 3,
+        "I": 2,
+        "N": 2
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "S04",
+      "name": "单次影响持续性",
+      "frozen": {
+        "id": "S04",
+        "name": "单次影响持续性",
+        "definition": "定义明确；聚合约定本身待实际验证",
+        "operation": "每事件取对象最大恢复时长，事件等权；不改用跨对象跨度",
+        "public": "公开的征询期限、制度生效和修复公告通常非对象恢复记录",
+        "restricted": "对象后果起止及恢复、仍未结束的截尾记录",
+        "minimum_fields": "对象/事件 ID、起损/复原时点、截止及时区、恢复定义与失联标记",
+        "prevalence_evidence": "时点有工单时可日常记录；恢复证据未必留存",
+        "cost_repeatability": "高：对齐时钟及界定恢复，跨人比较；时间戳齐全机械可重算",
+        "suitability": "有明确损害起点及恢复路径；持续性跨制度更改不能拿行政日历代替",
+        "unknown_and_effect": "不知确切恢复、必要时点缺失/无事件→U，已确定无持续损伤且有记录可零",
+        "frozen_locator": "§3 S04 / §4"
+      },
+      "measurement_object": "单次影响对对象的持续时长，按冻结聚合约定",
+      "required_raw_data": "对象/事件受影响起点、恢复时点、恢复定义、未恢复截尾和时区。",
+      "minimum_evidence": "原始时间戳和业务恢复证据；无法恢复状态的截尾规则；独立时点核对。",
+      "public_internal_dependency": "公开的征询期限、制度生效和修复公告通常非对象恢复记录；受限侧：对象后果起止及恢复、仍未结束的截尾记录",
+      "human_judgment": "真人确定功能恢复语义和边界；时间差可机械计算。",
+      "cost_and_repeatability": "高：跨源时间对齐、对象核查、仍未恢复事项的追踪。",
+      "error_and_bias": "公告日期替代实际恢复、时区/时点错差、只纳完整恢复样本造成偏差。",
+      "unknown_condition": "不知确切恢复、必要时点缺失/无事件→U，已确定无持续损伤且有记录可零",
+      "feasibility": "需明确可观测恢复状态；不能用行政政策期替代个体持续。",
+      "improvement": "记录右删失和失联，不将未结束事件记作零；做异日复核。",
+      "nine_case_observation": "P=0, A=4, I=2, N=3（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 4,
+        "I": 2,
+        "N": 3
+      },
+      "public_measurement_level": "proxy_only"
+    },
+    {
+      "id": "N01",
+      "name": "决策知识缺口",
+      "frozen": {
+        "id": "N01",
+        "name": "决策知识缺口",
+        "definition": "定义与影响/投诉构念分离",
+        "operation": "M-C：锁需答问题，以现有可靠覆盖和适用性逐项判定",
+        "public": "原咨询、会前证据综述、公开问卷问题可作为候选目录",
+        "restricted": "既有内部研究、未答且必要的理由与原截止锁定清单",
+        "minimum_fields": "问题 ID、待决动作、必要性、资料适用范围、是否确证未答、权重",
+        "prevalence_evidence": "公开提案常说明问题；完整锁定研究清单并非通常可确认",
+        "cost_repeatability": "中：查文献和前置范围，两人对必要性及旧证适用独立复核",
+        "suitability": "有具体选择的制度/流程案较可用；宣示性文件不自动有决策缺口",
+        "unknown_and_effect": "旧答案适切性或必要性未知即 U，已核实缺口与无缺口区分，不复用给 N02",
+        "frozen_locator": "§3 N01"
+      },
+      "measurement_object": "对目标决定必要且尚未由可靠证据回答的问题",
+      "required_raw_data": "问题清单、拟决动作、必要性、已有证据检索范围/时间、适用性判断。",
+      "minimum_evidence": "事前锁定问题和决策用途；可重现检索式/日期/来源；专家复核既有答案是否适用。",
+      "public_internal_dependency": "原咨询、会前证据综述、公开问卷问题可作为候选目录；受限侧：既有内部研究、未答且必要的理由与原截止锁定清单",
+      "human_judgment": "真人判断问题是否必要、现有答案是否适用；检索可复现但适用性不能全自动。",
+      "cost_and_repeatability": "中：检索与范围锁定，需两人复核重要性和证据适用性。",
+      "error_and_bias": "研究者偏好性选问题、检索遗漏、把“未公开”误当“未知答案”或知识缺口。",
+      "unknown_condition": "旧答案适切性或必要性未知即 U，已核实缺口与无缺口区分，不复用给 N02",
+      "feasibility": "较适合有清晰待决动作的制度/项目；仅有宣言/一般主题不够。",
+      "improvement": "把“问题—决策动作—已有依据—未答状态”逐项登记，保留负向检索。",
+      "nine_case_observation": "P=9, A=0, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 9,
+        "A": 0,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "N02",
+      "name": "新增信息的决策价值",
+      "frozen": {
+        "id": "N02",
+        "name": "新增信息的决策价值",
+        "definition": "定义中需有可识别、改变决定的反事实链",
+        "operation": "M-C：预锁待决要素及不同可能信息如何改选择；确认无意义才为 0",
+        "public": "多选项制度案有备选和说明；多意见不等于信息改变决策",
+        "restricted": "条件决策表、现有答案和决策者事前约束",
+        "minimum_fields": "选择 ID、至少两种结果、可能变化、明确后果、旧答案是否已足够",
+        "prevalence_evidence": "目的专用，公开影响评估较可能出现选项但罕见完整映射，需验证",
+        "cost_repeatability": "中高：审理由、区分信息冗余和价值，预冻结及复评重复性",
+        "suitability": "有多个实质可选路径的项目或规则；已确定且没有新价值的决定要保留负表征",
+        "unknown_and_effect": "映射未核 U；K02 独立门槛，不可直接被此评分抵消",
+        "frozen_locator": "§3 N02"
+      },
+      "measurement_object": "新信息能否改变特定可行选择及其决策后果",
+      "required_raw_data": "至少两个真实可行选项；待决要素；各可能答案如何改变选择；既有答案是否已足够。",
+      "minimum_evidence": "原截止决策模型/方案；每条“信息—选择—后果”链的来源及决策者约束；盲态复核。",
+      "public_internal_dependency": "多选项制度案有备选和说明；多意见不等于信息改变决策；受限侧：条件决策表、现有答案和决策者事前约束",
+      "human_judgment": "核心反事实和后果须真人判断并给理由；不能由意见数代替。",
+      "cost_and_repeatability": "中高：方案映射和理由评审，需逐案建立并复核反事实链。",
+      "error_and_bias": "事后看结果倒推价值、把咨询支持当信息价值、遗漏“不改变选择”的负例。",
+      "unknown_condition": "映射未核 U；K02 独立门槛，不可直接被此评分抵消",
+      "feasibility": "多路径且决策有待确定的项目较适用；单一已定路径应保留负/未知结论。",
+      "improvement": "在结果揭盲前登记两种以上结果情形与行动映射，纳入可能无新增价值的反例。",
+      "nine_case_observation": "P=6, A=3, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 6,
+        "A": 3,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "C01",
+      "name": "可干预环节权限与覆盖",
+      "frozen": {
+        "id": "C01",
+        "name": "可干预环节权限与覆盖",
+        "definition": "限定可改变管理结果的控制点，不是研究权 H01/F02",
+        "operation": "M-C：冻控制点清单，逐项核合法权限或正式协作",
+        "public": "法定职责、流程、章程、签批链可公开一部分",
+        "restricted": "实际授权与适用时点、跨团队协议、角色和审批边界",
+        "minimum_fields": "控制点 ID、作用对象、权源/版本、协作范围及已核理由",
+        "prevalence_evidence": "正式组织通常有部分权限文件；实际执行委托另核",
+        "cost_repeatability": "中：条款点位及作用相符性需复评、用权不证明有效性",
+        "suitability": "具明确本地权限的小组织可用；跨平台、监管与实施方不得共用分母",
+        "unknown_and_effect": "权限与协作未核 U；明确无权限为 0；不许可访问数据或真实行动",
+        "frozen_locator": "§3 C01"
+      },
+      "measurement_object": "有权组织可实际改变结果的控制点覆盖",
+      "required_raw_data": "控制点、对象、权源/版本、授权/委托范围、组织边界和时点。",
+      "minimum_evidence": "正式法令/章程/委托原件；权限适用解释；跨组织协作协议；实际生效时间。",
+      "public_internal_dependency": "法定职责、流程、章程、签批链可公开一部分；受限侧：实际授权与适用时点、跨团队协议、角色和审批边界",
+      "human_judgment": "真人判断条款与实际控制点是否对应，必要时法律/治理专家复核。",
+      "cost_and_repeatability": "中：权源定位易部分自动，语义、实际授权和执行边界需复核。",
+      "error_and_bias": "名义权限误作实际可控、把外部监管权计入本组织、旧版本适用。",
+      "unknown_condition": "权限与协作未核 U；明确无权限为 0；不许可访问数据或真实行动",
+      "feasibility": "小组织若有清晰本地职责可尝试；跨平台事项须拆开权限主体。",
+      "improvement": "制作逐控制点权源表并由组织权责人核对，另列数据访问许可。",
+      "nine_case_observation": "P=9, A=0, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 9,
+        "A": 0,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "C02",
+      "name": "候选干预路径机制关联",
+      "frozen": {
+        "id": "C02",
+        "name": "候选干预路径机制关联",
+        "definition": "等级有可表述边界，区别 F03 的研究方法仍须实际检验",
+        "operation": "M-D：最强事前有据路径、比较预测及失效条件，不按候选条数",
+        "public": "原方案、监管改动、评估中的比较路径可部分公开",
+        "restricted": "可核流程、可证伪结果假设、失效边界和未提出选项的核验",
+        "minimum_fields": "措施->控制点->结果、适用边界、反例、比较基准、文档截止",
+        "prevalence_evidence": "评估丰富的投案常写链条，但未有一般存在率",
+        "cost_repeatability": "高：选择最强路径及有理区分等级须盲评，评分者间宜查相邻分歧",
+        "suitability": "机制链明确的流程/项目；单纯愿景或已知所需权限未知时不够",
+        "unknown_and_effect": "重要权限/排除或假设未核 U；经核实没有明确一项和资料未找到要分开",
+        "frozen_locator": "§3 C02"
+      },
+      "measurement_object": "具体干预路径与可控机制、观察结果之间的有据关联",
+      "required_raw_data": "行动→控制点→预期结果链；比较基线；适用边界、反例、失效条件。",
+      "minimum_evidence": "原方案版本；权限证据；可证伪预测；替代路径和停止规则；观测计划。",
+      "public_internal_dependency": "原方案、监管改动、评估中的比较路径可部分公开；受限侧：可核流程、可证伪结果假设、失效边界和未提出选项的核验",
+      "human_judgment": "真人评判机制是否可信、是否将行动与研究方法混淆；结论需有反例。",
+      "cost_and_repeatability": "高：建立/复核机制图和可检验结果，不能仅按候选方案数。",
+      "error_and_bias": "把相关性当因果、只保留有利路径、方案选择后的合理化。",
+      "unknown_condition": "重要权限/排除或假设未核 U；经核实没有明确一项和资料未找到要分开",
+      "feasibility": "对可操作流程或政策修改可尝试；愿景表述不足。",
+      "improvement": "固定最多可行路径与明确对照/失效条件，委托盲审。",
+      "nine_case_observation": "P=8, A=1, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 8,
+        "A": 1,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "R01",
+      "name": "研究范围匹配度",
+      "frozen": {
+        "id": "R01",
+        "name": "研究范围匹配度",
+        "definition": "区分议案研究范围与最终制度覆盖/实际人数",
+        "operation": "M-C：按冻要素逐项查与真实待决动作对应的理由及排除",
+        "public": "项目范围、人群及期间可以定位，论证多有缺口",
+        "restricted": "真实不能研究对象、边界变更理由和获批调查计划",
+        "minimum_fields": "对象/群体、时间、环节、目的、纳排依据、锁定版本",
+        "prevalence_evidence": "项目文书常见大致范围，细粒度可核依据尚需来源",
+        "cost_repeatability": "中：先锁分母，否则比较可重复性差",
+        "suitability": "任何有定义研究问题的组织可尝试，不能从已公开总人群直接赋值",
+        "unknown_and_effect": "不能核范围依据→U；明确遗漏或无关扩张才给负项",
+        "frozen_locator": "§3 R01"
+      },
+      "measurement_object": "研究对象、事项、范围和截止资料与待决问题的匹配",
+      "required_raw_data": "目标对象/群体、期间、事项环节、纳排规则、原截止和边界变化依据。",
+      "minimum_evidence": "预先冻结范围表；每一要素与待决问题映射；来源和排除理由。",
+      "public_internal_dependency": "项目范围、人群及期间可以定位，论证多有缺口；受限侧：真实不能研究对象、边界变更理由和获批调查计划",
+      "human_judgment": "真人判断范围是否对应决策问题及是否漏掉重要组；结构完整性可自动核。",
+      "cost_and_repeatability": "中：先锁分母及范围，跨角色复核边界。",
+      "error_and_bias": "按资料容易程度缩小总体、事后改范围、将服务总量当受影响人群。",
+      "unknown_condition": "不能核范围依据→U；明确遗漏或无关扩张才给负项",
+      "feasibility": "有定义问题即可尝试；不因公开总人群存在就直接赋值。",
+      "improvement": "用范围变更日志和纳入/排除理由审计，保持原截止。",
+      "nine_case_observation": "P=8, A=1, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 8,
+        "A": 1,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "R02",
+      "name": "明显成本与限制风险识别充分性",
+      "frozen": {
+        "id": "R02",
+        "name": "明显成本与限制风险识别充分性",
+        "definition": "初筛识别与终局收益成本评价分离",
+        "operation": "M-C：冻类别、确认适用性、登记对象及后续核查；有证据时可确认无明显风险",
+        "public": "公开影响、预算和咨询风险章节是正向定位；通常不是完整风险登记",
+        "restricted": "隐私访问、执行人时、组织内部限制及指定复核行动",
+        "minimum_fields": "风险类别、对象、作用机制、已核来源、遗漏理由、下一步",
+        "prevalence_evidence": "在正式影响评估常见部分，在非正式小组织未证普及",
+        "cost_repeatability": "中高：按适用风险类别审查，不能把风险数当分数",
+        "suitability": "各类规则均可能适配；风险章矩阵不等于决定已经合理",
+        "unknown_and_effect": "未核适用性或初筛事实 U；已确认重大风险遗漏才给负；不直接代表 H06/G2",
+        "frozen_locator": "§3 R02"
+      },
+      "measurement_object": "按适用风险类别识别重大成本/限制风险的初筛充分性",
+      "required_raw_data": "风险类别、受影响对象、机制、已有核查、未覆盖项与下一步。",
+      "minimum_evidence": "正式风险/影响附件；类别适用性表；来源引用和忽略风险理由；核验责任。",
+      "public_internal_dependency": "公开影响、预算和咨询风险章节是正向定位；通常不是完整风险登记；受限侧：隐私访问、执行人时、组织内部限制及指定复核行动",
+      "human_judgment": "真人评判类别适用性和遗漏重要性；不能按风险条数计分。",
+      "cost_and_repeatability": "中高：矩阵逐项核对，需跨隐私/财务/业务复审。",
+      "error_and_bias": "公开报告篇幅偏差、事后补写风险、把“识别”误作已缓解或净收益。",
+      "unknown_condition": "未核适用性或初筛事实 U；已确认重大风险遗漏才给负；不直接代表 H06/G2",
+      "feasibility": "有规则、项目、服务影响均可能适用；风险清单不能替代最终成本收益。",
+      "improvement": "风险矩阵登记源文件版本、被影响组、机制和核查动作，明确“未缓解”。",
+      "nine_case_observation": "P=8, A=1, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 8,
+        "A": 1,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "E01",
+      "name": "来源及记录完整性可信度",
+      "frozen": {
+        "id": "E01",
+        "name": "来源及记录完整性可信度",
+        "definition": "构念明确；不按有利方向或证据数量评分",
+        "operation": "M-C：锁已得证据单元，逐件核来源、形成过程和完整性",
+        "public": "部分有修订 ID、哈希、数字签名或官方扫描页；活网页渲染可变",
+        "restricted": "从原件到审议动作、形成/保管链和事实级追溯日志",
+        "minimum_fields": "原件 URI/受控 ID、日期、固定版本、哈希/签发、认定依据、去重",
+        "prevalence_evidence": "数字化组织可能有版本链，机构外可见性差异大",
+        "cost_repeatability": "中至高：复取记录和审查链，哈希只证字节不等同真实事实",
+        "suitability": "公开有稳定原文可核一部分；原内部凭据需授权不得伪验",
+        "unknown_and_effect": "真实性未核 U；无已得原件使分母为空，而非零；重大造假由 H05 独立",
+        "frozen_locator": "§3 E01"
+      },
+      "measurement_object": "已取得证据的来源、形成过程、版本和内容完整性可信度",
+      "required_raw_data": "原始记录/版本、签发/修改信息、时间、哈希、持有链、事实映射和去重。",
+      "minimum_evidence": "固定原件；摘要和签发元数据；版本链；独立重取或保管/形成过程佐证。",
+      "public_internal_dependency": "部分有修订 ID、哈希、数字签名或官方扫描页；活网页渲染可变；受限侧：从原件到审议动作、形成/保管链和事实级追溯日志",
+      "human_judgment": "真人核来源和意义；哈希复算可自动但不证明事实为真。",
+      "cost_and_repeatability": "中高：逐件复取/核验链和语义；单纯摘要计算成本低。",
+      "error_and_bias": "网页变更、原件缺页、来源权威误当真实性、只收有利记录、哈希错觉。",
+      "unknown_condition": "真实性未核 U；无已得原件使分母为空，而非零；重大造假由 H05 独立",
+      "feasibility": "公开稳定原件可核片段；机构原始凭据需合法访问且不把公开文本延伸为内部链。",
+      "improvement": "保存版本/取得日期/哈希/核验者/限制；抽样复取并记录失败。",
+      "nine_case_observation": "P=9, A=0, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 9,
+        "A": 0,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "E02",
+      "name": "必要证据覆盖度",
+      "frozen": {
+        "id": "E02",
+        "name": "必要证据覆盖度",
+        "definition": "与原件真伪及未来取得能力区分",
+        "operation": "M-C 或可数总体下 M-B：锁所需档件、关键字段和时间，逐单位计",
+        "public": "目录、统计附件可帮助提出需求，不证明完整分母",
+        "restricted": "原始登记清单、范围总体及实际收到记录的逐件核销",
+        "minimum_fields": "需求 ID、应有规模、字段和窗口、获核状态及理由",
+        "prevalence_evidence": "需要事前目录通常须专设，即使组织留档也不保证本案覆盖",
+        "cost_repeatability": "高：须比对应有与已获，机器只检查结构与明确分母",
+        "suitability": "正式案卷最容易判断部分；临时组织仍可用最小清单但无法回填旧记录",
+        "unknown_and_effect": "应有总体/记录存在未知→U，确认缺失才负项；不重复 E01/F02",
+        "frozen_locator": "§3 E02"
+      },
+      "measurement_object": "已取得记录相对事前必要记录/字段清单的覆盖比例或状态",
+      "required_raw_data": "需求 ID、应有总体/字段/窗口、实际取得、缺失原因和核销结果。",
+      "minimum_evidence": "事前冻结完整需求清单；受控原始索引/逐件收件核销；分母证据。",
+      "public_internal_dependency": "目录、统计附件可帮助提出需求，不证明完整分母；受限侧：原始登记清单、范围总体及实际收到记录的逐件核销",
+      "human_judgment": "真人定必要记录边界和缺失原因；成表核销可自动。",
+      "cost_and_repeatability": "高：先建总体需求清单，再逐项核销并复核。",
+      "error_and_bias": "把不存在、拒绝访问、未公开、搜索失败混合；不完整分母导致虚高覆盖。",
+      "unknown_condition": "应有总体/记录存在未知→U，确认缺失才负项；不重复 E01/F02",
+      "feasibility": "正式案卷相对容易核一部分；临时/历史组织可能未留需求清单。",
+      "improvement": "拆分“记录不存在/不可合法取得/未定位/已取”，保留分母证据和权限边界。",
+      "nine_case_observation": "P=0, A=0, I=1, N=8（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "internal_authorized",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 0,
+        "I": 1,
+        "N": 8
+      },
+      "public_measurement_level": "authorized_only"
+    },
+    {
+      "id": "E03",
+      "name": "样本适用性与代表性",
+      "frozen": {
+        "id": "E03",
+        "name": "样本适用性与代表性",
+        "definition": "只对明确主张及抽样/记录机制成立",
+        "operation": "M-C：按总体、时间、情境、选择偏差逐项核；个案不强制总体抽样",
+        "public": "公开报告可能有节目数、访问人次或自愿咨询方法，但不能自动代替受影响总体",
+        "restricted": "抽样框/事件入库规则、覆盖偏差、情境乃至已授权的原始计数",
+        "minimum_fields": "主张及目标、范围、时间、选择规则、响应偏差和处理",
+        "prevalence_evidence": "正式调查经常给一些结论，不可据九案估计基础内部档",
+        "cost_repeatability": "高：样本框、偏差和可见性复核；盲态审查可比较分歧",
+        "suitability": "个案只对个案，跨组政策需更强代入/覆盖论证",
+        "unknown_and_effect": "样本机制不明 U；明确不适用/重要偏差未处理才负项；E02不是代表性",
+        "frozen_locator": "§3 E03"
+      },
+      "measurement_object": "明确主张对应的样本/记录选择机制与目标总体适用性",
+      "required_raw_data": "主张、目标总体、抽样框、时间/情境、选择机制、未响应与缺失。",
+      "minimum_evidence": "抽样框和规则；去重原计数；相应人口/对象基准；不响应和可见性诊断。",
+      "public_internal_dependency": "公开报告可能有节目数、访问人次或自愿咨询方法，但不能自动代替受影响总体；受限侧：抽样框/事件入库规则、覆盖偏差、情境乃至已授权的原始计数",
+      "human_judgment": "真人判断主张范围和偏差对适用性的影响；计算需透明分母。",
+      "cost_and_repeatability": "高：主张逐项匹配、样本框/偏差核验。",
+      "error_and_bias": "自愿响应、组织宣传渠道、重复提交、事后泛化、样本数大造成代表性错觉。",
+      "unknown_condition": "样本机制不明 U；明确不适用/重要偏差未处理才负项；E02不是代表性",
+      "feasibility": "个案只针对个案较易；政策/人群外推需更高证据。",
+      "improvement": "每个主张绑定目标及样本框，分开提交数、独立人、覆盖和非响应。",
+      "nine_case_observation": "P=1, A=7, I=0, N=1（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 1,
+        "A": 7,
+        "I": 0,
+        "N": 1
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "E04",
+      "name": "独立核验与追溯能力",
+      "frozen": {
+        "id": "E04",
+        "name": "独立核验与追溯能力",
+        "definition": "谁能合法核具体证据、推理、计算而非原件是否唯一",
+        "operation": "M-C：冻结链单元，重放所需引用和受限访问分列",
+        "public": "公开归档、固定修订、计算说明常可验证一段；无权限看整套链",
+        "restricted": "独立受权环境、可重放的操作日志与最小权限记录",
+        "minimum_fields": "证据→原子事实→算法链、权限、持有者、版本、复算结果",
+        "prevalence_evidence": "溯源片段常有，独立合法链和复算需组织工作",
+        "cost_repeatability": "高：另由获准保管者独立复跑或交叉核，不用同一操作者证明独立",
+        "suitability": "对已有版本的制度案可局部复查，任何真实受限资料保留保密",
+        "unknown_and_effect": "路径状态未核 U；确认无法合法追溯才负项；不授权绕开私有访问",
+        "frozen_locator": "§3 E04"
+      },
+      "measurement_object": "独立获准人员能否重建从证据到事实、判断和计算的链条",
+      "required_raw_data": "证据 ID→原子事实→规则/代码→得分/决定的链接、版本、权限与复算结果。",
+      "minimum_evidence": "完整链清单和版本；独立访问/身份范围；独立重放/复算记录；问题和差异日志。",
+      "public_internal_dependency": "公开归档、固定修订、计算说明常可验证一段；无权限看整套链；受限侧：独立受权环境、可重放的操作日志与最小权限记录",
+      "human_judgment": "真人判断路径是否充分且复核者真正独立；哈希、自动重放辅助而不能证明权限。",
+      "cost_and_repeatability": "高：另设核验角色，重复复取/运行并处理分歧。",
+      "error_and_bias": "同一操作者自证独立、权限范围越界、引用断链、脚本版本错或只重放合成数据。",
+      "unknown_condition": "路径状态未核 U；确认无法合法追溯才负项；不授权绕开私有访问",
+      "feasibility": "已有固定版本制度材料可局部核查；整套真实链需要独立受权环境。",
+      "improvement": "由独立保管者抽检链和权限日志，分公开与受限链做结论。",
+      "nine_case_observation": "P=9, A=0, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 9,
+        "A": 0,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "F01",
+      "name": "研究人员及能力条件",
+      "frozen": {
+        "id": "F01",
+        "name": "研究人员及能力条件",
+        "definition": "拟研究任务的适任与可用，不是机构人员数",
+        "operation": "M-C：所需角色和能力、安排、冲突、时间逐一核对",
+        "public": "常有公开机关职位或职责，未提供这项研究安排",
+        "restricted": "内部任命、能力/回避及人时核验、同意及独立性",
+        "minimum_fields": "角色 ID、任务/能力、可用时段、冲突、核查记录",
+        "prevalence_evidence": "本案人员排期通常受限且目的专用；公开名单非通用",
+        "cost_repeatability": "中：独立招募和回避耗时实际待测，匿名汇总可复审",
+        "suitability": "中小组织允许不重叠且合规的兼任；实验独立人类小组仍另需",
+        "unknown_and_effect": "角色可用性不明 U；确认缺员负项；FS01 和 GJ-1 仍独立",
+        "frozen_locator": "§3 F01"
+      },
+      "measurement_object": "拟研究实际任务所需角色的能力、可用性、独立性和安排",
+      "required_raw_data": "角色 ID/责任、任务能力依据、可用人时、冲突/接触、同意与替补。",
+      "minimum_evidence": "实际任命/同意；资格证据；日程/工作量；冲突及回避决定；独立核验。",
+      "public_internal_dependency": "常有公开机关职位或职责，未提供这项研究安排；受限侧：内部任命、能力/回避及人时核验、同意及独立性",
+      "human_judgment": "必须由真人确认资格、冲突及同意；不从组织人员总数推断。",
+      "cost_and_repeatability": "中：筛选/访谈/回避审查和排班，敏感资料需严格隔离。",
+      "error_and_bias": "把职位等同能力、忽视时间冲突、利益冲突遗漏、仅招易参与者。",
+      "unknown_condition": "角色可用性不明 U；确认缺员负项；FS01 和 GJ-1 仍独立",
+      "feasibility": "各类组织原则上可尝试最小角色配置；独立组人数仍按冻结门槛。",
+      "improvement": "匿名资格台账、分角色任务清单和回避审查，身份信息仅受控保存。",
+      "nine_case_observation": "P=0, A=9, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 9,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "proxy_only"
+    },
+    {
+      "id": "F02",
+      "name": "研究数据获取条件",
+      "frozen": {
+        "id": "F02",
+        "name": "研究数据获取条件",
+        "definition": "评价未来依法可得，不是已经取得件数及其质量",
+        "operation": "M-C：逐项核许可范围、取得通道、时间与技术可达；明确许可尚未取得为不满足",
+        "public": "公开下载途径或隐私条文仅说明一部分；明示不提供原始资料是一条负向可用证据",
+        "restricted": "生效的最小权限、明确允许的访问范围及安全交付",
+        "minimum_fields": "数据 ID/字段、许可/范围期限、路径、可达性、使用目的及撤回",
+        "prevalence_evidence": "通常要明确目的；公开材料存在不能向内部用途类推",
+        "cost_repeatability": "高：审批及独立核验权限，等待时间不能与评分人分钟混用",
+        "suitability": "研究依赖内部数据时强依赖该项；只用公开资料的研究也不自动获得机构许可",
+        "unknown_and_effect": "可达或许可状态不明 U；已知没获许可为不满足，不生成任何权限；不等同 E02",
+        "frozen_locator": "§3 F02"
+      },
+      "measurement_object": "研究所需数据字段在指定目的/角色/地点/时段的合法可达性",
+      "required_raw_data": "数据 ID/字段、控制者、许可、访问方式、期限/撤回、操作环境和用途。",
+      "minimum_evidence": "有效授权原件/引用；合法权限核验；最小范围和执行试读证明；撤回/删除办法。",
+      "public_internal_dependency": "公开下载途径或隐私条文仅说明一部分；明示不提供原始资料是一条负向可用证据；受限侧：生效的最小权限、明确允许的访问范围及安全交付",
+      "human_judgment": "权限范围与实际用途对应性需真人/组织法务确认；访问冒烟测试可记录但不替代授权。",
+      "cost_and_repeatability": "高：申请、权限谈判、安全环境、访问和撤回演练；等待时间另计。",
+      "error_and_bias": "把公开可见误当数据许可、旧许可、目的外复用、数据最小化失误、未记录拒绝/撤回。",
+      "unknown_condition": "可达或许可状态不明 U；已知没获许可为不满足，不生成任何权限；不等同 E02",
+      "feasibility": "内部资料场景强依赖；纯公开研究也须明确公开来源的用途界限。",
+      "improvement": "先取得最小权限许可和真实范围清单；记录拒绝/到期；不复制原始敏感资料到 Git。",
+      "nine_case_observation": "P=0, A=0, I=7, N=2（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "internal_authorized",
+        "currently_unreliable"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 0,
+        "I": 7,
+        "N": 2
+      },
+      "public_measurement_level": "authorized_only"
+    },
+    {
+      "id": "F03",
+      "name": "研究方法可行性",
+      "frozen": {
+        "id": "F03",
+        "name": "研究方法可行性",
+        "definition": "评价研究能否回答缺口，不评价干预已经有效",
+        "operation": "M-C：目标任务、观测、比较、偏差控制、分析的可操作性逐项核",
+        "public": "原咨询方案可局部核设计；发表的政策不等于实验方法",
+        "restricted": "原记录提取计划、操作手册、异常处理及分析能力演练",
+        "minimum_fields": "任务 ID、问题、变量、比较、流程、偏差、验证、边界",
+        "prevalence_evidence": "正规评估或许公开；微型规则日常案可为专用小协议",
+        "cost_repeatability": "中高：跨复评者对照方法足够性、记录前置冻结/裁剪",
+        "suitability": "有问题可观察即可适配简化方案，不强制复杂统计",
+        "unknown_and_effect": "可行性不明 U；确认方法不足为负；不重复 C02/资源三类",
+        "frozen_locator": "§3 F03"
+      },
+      "measurement_object": "冻结方法能否在许可、材料、比较和分析条件下回答问题",
+      "required_raw_data": "问题—变量—观测窗—比较/反事实—偏差控制—异常流程—分析链。",
+      "minimum_evidence": "研究方案和操作手册；干跑/桌面演练；可取得数据证明；版本及独立审阅。",
+      "public_internal_dependency": "原咨询方案可局部核设计；发表的政策不等于实验方法；受限侧：原记录提取计划、操作手册、异常处理及分析能力演练",
+      "human_judgment": "真人专家审查可回答性、偏差与边界；代码验证结构不证明方法有效。",
+      "cost_and_repeatability": "中高：方案复审、模拟演练和修订；适用性有组织/问题特异性。",
+      "error_and_bias": "用政策实施结果冒充方法验证、只检验易观测端点、未登记异常或随结果变更方法。",
+      "unknown_condition": "可行性不明 U；确认方法不足为负；不重复 C02/资源三类",
+      "feasibility": "只要问题可观察可用简化方法；不强制复杂统计。",
+      "improvement": "在真实输入前锁分析计划，做数据可得性演练并留失败轨迹。",
+      "nine_case_observation": "P=2, A=7, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_partial",
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 2,
+        "A": 7,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "direct_partial"
+    },
+    {
+      "id": "F04",
+      "name": "时间及非人员资源条件",
+      "frozen": {
+        "id": "F04",
+        "name": "时间及非人员资源条件",
+        "definition": "研究所需非人员资源与可用条件分别核，不同单位不相加",
+        "operation": "M-C：逐项核工期、设备、场地、经费、需求与满足理由",
+        "public": "机构预算、公开政策节省目标或期限可能可见，不必然是研究预算",
+        "restricted": "真实授权分配、工作计划、设施和不需额外资源的依据",
+        "minimum_fields": "类别、需求量/单位、确认可用量、时间范围、授权适用",
+        "prevalence_evidence": "资源预算有时日常存在，案级研究预留往往专用",
+        "cost_repeatability": "中：交叉核财务/资源权源，维护状态和比较按同用途",
+        "suitability": "中小组织可用轻量已确认资源，跨组织不能直接合并钱、人时、设备",
+        "unknown_and_effect": "资源可用性不明 U；证实不足为负；FS03/FS04 仍独立",
+        "frozen_locator": "§3 F04"
+      },
+      "measurement_object": "各类非人员资源的需求、时点、批准和可用条件",
+      "required_raw_data": "预算/金额、工期、设施、系统、许可各自单位，需求量和正式承诺可用量。",
+      "minimum_evidence": "授权预算或资源承诺、时间安排、设施/系统可用证明、替代/超限处理。",
+      "public_internal_dependency": "机构预算、公开政策节省目标或期限可能可见，不必然是研究预算；受限侧：真实授权分配、工作计划、设施和不需额外资源的依据",
+      "human_judgment": "真人/组织负责人确认资源可调配与预算权限；不同量纲不可相加。",
+      "cost_and_repeatability": "中：需财务/业务核实并对照用途；机会成本估计另作假设。",
+      "error_and_bias": "政策节省冒充研究资源、预算承诺误当现金可得、跨单位合并、只登记单次成本。",
+      "unknown_condition": "资源可用性不明 U；证实不足为负；FS03/FS04 仍独立",
+      "feasibility": "小团队也可用轻量资源，但需实际承诺而不是组织规模推断。",
+      "improvement": "分别列人时、经费、设备、场地、技术和审批；设停止/超限规则。",
+      "nine_case_observation": "P=0, A=9, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
+      "classification": [
+        "public_proxy",
+        "internal_authorized",
+        "human_judgment"
+      ],
+      "availability_counts": {
+        "P": 0,
+        "A": 9,
+        "I": 0,
+        "N": 0
+      },
+      "public_measurement_level": "proxy_only"
+    }
+  ]
+}

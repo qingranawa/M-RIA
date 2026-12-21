@@ -1,0 +1,197 @@
+{
+  "availability_counts": {
+    "A": 56,
+    "I": 16,
+    "N": 19,
+    "P": 80
+  },
+  "by_case": {
+    "L01": {
+      "A": 6,
+      "N": 4,
+      "P": 9
+    },
+    "L02": {
+      "A": 5,
+      "I": 4,
+      "N": 1,
+      "P": 9
+    },
+    "L03": {
+      "A": 7,
+      "I": 1,
+      "N": 2,
+      "P": 9
+    },
+    "L04": {
+      "A": 6,
+      "I": 4,
+      "N": 1,
+      "P": 8
+    },
+    "L05": {
+      "A": 8,
+      "I": 2,
+      "N": 1,
+      "P": 8
+    },
+    "N01": {
+      "A": 7,
+      "I": 1,
+      "N": 2,
+      "P": 9
+    },
+    "N02": {
+      "A": 4,
+      "I": 2,
+      "N": 1,
+      "P": 12
+    },
+    "N03": {
+      "A": 4,
+      "I": 2,
+      "N": 2,
+      "P": 11
+    },
+    "N04": {
+      "A": 9,
+      "N": 5,
+      "P": 5
+    }
+  },
+  "by_indicator": {
+    "C01": {
+      "A": 0,
+      "I": 0,
+      "N": 0,
+      "P": 9
+    },
+    "C02": {
+      "A": 1,
+      "I": 0,
+      "N": 0,
+      "P": 8
+    },
+    "E01": {
+      "A": 0,
+      "I": 0,
+      "N": 0,
+      "P": 9
+    },
+    "E02": {
+      "A": 0,
+      "I": 1,
+      "N": 8,
+      "P": 0
+    },
+    "E03": {
+      "A": 7,
+      "I": 0,
+      "N": 1,
+      "P": 1
+    },
+    "E04": {
+      "A": 0,
+      "I": 0,
+      "N": 0,
+      "P": 9
+    },
+    "F01": {
+      "A": 9,
+      "I": 0,
+      "N": 0,
+      "P": 0
+    },
+    "F02": {
+      "A": 0,
+      "I": 7,
+      "N": 2,
+      "P": 0
+    },
+    "F03": {
+      "A": 7,
+      "I": 0,
+      "N": 0,
+      "P": 2
+    },
+    "F04": {
+      "A": 9,
+      "I": 0,
+      "N": 0,
+      "P": 0
+    },
+    "N01": {
+      "A": 0,
+      "I": 0,
+      "N": 0,
+      "P": 9
+    },
+    "N02": {
+      "A": 3,
+      "I": 0,
+      "N": 0,
+      "P": 6
+    },
+    "P01": {
+      "A": 0,
+      "I": 0,
+      "N": 0,
+      "P": 9
+    },
+    "R01": {
+      "A": 1,
+      "I": 0,
+      "N": 0,
+      "P": 8
+    },
+    "R02": {
+      "A": 1,
+      "I": 0,
+      "N": 0,
+      "P": 8
+    },
+    "S01": {
+      "A": 8,
+      "I": 0,
+      "N": 1,
+      "P": 0
+    },
+    "S02": {
+      "A": 3,
+      "I": 4,
+      "N": 2,
+      "P": 0
+    },
+    "S03": {
+      "A": 3,
+      "I": 2,
+      "N": 2,
+      "P": 2
+    },
+    "S04": {
+      "A": 4,
+      "I": 2,
+      "N": 3,
+      "P": 0
+    }
+  },
+  "by_observed_scope": {
+    "LOCAL_CASE_WITHIN_LARGER_NETWORK": 5,
+    "SYSTEM_STRESS_ONLY": 4
+  },
+  "candidate_n": 9,
+  "gate_counts": {
+    "configuration=NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION": 9,
+    "experiment=NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL": 9,
+    "four_arm_admitted=False": 9,
+    "quantification_inputs=NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON": 9,
+    "subject_permission=NO_REGISTERED_PERMISSION": 9,
+    "theory_fit=UNKNOWN_TARGET_PERMISSION_AND_SCOPE": 9
+  },
+  "independent_factor_effect_estimates": null,
+  "indicator_n": 19,
+  "mode": "PUBLIC_LOCATABILITY_ONLY_NO_REAL_SCORES",
+  "public_score": null,
+  "real_four_arm_eligible": 0,
+  "screened_cells": 171
+}
