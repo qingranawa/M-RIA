@@ -311,9 +311,10 @@ def traceability_index(indexes):
     nodes={}; edges=set()
     def ref(study,stage,kind,ident):
         if not study or not ident: return None
-        scope=f'study:{quote(str(study),safe="")}'
-        if kind!='study' and isinstance(stage,str) and stage:
-            scope+=f'/stage:{quote(stage,safe="")}'
+        if kind=='study' or not isinstance(stage,str) or not stage:
+            return f'study:{study}/{kind}:{ident}'
+        # A disjoint prefix prevents raw legacy study IDs from mimicking stage scopes.
+        scope=f'stage:{quote(stage,safe="")}/study:{quote(str(study),safe="")}'
         return f'{scope}/{kind}:{quote(str(ident),safe=":")}'
     def node(study,stage,kind,ident,label=None):
         ident_ref=ref(study,stage,kind,ident)
@@ -350,4 +351,4 @@ def traceability_index(indexes):
         for d in ix.get('documents',[]):
             document=node(sid,stage,'document',d.get('id'),d.get('path'))
             for cid in d.get('claim_ids',[]): edge(ref(sid,stage,'conclusion',cid),document,'reported_in')
-    return {'format':'mria-research-traceability/1.0.0','index_count':len(indexes),'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':[{'from':a,'to':b,'relation':r} for a,b,r in sorted(edges)],'academic_validity_assessed':False}
+    return {'format':'mria-research-traceability/1.0.0','index_count':len(indexes),'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':[{'from':a,'to':b,'relation':r} for a,b,r in sorted(edges) if a in nodes and b in nodes],'academic_validity_assessed':False}

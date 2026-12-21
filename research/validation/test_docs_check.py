@@ -143,17 +143,62 @@ class DocCheckTests(unittest.TestCase):
         sources = {row['id']: row['label'] for row in graph['nodes']
                    if row['type'] == 'source'}
         self.assertEqual(sources, {
-            'study:same-study/stage:M4/source:source': 'm4-source.md',
-            'study:same-study/stage:M5-P/source:source': 'm5-source.md',
+            'stage:M4/study:same-study/source:source': 'm4-source.md',
+            'stage:M5-P/study:same-study/source:source': 'm5-source.md',
         })
         documents = {(row['from'], row['to']) for row in graph['edges']
                      if row['relation'] == 'documents'}
         self.assertEqual(documents, {
-            (f'study:same-study/stage:{stage}/source:source',
-             f'study:same-study/stage:{stage}/evidence:evidence')
+            (f'stage:{stage}/study:same-study/source:source',
+             f'stage:{stage}/study:same-study/evidence:evidence')
             for stage in ('M4', 'M5-P')
         })
         self.assertEqual(graph, traceability_index(list(reversed(stages))))
+
+    def test_traceability_preserves_legacy_graph_ids_verbatim(self):
+        study = '中文研究/阶段?'
+        source = '来源%1'
+        evidence = '条目#2'
+        graph = traceability_index([{
+            'study_id': study,
+            'sources': [{'id': source, 'path': '旧记录.md'}],
+            'evidence': [{'id': evidence, 'source_id': source}],
+        }])
+        root = f'study:{study}/study:{study}'
+        source_id = f'study:{study}/source:{source}'
+        evidence_id = f'study:{study}/evidence:{evidence}'
+        self.assertEqual(graph['nodes'], [
+            {'id': evidence_id, 'type': 'evidence', 'study_id': study, 'label': evidence},
+            {'id': source_id, 'type': 'source', 'study_id': study, 'label': '旧记录.md'},
+            {'id': root, 'type': 'study', 'study_id': study, 'label': study},
+        ])
+        self.assertEqual(graph['edges'], [
+            {'from': source_id, 'to': evidence_id, 'relation': 'documents'},
+            {'from': root, 'to': source_id, 'relation': 'has_source'},
+        ])
+
+    def test_traceability_legacy_id_cannot_alias_staged_node(self):
+        indexes = [
+            {'study_id': 's/stage:M4', 'sources': [{'id': 'src', 'path': 'legacy.md'}],
+             'evidence': [{'id': 'missing', 'source_id': 'not-a-node'}]},
+            {'study_id': 's', 'stage': 'M4', 'sources': [{'id': 'src', 'path': 'staged.md'}]},
+            {'study_id': '中文研究', 'stage': 'M5-P', 'sources': [{'id': 'src', 'path': 'same-root.md'}]},
+            {'study_id': '中文研究'},
+        ]
+        graph = traceability_index(indexes)
+        source_nodes = {row['id']: row['label'] for row in graph['nodes']
+                        if row['type'] == 'source'}
+        self.assertEqual(source_nodes, {
+            'study:s/stage:M4/source:src': 'legacy.md',
+            'stage:M4/study:s/source:src': 'staged.md',
+            'stage:M5-P/study:%E4%B8%AD%E6%96%87%E7%A0%94%E7%A9%B6/source:src': 'same-root.md',
+        })
+        roots = [row['id'] for row in graph['nodes']
+                 if row['type'] == 'study' and row['study_id'] == '中文研究']
+        self.assertEqual(roots, ['study:中文研究/study:中文研究'])
+        ids = {row['id'] for row in graph['nodes']}
+        self.assertTrue(all(row['from'] in ids and row['to'] in ids for row in graph['edges']))
+        self.assertEqual(graph, traceability_index(list(reversed(indexes))))
 
     def test_version_consistency_positive_negative_and_legacy_boundary(self):
         root=Path(__file__).resolve().parents[2]
