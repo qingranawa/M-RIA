@@ -1,0 +1,96 @@
+{
+  "version": "1.0.0",
+  "notice": "Each mapping identifies the frozen clause and executable conformance surface. Test passing is not academic approval.",
+  "rules": [
+    {
+      "id": "SPEC-G1-DECISION",
+      "clauses": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md::### 7.1 决策真值表", "proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md::### 7.2 统一决策函数", "proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md::### 7.3 决策流程"],
+      "specification": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md"],
+      "implementation": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_validation.py"],
+      "tests": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_validation.py"],
+      "automated": "Decision-table cases, deterministic output and boundaries",
+      "human": "Construct validity and whether evidence warrants a real ruling"
+    },
+    {
+      "id": "SPEC-G1-UNKNOWN",
+      "clauses": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md::### 11.3 RICM 未知维度处理", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md::### 5.2 U 的适用与证据传递"],
+      "specification": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md"],
+      "implementation": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_validation.py", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py"],
+      "tests": ["proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_validation.py", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py"],
+      "automated": "Unknown propagation and missing-input decision branches",
+      "human": "Whether a source justifies a known value"
+    },
+    {
+      "id": "SPEC-M2-METRICS-WEIGHTS",
+      "clauses": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md::## 2. 一级指标重构", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md::### 6.2 五项候选综合公式", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md::### 6.3 未知变量与精确比较"],
+      "specification": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md"],
+      "implementation": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py"],
+      "tests": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py"],
+      "automated": "Metric shape, exact arithmetic, candidate weights and threshold boundaries",
+      "human": "Theoretical adequacy and calibration"
+    },
+    {
+      "id": "SPEC-M2-FOUR-ARM",
+      "clauses": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md::### 7.1 共享输入及逐臂重算（本轮申请批准）", "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md::### 7.2 四臂执行顺序及端到端验收"],
+      "specification": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md"],
+      "implementation": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py"],
+      "tests": ["proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py"],
+      "automated": "Shared inputs, arm execution order and exact comparison outputs",
+      "human": "Whether the comparison design isolates the intended construct"
+    },
+    {
+      "id": "SPEC-M3-MISSING-EVIDENCE",
+      "clauses": ["proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md::### 2.2 数据状态与输入处理", "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md::### 2.4 证据等级与记录"],
+      "specification": ["proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md"],
+      "implementation": ["proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_validation.py"],
+      "tests": ["proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_validation.py"],
+      "automated": "Allowed state labels, scale and boundary inputs",
+      "human": "Measurement validity and source credibility"
+    },
+    {
+      "id": "SPEC-M4-CONFIG-BLOCK",
+      "clauses": ["proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md::### 4.2 评分前冻结与案件锁定", "proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md::### 5.1 新目录 19 项"],
+      "specification": ["proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md"],
+      "implementation": ["proposals/RP-004/v0.3/demo.py", "proposals/RP-005/v0.4/baseline/irrm_engine.py"],
+      "tests": ["proposals/RP-004/v0.3/validate.py", "proposals/RP-005/v0.4/validate_m5.py"],
+      "automated": "Input validation, configuration blocking and exact engine outputs",
+      "human": "Whether the measurement and configuration are appropriate in use"
+    },
+    {
+      "id": "SPEC-M5-SAMPLE-ISOLATION",
+      "clauses": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::### 2.1 选样方案（新提议，须批准）", "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::### 2.2 锁定与角色", "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::### 3.1 独立封存及解盲前校验"],
+      "specification": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md"],
+      "implementation": ["proposals/RP-005/v0.4/pilot.py", "proposals/RP-005/v0.4/validate_m5.py", "research/validation/check_index.py"],
+      "tests": ["proposals/RP-005/v0.4/validate_m5.py", "research/validation/test_check_index.py"],
+      "automated": "Fixture population labels, exclusions, reviewer assignment and blind fields",
+      "human": "Actual case admissibility, reviewer independence and evidence truth"
+    },
+    {
+      "id": "SPEC-M5-FOUR-ARM-STATISTICS",
+      "clauses": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::## 4. 四臂和 D 的约束", "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::## 6. 统计口径及报告要求"],
+      "specification": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md"],
+      "implementation": ["proposals/RP-005/v0.4/validate_m5.py", "research/validation/check_index.py"],
+      "tests": ["proposals/RP-005/v0.4/validate_m5.py", "research/validation/test_check_index.py"],
+      "automated": "Arm output, denominator, exact supported statistics and replay consistency",
+      "human": "Statistical method justification and protocol deviations"
+    },
+    {
+      "id": "SPEC-M5-REPRODUCIBILITY",
+      "clauses": ["proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md::## 7. 归档、审计和复现", "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::## 8. 交付与运行"],
+      "specification": ["proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md", "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md"],
+      "implementation": ["engineering/regression.py", "proposals/RP-005/v0.4/validate_m5.py"],
+      "tests": ["engineering/engine_input_test.py", "proposals/RP-005/v0.4/validate_m5.py"],
+      "automated": "Frozen input hashes, engine/archive replay and deterministic output hashes",
+      "human": "Empirical reproducibility beyond constructed fixtures"
+    },
+    {
+      "id": "SPEC-M5-STAGE-GATE",
+      "clauses": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md::## 7. 分阶段验收、缺陷处置", "proposals/RP-006/v0.2/联合启动与发布审议表.md::## GJ-2 M5-E 结果审查与候选参数冻结（一次审议）", "proposals/RP-006/v0.2/联合启动与发布审议表.md::## GJ-3 独立验证及发布最终审议（一次审议）"],
+      "specification": ["proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md", "proposals/RP-006/v0.2/联合启动与发布审议表.md"],
+      "implementation": ["research/validation/check_index.py", "engineering/__main__.py"],
+      "tests": ["research/validation/test_check_index.py", "proposals/RP-006/v0.2/validate_joint.py"],
+      "automated": "Accepted claims must link cases, human records, formal ruling and authorization sources",
+      "human": "Authorization validity and institutional acceptance"
+    }
+  ]
+}
