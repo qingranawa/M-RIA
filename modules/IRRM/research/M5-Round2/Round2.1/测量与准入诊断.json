@@ -1,0 +1,112 @@
+{
+  "eligible_four_arm_cases": 0,
+  "formal_decisions": 0,
+  "formal_enrollments": 0,
+  "human_reviews": 0,
+  "mode": "PUBLIC_EVIDENCE_AND_ADMISSION_DIAGNOSTIC_ONLY",
+  "new_material": {
+    "cases": [
+      {
+        "id": "N01",
+        "located": [
+          "budget",
+          "consultation",
+          "decision_action",
+          "predecision_version",
+          "proposed_text"
+        ],
+        "material_diagnosis": "DIAGNOSTIC_LEAD"
+      },
+      {
+        "id": "N02",
+        "located": [
+          "budget",
+          "consultation",
+          "decision_action",
+          "impact",
+          "predecision_version",
+          "proposed_text"
+        ],
+        "material_diagnosis": "DIAGNOSTIC_LEAD"
+      },
+      {
+        "id": "N03",
+        "located": [
+          "consultation",
+          "decision_action",
+          "impact",
+          "predecision_version",
+          "proposed_text"
+        ],
+        "material_diagnosis": "DIAGNOSTIC_LEAD"
+      },
+      {
+        "id": "N04",
+        "located": [
+          "budget",
+          "consultation",
+          "decision_action",
+          "predecision_version"
+        ],
+        "material_diagnosis": "DIAGNOSTIC_LEAD"
+      },
+      {
+        "id": "N05",
+        "located": [],
+        "material_diagnosis": "NOT_ENOUGH"
+      },
+      {
+        "id": "N06",
+        "located": [],
+        "material_diagnosis": "NOT_DECISION"
+      }
+    ],
+    "channels": {
+      "INDEPENDENT_OR_SECTOR_GOV": 1,
+      "LOCAL_SERVICE": 3
+    },
+    "diagnostic_leads": 4,
+    "lead_count": 6
+  },
+  "research_computation": null,
+  "retrospective": {
+    "by_barrier": {
+      "CONFIG_REVIEW_NOT_AVAILABLE": 5,
+      "EXTERNAL_PERMISSION_NOT_AVAILABLE": 5,
+      "SOURCE_OR_MEASUREMENT": 19
+    },
+    "by_recheck_status": {
+      "OPEN": 11,
+      "PARTIAL": 17,
+      "RESOLVED": 1
+    },
+    "confirmed_cause_counts": {
+      "E1": 3,
+      "E2": 7,
+      "E3": 3,
+      "E4": 17,
+      "E5": 0,
+      "E6": 0
+    },
+    "denominator": 29,
+    "evidence_resolved": [
+      {
+        "case": "L02",
+        "dimension": "predecision_version"
+      }
+    ],
+    "formed_cells_after": 12,
+    "formed_cells_before": 11,
+    "original_case_count": 5,
+    "source_count": 16,
+    "unknown_after": 28,
+    "unverified_cause_counts": {
+      "E1": 1,
+      "E2": 0,
+      "E3": 12,
+      "E4": 0,
+      "E5": 5,
+      "E6": 0
+    }
+  }
+}
