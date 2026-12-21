@@ -63,6 +63,20 @@ jobs:
           $testExit = $LASTEXITCODE
           Set-Content -Path ji-test-evidence/tabletop-exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
+      - name: Round 3 与 Round 4 研究复现验收
+        shell: pwsh
+        env:
+          PYTHONOPTIMIZE: '0'
+        run: |
+          New-Item -ItemType Directory m5-r4-evidence | Out-Null
+          python -m unittest engineering.m5_round3_test engineering.m5_round3_supplement_test engineering.m5_round4_test 1> m5-r4-evidence/tests.stdout.txt 2> m5-r4-evidence/tests.stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path m5-r4-evidence/tests-exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
+          python -m engineering.m5_round4 --check modules/IRRM/research/M5-Round4/实验归档 1> m5-r4-evidence/replay.stdout.txt 2> m5-r4-evidence/replay.stderr.txt
+          $testExit = $LASTEXITCODE
+          Set-Content -Path m5-r4-evidence/replay-exit-code.txt -Value $testExit
+          if ($testExit -ne 0) { exit $testExit }
       - name: 构造回归和原始证据
         shell: pwsh
         env:
@@ -90,5 +104,6 @@ jobs:
             governance-evidence/
             engine-test-evidence/
             ji-test-evidence/
+            m5-r4-evidence/
           if-no-files-found: warn
           retention-days: 30
