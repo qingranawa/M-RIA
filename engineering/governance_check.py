@@ -277,7 +277,8 @@ def same_repository_pr(payload, head, base, repository):
     for side, ref in (('head', head), ('base', base)):
         info = pr_data.get(side) or {}
         member = info.get('repo') or {}
-        if (info.get('ref') != ref or member.get('id') != repo_id
+        member_id = member.get('id')
+        if (info.get('ref') != ref or type(member_id) is not int or member_id != repo_id
                 or member.get('full_name') != repository):
             return False
     return True
@@ -294,7 +295,7 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                    'engineering/governance_test.py', 'engineering/governance_registry.json'}
         return changed is None or bool(changed) and all(p in allowed for p in changed)
     if (base == 'main' and re.fullmatch(r'ci/[^/\s]+', head)
-            and type(pr) is int and pr > 0 and state == 'open'
+            and same_repository is True and type(pr) is int and pr > 0 and state == 'open'
             and changed and all(p in CI_MAIN_WORKFLOWS for p in changed)):
         return True
     if (head, base) == ('main', 'release/v0.0.1'):
