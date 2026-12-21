@@ -9,7 +9,7 @@ BASE={"schema_version":"1.0.0","study_id":"fixture","stage":"M5-P","status":"act
 "cases":[{"id":"c1","admission":"included","calculation_eligible":True,"configuration_status":"ready","evidence_ids":["e1"]}],
 "experiment":{"arms":["A","B","C","D"],"configuration_blocked":False,"records":[{"case_id":"c1","arm":"A","population":"constructed","calculation_state":"computed","included_in_statistics":False}]},
 "analysis_plan":{"source_id":"s1","status":"exploratory","minimum_n":1,"allowed_arms":["A"]},
-"statistics":[{"name":"n","value":1,"n":1,"arm":"A","analysis_type":"exploratory"}],
+"statistics":[{"name":"n","value":1,"n":1,"analysis_type":"exploratory"}],
 "conclusions":[{"id":"con1","text":"candidate statement","evidence_ids":["e1"],"experiment_case_ids":["c1"]}]}
 
 class IndexTests(unittest.TestCase):
@@ -169,6 +169,47 @@ class IndexTests(unittest.TestCase):
         errors='\n'.join(check(d,self.root))
         self.assertIn('configuration-blocked experiment/case cannot enter statistics',errors)
         self.assertIn('only computed records can enter statistics',errors)
+
+    def test_p01_blocked_arms_cannot_claim_cases_with_omitted_or_empty_case_ids(self):
+        for arm in 'BCD':
+            for explicit_empty in (False,True):
+                for replay in (False,True):
+                    with self.subTest(arm=arm,explicit_empty=explicit_empty,replay=replay):
+                        d=self._p01_arm_fixture()
+                        d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':0}]
+                        stat={'name':f'{arm} claimed n','value':1,'n':1,'arm':arm}
+                        if explicit_empty: stat['case_ids']=[]
+                        if replay: stat.update(method='count',metric='H')
+                        d['statistics']=[stat]
+                        errors='\n'.join(check(d,self.root))
+                        self.assertIn('denominator differs from case_ids count' if explicit_empty
+                                      else 'arm-scoped statistics require explicit case_ids',errors)
+
+    def test_p01_empty_arms_replay_zero_without_counting_valid_a(self):
+        d=self._p01_arm_fixture()
+        d['analysis_plan']['minimum_n']=0
+        d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':0}]
+        for arm in 'BCD':
+            with self.subTest(arm=arm):
+                d['statistics']=[{'name':'A count','value':1,'n':1,'arm':'A',
+                                  'case_ids':['c1'],'method':'count','metric':'H'},
+                                 {'name':f'{arm} count','value':0,'n':0,'arm':arm,
+                                  'case_ids':[],'method':'count','metric':'H'}]
+                self.assertEqual(check(d,self.root),[])
+                d['statistics'][1].pop('case_ids')
+                self.assertIn('arm-scoped statistics require explicit case_ids','\n'.join(check(d,self.root)))
+                d['statistics'][1]['case_ids']=[]
+                d['statistics'][1].pop('n')
+                self.assertIn('denominator differs from case_ids count','\n'.join(check(d,self.root)))
+
+    def test_unscoped_legacy_replay_distinguishes_omitted_and_empty_case_ids(self):
+        d=copy.deepcopy(BASE)
+        d['analysis_plan']['minimum_n']=0
+        d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':0}]
+        d['statistics']=[{'name':'all eligible','value':1,'n':1,'method':'count','metric':'H'}]
+        self.assertEqual(check(d,self.root),[])
+        d['statistics'][0].update(value=0,n=0,case_ids=[])
+        self.assertEqual(check(d,self.root),[])
 
     def test_negative_arm_denominator_and_duplicate_metric(self):
         d=self._p01_arm_fixture(); d['statistics'][0]['n']=2
@@ -377,7 +418,6 @@ class IndexTests(unittest.TestCase):
                 d['conclusions'][0]['result_ids']=['r']
                 if via_statistic:
                     d['results'][0]['statistic_names']=['n']
-                    d['statistics'][0].pop('arm')
                     d['statistics'][0]['case_ids']=['c1']
                 else:
                     d['experiment']['records'][0]['result_id']='r'

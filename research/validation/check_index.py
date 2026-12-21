@@ -323,18 +323,27 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             if s.get('stratum') and s.get('stratum') not in plan.get('strata',[]): err(f'statistics[{i}].stratum','stratum was not preregistered')
             if s.get('arm') and plan.get('allowed_arms') and s['arm'] not in plan['allowed_arms']: err(f'statistics[{i}].arm','arm not allowed by plan')
             if s.get('n') is not None and s['n']<plan.get('minimum_n',0): err(f'statistics[{i}].n','below preregistered minimum_n')
-        case_ids=s.get('case_ids',[])
-        if case_ids:
-            unknown=set(case_ids)-set(case_by)
+        arm=s.get('arm')
+        case_ids=s.get('case_ids')
+        selected=set(case_ids) if case_ids is not None else None
+        if arm is not None and selected is None:
+            err(f'statistics[{i}].case_ids','arm-scoped statistics require explicit case_ids')
+        if selected is not None:
+            unknown=selected-set(case_by)
             if unknown: err(f'statistics[{i}].case_ids',f'unknown cases {sorted(unknown)}')
-            if s.get('n')!=len(case_ids): err(f'statistics[{i}].n','denominator differs from case_ids count')
+            if (arm is not None or case_ids or 'n' in s) and s.get('n')!=len(case_ids):
+                err(f'statistics[{i}].n','denominator differs from case_ids count')
             for cid in case_ids:
                 if cid in case_by and not case_by[cid].get('calculation_eligible'): err(f'statistics[{i}].case_ids',f'ineligible case {cid!r} is included')
-                if s.get('arm') and cid not in included_by_arm[s['arm']]: err(f'statistics[{i}].case_ids',f'no included experiment record for {cid!r}/{s["arm"]}')
+                if arm is not None and cid not in included_by_arm[arm]: err(f'statistics[{i}].case_ids',f'no included experiment record for {cid!r}/{arm}')
+            if arm is not None:
+                selected &= included_by_arm[arm]
         if s.get('method') in {'count','sum','mean'}:
             if not s.get('metric'): err(f'statistics[{i}].metric','recomputed statistic requires a metric identifier')
-            else:
-                selected=set(case_ids) if case_ids else {cid for cid,c in case_by.items() if c.get('calculation_eligible')}
+            elif selected is not None or arm is None:
+                # Omitted population retains legacy unscoped replay; [] is explicitly empty.
+                if selected is None:
+                    selected={cid for cid,c in case_by.items() if c.get('calculation_eligible')}
                 values=[m.get('value') for m in metrics if m.get('case_id') in selected and m.get('metric')==s['metric'] and m.get('state')=='known' and 'value' in m]
                 try:
                     nums=[Fraction(str(v)) for v in values]
