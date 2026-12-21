@@ -252,7 +252,7 @@ def record_run(archive_root, folder, ident, c, docs, out, rid, archive, pin, man
     raw = json_bytes(pack)
     zipped = gzip.compress(raw,compresslevel=9,mtime=0)
     (folder/(ident+'.json.gz')).write_bytes(zipped)
-    return {'file':str((folder/(ident+'.json.gz')).relative_to(archive_root)),
+    return {'file':(folder/(ident+'.json.gz')).relative_to(archive_root).as_posix(),
             'sha256':sha(zipped),'uncompressed_sha256':sha(raw),'bytes':len(zipped)}
 
 
@@ -388,15 +388,14 @@ def mutate_unknown(c, indicator):
 
 
 def mutate_link(c, indicator, docs):
-    fid=fact_id_for(c,indicator)
-    source='EV-'+fid
-    if source not in docs:
-        raise ValueError('source evidence absent for link test')
-    wrong='EV-R4-MISLINK-'+indicator
-    docs[wrong]={'mode':'人工构造錯关联证据；不是现实记录','fact_id':'different-fact',
-                 'abstract':f'为 {indicator} 构造的异项原件，预登记的错关联负控',
-                 'fixed_at':'2026-01-01T00:00:00Z','value':'unrelated'}
-    c['facts'][fid]['evidence']=[wrong]
+    fid = fact_id_for(c, indicator)
+    next_indicator = INDICATORS[(INDICATORS.index(indicator) + 1) % len(INDICATORS)]
+    donor = fact_id_for(c, next_indicator)
+    source, = c['facts'][fid]['evidence']
+    wrong, = c['facts'][donor]['evidence']
+    if donor == fid or source == wrong or docs[source]['fact_id'] != fid or docs[wrong]['fact_id'] != donor:
+        raise ValueError('link probe requires distinct existing evidence from another fact')
+    c['facts'][fid]['evidence'] = [wrong]
     return {'status':'READY','changed_facts':[fid],
             'detail':{'field':fid,'from_evidence':source,'to_evidence':wrong,'value_unchanged':True}}
 
@@ -608,87 +607,136 @@ def run_invalid_control(root,m5,m4):
 
 
 def run_joint(root,m5,m4,base_runs):
-    rows=[]
-    # Same-direction and exact offset of equally weighted S01/S02 contributions.
-    for kind,exposure in (('same-direction','2'),('opposite-offset','2/3')):
-        e,c=build_uniform(m5,m4,'m5r4-joint-s-'+kind,2); c['id']='joint-'+kind
-        c['facts']['population']['value']=200
-        c['facts']['exposure']['value']=exposure
-        docs=evidence_docs(c)
-        r=create_case_run(root,'packs',e,c,m5,m4,docs)
-        rows.append({'experiment':kind,'components':{'S01':'down one score point',
-                     'S02':'down one point' if kind=='same-direction' else 'up one point'},
-                     'baseline_key':'uniform-2','arms':r['arms'],'sqs':r['sqs'],
-                     'archive_sha256':r['archive_sha256'],'pack':r['pack']})
-    # E/F increments partly offset P/N decreases in IRI7; IRI5 excludes E/F.
-    e,c=build_uniform(m5,m4,'m5r4-joint-cross-directory',2);c['id']='joint-cross-directory'
-    c['facts']['p-Q2']['value']=0
-    c['facts']['N01-0']['value']=0
-    for metric in ('E01','E02','E03','F01','F02','F03'):
-        c['facts'][metric+'-2']['value']=1
-    docs=evidence_docs(c);r=create_case_run(root,'packs',e,c,m5,m4,docs)
-    rows.append({'experiment':'IRI7 partial offset versus IRI5','components':
-                 {'decreases':['P01','N01'],'increases':['E01','E02','E03','F01','F02','F03']},
-                 'baseline_key':'uniform-2','arms':r['arms'],'sqs':r['sqs'],
-                 'archive_sha256':r['archive_sha256'],'pack':r['pack']})
-    # Shared source-link error: an excluded duplicate row becomes a distinct event object.
-    e,c=build_uniform(m5,m4,'m5r4-joint-shared-base',2);c['id']='joint-shared-coverage-base'
-    fact(c,'t2','3',statement='虚构重复账行记录3小时；基线去重后不属于唯一对象')
-    docs=evidence_docs(c);base=create_case_run(root,'packs',e,c,m5,m4,docs)
-    # First factor: incorrect object ID association in coverage. Second: independent +1/4-hour S04 error.
-    e1,c1=build_uniform(m5,m4,'m5r4-joint-shared-a',2);c1['id']='joint-shared-A'
-    fact(c1,'t2','3',statement='虚构重复账行记录3小时；误当作独立对象')
-    c1['facts']['coverage']['value']['2']=deepcopy(c1['facts']['coverage']['value']['0'])
-    c1['facts']['coverage']['value']['2']['duration']={'fact':'t2','requires':[]}
-    docs1=evidence_docs(c1);ra=create_case_run(root,'packs',e1,c1,m5,m4,docs1)
-    e2,c2=build_uniform(m5,m4,'m5r4-joint-shared-b',2);c2['id']='joint-shared-B'
-    c2['facts']['t0']['value']='9/4'
-    docs2=evidence_docs(c2);rb=create_case_run(root,'packs',e2,c2,m5,m4,docs2)
-    e3,c3=build_uniform(m5,m4,'m5r4-joint-shared-ab',2);c3['id']='joint-shared-AB'
-    fact(c3,'t2','3',statement='虚构重复账行记录3小时；误当作独立对象')
-    c3['facts']['coverage']['value']['2']=deepcopy(c3['facts']['coverage']['value']['0'])
-    c3['facts']['coverage']['value']['2']['duration']={'fact':'t2','requires':[]}
-    c3['facts']['t0']['value']='9/4'
-    docs3=evidence_docs(c3);rab=create_case_run(root,'packs',e3,c3,m5,m4,docs3)
-    shared={'experiment':'shared coverage × S04 maximum interaction','baseline':base,'A':ra,'B':rb,'AB':rab,
-            'interaction':{},'common_source_error':'coverage 误把重复对象账行关联为独立对象，影响对象数与 event maximum 时长'}
-    for arm in 'ABCD':
-        if all(x['arms'][arm]['status']=='VALID' for x in (base,ra,rb,rab)):
-            b,a,bv,ab=[fraction(x['arms'][arm]['lo']) for x in (base,ra,rb,rab)]
-            shared['interaction'][arm]=fraction_text(ab-a-bv+b)
-    rows.append(shared)
-    # One measurement error plus one Unknown, kept outside complete-case flip denominators.
-    e,c=build_threshold(m5,m4,'thr-CD-center');c['id']='joint-error-plus-unknown'
-    c['facts']['N01-0']['value']=0
-    unknown(c,'exposure','联合构造试验：测量误差与证据缺失同时出现')
-    docs=evidence_docs(c);r=create_case_run(root,'packs',e,c,m5,m4,docs)
-    rows.append({'experiment':'measurement error plus Unknown','baseline_key':'thr-CD-center',
-                 'components':['N01 one binary condition misclassified','S02 exposure Unknown'],
-                 'arms':r['arms'],'sqs':r['sqs'],'archive_sha256':r['archive_sha256'],'pack':r['pack']})
-    # Two independent errors in both mutation orders must yield identical complete input and replay.
-    finals=[]; order_reviewers=None
-    for order in (('N01','F01'),('F01','N01')):
-        e,c=build_uniform(m5,m4,'m5r4-order-same',2);c['id']='joint-order-'+''.join(order)
-        if order_reviewers is None:
-            order_reviewers=deepcopy(c['reviewers'])
-        else:
-            c['reviewers']=deepcopy(order_reviewers)
-        for metric in order:
-            ref=c['reviewers'][0]['new'][metric]
-            fid=next(v['fact'] for v in ref.values() if c['facts'][v['fact']]['value']==1)
-            c['facts'][fid]['value']=0
-        docs=evidence_docs(c);r=create_case_run(root,'packs',e,c,m5,m4,docs)
-        finals.append(r)
-    if finals[0]['input_sha256'] != finals[1]['input_sha256'] or finals[0]['outcome_sha256'] != finals[1]['outcome_sha256']:
-        # IDs are order-labeled, so compare case data with only IDs normalized.
-        def norm(packref):
-            pack=json.loads(gzip.decompress((root/packref['pack']['file']).read_bytes()))
-            pack['case_input']['id']='normalized'; pack['case_input'].pop('plan_hash',None)
-            return json_bytes({'facts':pack['case_input']['facts'],'reviewers':pack['case_input']['reviewers'],
-                               'outcome':pack['outcome']['measurements'],'arms':pack['outcome']['results']})
-        if norm(finals[0]) != norm(finals[1]): raise AssertionError('error order changed final result')
-    rows.append({'experiment':'independent error order','orders':['N01→F01','F01→N01'],
-                 'same_normalized_final_input_and_results':True,'runs':finals})
+    rows = []
+
+    def attached_run(key, name, part, operations, setup=None):
+        e, c = base_spec(m5,m4,key)
+        c['id'] = f'joint-{key}-{name}-{part}'
+        if setup is not None:
+            setup(c)
+        docs = evidence_docs(c)
+        for operation in operations:
+            operation(c)
+        # Keep the original packets for scoring errors; an Unknown withdraws evidence.
+        used = {eid for value in c['facts'].values() if value['status']=='KNOWN'
+                for eid in value['evidence']}
+        docs = {eid:doc for eid,doc in docs.items() if eid in used}
+        run = create_case_run(root,'packs',e,c,m5,m4,docs)
+        return {k:v for k,v in run.items() if k not in ('raw_case','evidence','outcome','archive')}
+
+    def paired(key, name, label, factor_a, factor_b, descriptions, setup=None):
+        return {
+            'experiment':label, 'baseline_key':key, 'components':descriptions,
+            'baseline':base_runs[key] if setup is None else attached_run(key,name,'base',(),setup),
+            'A':attached_run(key,name,'a',(factor_a,),setup),
+            'B':attached_run(key,name,'b',(factor_b,),setup),
+            'AB':attached_run(key,name,'ab',(factor_a,factor_b),setup),
+        }
+
+    def directional(c, indicator, direction):
+        if mutate_directional(c,indicator,direction)['status'] != 'READY':
+            raise AssertionError(f'joint component {indicator}/{direction} is not applicable')
+
+    for key in ('uniform-2','thr-CD-center'):
+        _, anchor = base_spec(m5,m4,key)
+        sqs = base_runs[key]['sqs']
+        s01, s02 = fraction(sqs['S01']), fraction(sqs['S02'])
+        # Keep the numerator fixed. Solve the inverse denominator change so that the
+        # joint +/-1 score-point scenarios have matched, exact component magnitudes.
+        population = s01 * anchor['facts']['population']['value'] / (s01-1)
+        if population.denominator != 1:
+            raise AssertionError(f'{key}: no legal integer for the registered S01 decrease')
+
+        def population_down(c):
+            c['facts']['population']['value'] = int(population)
+
+        for label, shift in (('same-direction',-1),('opposite-offset',1)):
+            exposure = fraction(anchor['facts']['exposure']['value']) * s02 / (s02+shift)
+
+            def exposure_shift(c):
+                c['facts']['exposure']['value'] = fraction_text(exposure)
+
+            row = paired(key,label,label,population_down,exposure_shift,
+                         {'A':'S01 down one score point',
+                          'B':f'S02 {"down" if shift<0 else "up"} one score point'})
+            for part, indicator, wanted in (
+                ('A','S01',s01-1),('AB','S01',s01-1),
+                ('B','S02',s02+shift),('AB','S02',s02+shift),
+            ):
+                if row[part]['sqs'][indicator] != fraction_text(wanted):
+                    raise AssertionError(f'{key}/{label}/{part}: unmatched {indicator} score')
+            rows.append(row)
+
+        def p_n_down(c):
+            for ident in ('P01','N01'):
+                directional(c,ident,'down')
+
+        def e_f_up(c):
+            for ident in ('E01','E02','E03','F01','F02','F03'):
+                # A ceiling remains at the ceiling; record the attempted E/F scope in the row.
+                mutate_directional(c,ident,'up')
+
+        rows.append(paired(key,'cross-directory','IRI7 partial offset versus IRI5',p_n_down,e_f_up,
+                           {'A':['P01 down','N01 down'],
+                            'B':['E01 up','E02 up','E03 up','F01 up','F02 up','F03 up']}))
+
+        coverage = anchor['facts']['coverage']['value']
+        first = max(coverage, key=lambda x:fraction(anchor['facts'][coverage[x]['duration']['fact']]['value']))
+        duration_id = coverage[first]['duration']['fact']
+        duration = fraction(anchor['facts'][duration_id]['value'])
+        distinct_id = str(max(map(int,coverage))+1)
+        duplicate_fact = 'r4-shared-duplicate-duration'
+
+        def duplicate_source(c):
+            fact(c,duplicate_fact,fraction_text(duration+1),
+                 statement='构造重复对象账行，去重基线不计此行')
+
+        def include_duplicate(c):
+            objects = c['facts']['coverage']['value']
+            objects[distinct_id] = deepcopy(objects[first])
+            objects[distinct_id]['duration'] = {'fact':duplicate_fact,'requires':[]}
+
+        def add_quarter_hour(c):
+            c['facts'][duration_id]['value'] = fraction_text(duration+Fraction(1,4))
+
+        shared = paired(key,'shared-coverage','shared coverage × S04 maximum interaction',
+                        include_duplicate,add_quarter_hour,
+                        {'A':'重复对象错关联','B':'原最大对象记录时长增加 1/4 小时'},duplicate_source)
+        shared['common_source_error'] = '将重复账行错关联为独立对象；可影响覆盖与事件最大时长'
+        rows.append(shared)
+
+        def n01_down(c):
+            directional(c,'N01','down')
+
+        def exposure_unknown(c):
+            unknown(c,'exposure','联合构造试验：测量误差与证据缺失同时出现')
+
+        rows.append(paired(key,'error-plus-unknown','measurement error plus Unknown',n01_down,
+                           exposure_unknown,{'A':'N01 one binary condition misclassified',
+                                             'B':'S02 exposure Unknown'}))
+
+        def f01_down(c):
+            directional(c,'F01','down')
+
+        finals = [
+            attached_run(key,'order','n-then-f',(n01_down,f01_down)),
+            attached_run(key,'order','f-then-n',(f01_down,n01_down)),
+        ]
+
+        def normalized(run):
+            pack = json.loads(gzip.decompress((root/run['pack']['file']).read_bytes()))
+            c = pack['case_input']
+            c.pop('id')
+            c.pop('plan_hash')
+            return json_bytes({'input':c,'evidence':pack['evidence'],
+                               'measurements':pack['outcome']['measurements'],
+                               'arms':pack['outcome']['results']})
+
+        if normalized(finals[0]) != normalized(finals[1]):
+            raise AssertionError(f'{key}: error order changed final result')
+        rows.append({'experiment':'independent error order','baseline_key':key,
+                     'orders':['N01→F01','F01→N01'],
+                     'same_normalized_final_input_and_results':True,'runs':finals})
     return rows
 
 
@@ -1005,38 +1053,161 @@ def chart_delta_distribution(outroot,result):
     write_utf8_file(outroot/'图表'/'四臂IRI变化分布.svg','\n'.join(s))
 
 
-def chart_joint_interaction(outroot,result):
-    shared=next((x for x in result['joint_experiments'] if 'interaction' in x),None)
-    scenarios=[x for x in result['joint_experiments']
-               if x.get('experiment') in ('same-direction','opposite-offset','IRI7 partial offset versus IRI5')]
-    if not shared:return
-    colors={'A':'#777777','B':'#1967d2','C':'#188038','D':'#c5221f'}
-    w,h=900,390;left,top=70,80;pw=750;rowh=44
-    s=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
+# Joint intervention A/B are not the scoring arms A/B.
+JOINT_LABELS = {
+    'same-direction':'S01/S02 同向',
+    'opposite-offset':'S01/S02 反向',
+    'IRI7 partial offset versus IRI5':'P/N 下降与 E/F 上升',
+    'shared coverage × S04 maximum interaction':'共享 coverage 与 S04',
+    'measurement error plus Unknown':'测量错误与 Unknown',
+    'independent error order':'独立错误注入顺序',
+}
+
+
+def linear_contrast(samples, coefficients):
+    def evaluate(values):
+        if any(x is None for x in values):
+            return None
+        return fraction_text(sum((c*fraction(x) for c,x in zip(coefficients,values,strict=True)),Fraction(0)))
+
+    def endpoint(run,arm,key):
+        value=run.get('arms',{}).get(arm,{})
+        return value.get(key) if value.get('status')=='VALID' else None
+
+    return {
+        'iri_endpoints':{arm:{key:evaluate([endpoint(r,arm,key) for r in samples])
+                             for key in ('lo','hi')} for arm in 'ABCD'},
+        'indicator_sqs':{ident:evaluate([r.get('sqs',{}).get(ident) for r in samples])
+                         for ident in INDICATORS},
+    }
+
+
+JOINT_G1_REASONS = {
+    'ORDER_CONTROL_ONLY':'仅核注入顺序，无基线到联合案卷配对',
+    'MISSING_PAIR':'缺基线或联合案卷',
+    'CONFIG_PENDING':'配置阻断',
+    'NON_VALID_RESULT':'案卷非法、拒绝或未完成',
+    'UNKNOWN_INPUT':'已登记 Unknown 扰动',
+    'NON_POINT_IRI':'IRI 不是完整点值或缺端点',
+    'DIFFERENT_THRESHOLD':'阈值未记录或不一致',
+    'MISSING_G1':'无可比较的 G1 拟建议',
+}
+
+
+def joint_g1_pairing(row, arm):
+    # One registered baseline×scenario slot per arm. A/B intervention
+    # controls do not contribute additional G1 comparisons.
+    before=(row.get('baseline') or {}).get('arms',{}).get(arm,{})
+    after=(row.get('AB') or {}).get('arms',{}).get(arm,{})
+    old,new=(x.get('G1') for x in (before,after))
+    known_g1=(old in tuple('ABCDE') and new in tuple('ABCDE') and
+              all(x.get('status')=='VALID' for x in (before,after)))
+    observed={'from':old,'to':new} if known_g1 else None
+    reason=None
+    if row['experiment']=='independent error order':
+        reason='ORDER_CONTROL_ONLY'
+    elif not before or not after:
+        reason='MISSING_PAIR'
+    elif any(x.get('status')=='CONFIG_PENDING' for x in (before,after)):
+        reason='CONFIG_PENDING'
+    elif any(x.get('status')!='VALID' for x in (before,after)):
+        reason='NON_VALID_RESULT'
+    elif row['experiment']=='measurement error plus Unknown':
+        reason='UNKNOWN_INPUT'
+    elif any(x.get('lo') is None or x.get('hi') is None or
+             fraction(x['lo'])!=fraction(x['hi']) for x in (before,after)):
+        reason='NON_POINT_IRI'
+    elif before.get('T') is None or after.get('T') is None or fraction(before['T'])!=fraction(after['T']):
+        reason='DIFFERENT_THRESHOLD'
+    elif not known_g1:
+        reason='MISSING_G1'
+    comparable=int(reason is None)
+    flip_n=int(comparable and old!=new)
+    return {'slot_n':1,'comparable_n':comparable,'noncomparable_n':1-comparable,
+            'reason':reason,'observed_transition':observed,
+            'transition_counts':{old+'→'+new:1} if comparable else {},
+            'flip_n':flip_n,'flip_rate':fraction_text(Fraction(flip_n,comparable)) if comparable else None}
+
+
+def joint_g1_summary(contrasts):
+    # Descriptive totals across the two constructed baselines, never across arms.
+    summary={}
+    for row in contrasts:
+        by_arm=summary.setdefault(row['experiment'],{})
+        for arm, pair in row['g1_pairing'].items():
+            agg=by_arm.setdefault(arm,{'slot_n':0,'comparable_n':0,'noncomparable_n':0,
+                                       'flip_n':0,'transition_counts':{},'exclusion_counts':{}})
+            for key in ('slot_n','comparable_n','noncomparable_n','flip_n'):
+                agg[key]+=pair[key]
+            for move, count in pair['transition_counts'].items():
+                agg['transition_counts'][move]=agg['transition_counts'].get(move,0)+count
+            reason=pair['reason']
+            if reason:
+                agg['exclusion_counts'][reason]=agg['exclusion_counts'].get(reason,0)+1
+    for by_arm in summary.values():
+        for agg in by_arm.values():
+            n=agg['comparable_n']
+            agg['flip_rate']=fraction_text(Fraction(agg['flip_n'],n)) if n else None
+    return summary
+
+
+def make_joint_contrasts(result):
+    contrasts=[]; slots=set()
+    for row in result['joint_experiments']:
+        baseline_key=row.get('baseline_key')
+        item={'experiment':row['experiment'],'baseline_key':baseline_key,
+              'status':'NO_NUMERIC_CONTRAST','net_delta':None,'interaction':None,
+              'g1_pairing':{arm:joint_g1_pairing(row,arm) for arm in 'ABCD'}}
+        slot=(baseline_key,row['experiment'])
+        if slot in slots:
+            raise AssertionError('duplicate joint experiment '+repr(slot))
+        slots.add(slot)
+        if all(isinstance(row.get(k),dict) for k in ('baseline','A','B','AB')):
+            base,a,b,ab=(row[k] for k in ('baseline','A','B','AB'))
+            item.update(status='MATCHED',net_delta=linear_contrast((base,ab),(-1,1)),
+                        interaction=linear_contrast((base,a,b,ab),(1,-1,-1,1)))
+        elif baseline_key is not None and 'arms' in row:
+            # Historical unpaired runs: the net change is known, the interaction is not.
+            base=result['baseline_runs'][baseline_key]
+            item.update(status='NET_ONLY',net_delta=linear_contrast((base,row),(-1,1)))
+        contrasts.append(item)
+    return contrasts
+
+
+def joint_pair_text(estimate,arm):
+    if estimate is None:
+        return 'NA'
+    endpoints=estimate['iri_endpoints'][arm]
+    return f"{_fmt(endpoints['lo'])} / {_fmt(endpoints['hi'])}"
+
+
+def chart_joint_interaction(outroot,contrasts):
+    rows=[x for x in contrasts if x['status']!='NO_NUMERIC_CONTRAST']
+    w,h=1150,110+36*len(rows)
+    s=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="joint-title">',
+       '<title id="joint-title">构造联合误差：净变化与二阶差分分列</title>',
        '<rect width="100%" height="100%" fill="white"/>',
-       _svg_text(w/2,28,'联合误差净变化与共享来源交互',16),
-       _svg_text(w/2,49,'IRI7/IRI5的精确二阶差分；各分量按预登记构造注入',11,'#5f6368')]
-    vals=[];labels=['S01/S02 同向合计','S01/S02 反向抵消','P/N下降 + E/F上升']
-    for row in scenarios:
-        vals.append({arm:fraction(row['arms'][arm]['lo'])-50 for arm in 'ABCD'})
-    vals.append({arm:fraction(shared['interaction'][arm]) for arm in 'ABCD'});labels.append('coverage × S04交互')
-    scale=pw/24;zero=left+pw/2
-    s.append(f'<line x1="{zero}" y1="{top-10}" x2="{zero}" y2="{top+rowh*4}" stroke="#444"/>')
-    for ri,label in enumerate(labels):
-        y=top+ri*rowh;s.append(_svg_text(left-10,y+16,label,10,'#202124','end'))
-        for ai,arm in enumerate('ABCD'):
-            value=vals[ri][arm];clipped=max(Fraction(-12),min(Fraction(12),value));length=float(abs(clipped))*scale
-            x=zero if clipped>=0 else zero-length
-            s.append(f'<rect x="{x:.2f}" y="{y+ai*7}" width="{length:.2f}" height="6" fill="{colors[arm]}"/>')
-            s.append(_svg_text(zero+float(clipped)*scale+(5 if clipped>=0 else -5),y+ai*7+6,
-                               fraction_text(value),8,colors[arm],'start' if clipped>=0 else 'end'))
-    for j,tick in enumerate((-12,-6,0,6,12)):
-        x=left+pw*j/4;s.append(_svg_text(x,top+rowh*4+18,tick,9))
+       _svg_text(w/2,28,'构造联合误差：净变化与二阶差分分列',17),
+       _svg_text(w/2,48,'IRI 下界 / 上界；NA = 缺值或无匹配对照；C、D 不是独立样本',11,'#5f6368')]
+    divider=680
+    s.extend([_svg_text(210,68,'基线与组合',12),
+              _svg_text(465,68,'净变化：Y_AB − Y_0',12),
+              _svg_text(910,68,'二阶差分：Y_AB − Y_A − Y_B + Y_0',12),
+              f'<line x1="{divider}" y1="60" x2="{divider}" y2="{h-18}" stroke="#bdc1c6"/>'])
     for i,arm in enumerate('ABCD'):
-        x=180+i*100;s.append(f'<rect x="{x}" y="{h-25}" width="9" height="9" fill="{colors[arm]}"/>')
-        s.append(_svg_text(x+13,h-17,arm,10,'#222','start'))
+        for x in (280+105*i,720+105*i):
+            s.append(_svg_text(x,85,arm,10,'#5f6368'))
+    for i,row in enumerate(rows):
+        y=98+36*i
+        shade='#f1f3f4' if i%2==0 else '#ffffff'
+        s.append(f'<rect x="15" y="{y}" width="1120" height="34" fill="{shade}"/>')
+        s.append(_svg_text(28,y+14,row['baseline_key'] or '原有基线',10,'#1967d2','start'))
+        s.append(_svg_text(28,y+28,JOINT_LABELS.get(row['experiment'],row['experiment']),11,'#202124','start'))
+        for j,arm in enumerate('ABCD'):
+            for x,key in ((280+105*j,'net_delta'),(720+105*j,'interaction')):
+                s.append(_svg_text(x,y+23,joint_pair_text(row[key],arm),11))
     s.append('</svg>')
-    write_utf8_file(outroot/'图表'/'联合误差交互.svg','\n'.join(s))
+    write_utf8_file(outroot/'图表'/'联合误差交互.svg',chr(10).join(s))
 
 
 def make_deliverables(outroot,result):
@@ -1052,10 +1223,23 @@ def make_deliverables(outroot,result):
        'unknown':{'valid':result['counts']['unknown_valid'],'not_applicable':result['counts']['unknown_not_applicable']},
        'g1_controls':result['G1_controls'],
        'config_pending':result['CONFIG_PENDING_control'],'invalid_input':result['illegal_input_control'],
-       'joint':result['joint_experiments']}
+       'joint':result['joint_experiments'],'joint_contrasts':make_joint_contrasts(result)}
+    summary['joint_g1_summary']=joint_g1_summary(summary['joint_contrasts'])
+    valid_slots=set()
+    direction_counts=dict.fromkeys(INDICATORS, 0)
+    for trial in result['single_factor_trials']:
+        if trial['kind']!='directional' or trial['status']!='VALID':
+            continue
+        slot=(trial['baseline_key'],trial['indicator'],trial['direction'])
+        if slot in valid_slots:
+            raise AssertionError('duplicate valid directional slot '+repr(slot))
+        valid_slots.add(slot)
+        direction_counts[trial['indicator']]+=1
+    if len(valid_slots)!=result['counts']['directional_valid']:
+        raise AssertionError('indicator directional denominators disagree with registered count')
     for ident in INDICATORS:
         these=[r for r in rows if r['indicator']==ident]
-        summary['indicator_sensitivity'][ident]={'valid_directional_n':sum(r['indicator']==ident for r in rows),
+        summary['indicator_sensitivity'][ident]={'valid_directional_n':direction_counts[ident],
             'delta_sqs_min':None if not these else min((fraction(r['SQS_delta']) for r in these if r['SQS_delta'] is not None),default=None),
             'delta_sqs_max':None if not these else max((fraction(r['SQS_delta']) for r in these if r['SQS_delta'] is not None),default=None),
             'by_arm':{a:{'valid_pairs':sum(1 for r in these if r['arm']==a),
@@ -1133,7 +1317,7 @@ def make_deliverables(outroot,result):
         return v
     write_json_file(outroot/'analysis.json',clean(summary))
     chart_heatmap(outroot,result);chart_threshold(outroot,result);chart_transitions(outroot,result)
-    chart_delta_distribution(outroot,result);chart_joint_interaction(outroot,result)
+    chart_delta_distribution(outroot,result);chart_joint_interaction(outroot,summary['joint_contrasts'])
     create_reports(outroot,result,clean(summary))
 
 
@@ -1194,7 +1378,7 @@ def create_reports(outroot,result,summary):
 
 合法 `CONFIG_PENDING` 控制只阻断新目录相关 B/C/D，A 使用独立旧配置。C02 越界到5的非法输入被冻结原始等级校验拒绝，不纳入任何数值分母。证据错关联压力结果单独列入结果；它不是分数误差，且 Schema 接受与否不代表证据语义已经被核实。
 
-19/19 个错关联构造输入均被当前流程接受，且对应数值输出未变化。该结果只表示本研究生成的跨 fact 引用未被当前结构校验拒绝；归档完整性不能验证原件语义是否支持该事实，故应由独立事实—证据复核捕获。
+{counts['evidence_link_accepted']}/{counts['evidence_link_attempts']} 个错关联构造输入被当前流程接受，{counts['evidence_link_rejected']} 个被拒绝；通过者经校验保持四臂数值不变。结果仅描述本研究构造的异项引用，不验证证据内容真实性或语义对应。归档完整性不能代替独立事实—原件复核。
 
 ## 冻结 H/K/FS 裁定控制
 
@@ -1206,13 +1390,7 @@ CONFIG_PENDING 控制输出 A=有效、B/C/D=CONFIG_PENDING；非法 C02=5 单�
 
 ## 联合误差
 
-- S01 与 S02 同方向一分误差在 S 组累积；反方向等幅误差使 S 组和完整 IRI 抵消，但两个 SQS 仍改变。
-- P01/N01 下降与 E/F 上升在本组构造中只部分抵消 IRI7 变化（B 从50变为45）；在 IRI5 中 E/F 不进入指数，因此该部分抵消不发生（C/D为625/16）。
-- coverage 对象误关联同时改变对象覆盖及 S04 event maximum；与独立持续时间小偏差的二阶差分展示最大值聚合的非线性。共享来源错误与独立字段误差分开。
-- 单测量错误 + S02 Unknown 形成区间及门槛依赖的混合状态；不计完整数值翻转比例。
-- 两个独立字段以相反注入顺序得到同一规范化最终事实和输出。
-
-逐组精确二阶差分与案卷引用见 `joint_experiments`。不穷举全部多因素排列；本组不是统计抽样。
+按各自基线报告完整案卷。净变化 `Y_AB−Y_0` 不等于二阶差分 `Y_AB−Y_A−Y_B+Y_0`；后者只在归档包含同幅单误差和联合误差时报告。IRI 下界、上界及 19 指标 SQS 的精确差分见 [联合误差报告](联合误差实验报告.md) 和 `analysis.json` 的 `joint_contrasts`。Unknown 按可用端点分别计算，不计完整数值翻转比例；缺失量保留 NA。两种注入顺序另作规范化最终状态一致性检查，不与数值交互混算。 各臂的基线 → 联合 G1 转移、可比较分母和排除原因逐组列入联合误差报告；G1 变化不能单独归因于阈值。
 
 ## 测量风险与候选控制
 
@@ -1271,10 +1449,10 @@ CONFIG_PENDING 控制输出 A=有效、B/C/D=CONFIG_PENDING；非法 C02=5 单�
         vals=[]
         for arm in 'ABCD': vals.append(q['by_arm'][arm]['max_abs_delta'])
         mn=q['delta_sqs_min'];mx=q['delta_sqs_max']
-        n=sum(1 for x in rows if x['indicator']==ident and x['arm']=='A')
+        n=q['valid_directional_n']
         note='E/F不进入IRI5' if ident.startswith(('E','F')) else ('旧目录独立输入' if ident=='P01' else '')
         matrix.append(f"| {ident} | {n} | {_fmt(mn)} / {_fmt(mx)} | "+' | '.join(_fmt(v) for v in vals)+f' | {note} |')
-    matrix += ['', 'n 是有效单因素配对的每臂分母；N/A、Unknown、配置阻断及非法输入另计。最大变化仅覆盖预登记的构造幅度。']
+    matrix += ['', 'n 是有效方向试验槽位数，每试验只计一次；每臂有效配对分母另见 analysis.json。N/A、Unknown、配置阻断及非法输入另计。最大变化仅覆盖预登记的构造幅度。']
     write_utf8_file(outroot/'19项指标单因素敏感性矩阵.md','\n'.join(matrix)+'\n')
     risk=['# 测量风险及控制建议','',
           '风险触发条件来自构造试验，不是现实发生概率。建议为非规范候选措施。','',
@@ -1302,14 +1480,78 @@ CONFIG_PENDING 控制输出 A=有效、B/C/D=CONFIG_PENDING；非法 C02=5 单�
 
 逐案输出含绝对分值变化、Unknown区间宽度、配置状态、I/V08/V/G1及命中规则。C/D相同不是两次独立复现。
 ''')
-    write_utf8_file(outroot/'联合误差实验报告.md','''# 多因素联合误差实验
+    joint_report=['# 多因素联合误差实验','',
+        '见 [净变化与交互对照图](图表/联合误差交互.svg)。所有案卷均为构造；C/D 同源，不是独立样本。','',
+        '净变化 = Y_AB−Y_0；二阶差分 = Y_AB−Y_A−Y_B+Y_0。干预 A/B 不是评分臂 A/B。'
+        '缺任何数值时记作 NA，不补零；有 Unknown 区间只按可用端点报告，不算入完整点值翻转比例。','',
+        '归档对照见 `results.json` 的 `joint_experiments`，派生精确值见 `analysis.json` 的 `joint_contrasts`。'
+        '表内每个有匹配对照的分组是 1 个基线、2 个单因素、1 个联合案卷，不是 4 个独立样本。','',
+        '## IRI：净变化与二阶差分','',
+        '| 基线 | 组合 | 状态 | 臂 | 净变化下界 / 上界 | 二阶差分下界 / 上界 |',
+        '|---|---|---|---|---:|---:|']
+    for row in summary['joint_contrasts']:
+        label=JOINT_LABELS.get(row['experiment'],row['experiment'])
+        base=row['baseline_key'] or '原有基线'
+        if row['status']=='NO_NUMERIC_CONTRAST':
+            joint_report.append(f"| {base} | {label} | 顺序检查，见原始归档 | NA | NA | NA |")
+            continue
+        status='配齐四案卷' if row['status']=='MATCHED' else '仅净变化，无匹配对照'
+        for arm in 'ABCD':
+            joint_report.append(f"| {base} | {label} | {status} | {arm} | "
+                                f"{joint_pair_text(row['net_delta'],arm)} | {joint_pair_text(row['interaction'],arm)} |")
+    joint_report += ['', '## G1：逐基线、逐组合、逐臂的转移与分母','',
+        '每格只比较同一基线 Y_0→Y_AB，一格最多 1 个配对；单因素控制不入样。'
+        '有效、完整点值、同阈值且两端有 G1 拟建议才计。'
+        'Unknown、配置阻断、非法或缺失案卷和顺序核对单列；有 G1 的排除案卷只显示观察。'
+        '0 分母表示比例不定义，不是 0 次翻转的证据；G1 变化不自动归因于阈值。','',
+        '| 基线 | 组合 | 臂 | 可比 n | 排除 n | G1 转移（基线 → 联合） | 翻转 n／可比 n | 排除原因 |',
+        '|---|---|---|---:|---:|---|---:|---|']
+    for row in summary['joint_contrasts']:
+        base=row['baseline_key'] or '原有基线'
+        label=JOINT_LABELS.get(row['experiment'],row['experiment'])
+        for arm in 'ABCD':
+            pair=row['g1_pairing'][arm]
+            reason=pair['reason']
+            mark=pair['observed_transition']
+            move=mark['from']+'→'+mark['to'] if mark else 'NA'
+            if mark and reason:
+                move+='（仅观察）'
+            n=pair['comparable_n']
+            rate=f"{pair['flip_n']}/{n}" if n else 'NA'
+            joint_report.append(f"| {base} | {label} | {arm} | {n} | {pair['noncomparable_n']} | {move} | "
+                                f"{rate} | {JOINT_G1_REASONS[reason] if reason else '无'} |")
 
-实验单元和原始归档见 `results.json` 的 `joint_experiments`。各组合按预登记的对照、单误差、联合误差结构存储；没有全因素穷举。
+    joint_report += ['', '### 各组合按臂合计（仅合计两个构造基线）','',
+        '各臂分别计算，不合并 C、D 或把同源案卷当作独立观察；这里只是构造场景的精确计数。','',
+        '| 组合 | 臂 | 可比 n | 排除 n | 计入的转移与次数 | 翻转 n／可比 n | 排除原因与次数 |',
+        '|---|---|---:|---:|---|---:|---|']
+    for experiment, by_arm in summary['joint_g1_summary'].items():
+        label=JOINT_LABELS.get(experiment,experiment)
+        for arm in 'ABCD':
+            agg=by_arm[arm]
+            n=agg['comparable_n']
+            rate=f"{agg['flip_n']}/{n}" if n else 'NA'
+            moves='；'.join(f'{k} × {v}' for k,v in sorted(agg['transition_counts'].items())) or 'NA'
+            reasons='；'.join(f'{JOINT_G1_REASONS[k]} × {v}'
+                             for k,v in sorted(agg['exclusion_counts'].items())) or '无'
+            joint_report.append(f"| {label} | {arm} | {n} | {agg['noncomparable_n']} | {moves} | {rate} | {reasons} |")
 
-同方向S01/S02变化在同一S组加总；反方向等幅变化使指数的线性贡献抵消，但两个SQS并未恢复。profile 2上的P01、N01下降由E01/E02/E03及F01/F02/F03上调构造补偿：本组误差只部分抵消IRI7变化（B为45），IRI5因不纳入E/F而未获得该部分抵消（C/D为625/16）。该结果反映公式结构，不能证明误差会按该组合出现。
-
-共享coverage对象误关联同时进入对象数和S04每事件最大时长；对独立S04微小扰动计算二阶差分，反映 `max` 聚合非线性。错误来源相关，不按两项独立错误解释。另保存错误+Unknown和AB/BA字段注入顺序对照。精确组合值与分母在机器结果中逐项可查。
-''')
+    joint_report += ['', '## SQS：指标精确差分','',
+        '只列非零或缺失的行；其余为零的指标也完整保留在 analysis.json。共享 coverage 组合是相关扰动，'
+        '不按两个独立来源的误差外推。','',
+        '| 基线 | 组合 | 指标 | 净变化 | 二阶差分 |','|---|---|---|---:|---:|']
+    for row in summary['joint_contrasts']:
+        if row['status']=='NO_NUMERIC_CONTRAST':
+            continue
+        for ident in INDICATORS:
+            d=row['net_delta']['indicator_sqs'][ident]
+            i=row['interaction']['indicator_sqs'][ident] if row['interaction'] is not None else None
+            if d=='0' and i=='0':
+                continue
+            base=row['baseline_key'] or '原有基线'
+            label=JOINT_LABELS.get(row['experiment'],row['experiment'])
+            joint_report.append(f"| {base} | {label} | {ident} | {_fmt(d)} | {_fmt(i)} |")
+    write_utf8_file(outroot/'联合误差实验报告.md',chr(10).join(joint_report)+chr(10))
     write_utf8_file(outroot/'M5-E测量质量控制补充建议.md','''# M5-E 测量质量控制补充建议
 
 以下为后续审议候选，不构成M5-E启动授权或冻结规范修改。

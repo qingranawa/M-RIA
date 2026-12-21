@@ -145,6 +145,32 @@ jobs:
                   raise SystemExit("Round 3 measurement-error file manifest mismatch")
               for path in expected_files:
                   same(error / path, existing / path, log)
+      - name: M5 Round 4 专项回归与归档复现验收
+        shell: python
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+          PYTHONOPTIMIZE: '0'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          evidence = Path("m5-r4-evidence")
+          evidence.mkdir()
+
+          def run(label, *args):
+              with (evidence / (label + ".stdout.txt")).open("wb") as out, (evidence / (label + ".stderr.txt")).open("wb") as err:
+                  status = subprocess.run([sys.executable, *args], stdout=out, stderr=err, check=False).returncode
+              (evidence / (label + "-exit-code.txt")).write_text(str(status) + "\n", encoding="utf-8")
+              if status:
+                  raise SystemExit(f"{label} failed (exit {status}); see Round 4 evidence")
+
+          run("tests", "-m", "unittest", "-v", "engineering.m5_round4_test")
+          run("replay", "-m", "engineering.m5_round4", "--check",
+              "modules/IRRM/research/M5-Round4/实验归档")
       - name: 引擎入口合成归档对照
         shell: pwsh
         run: |
@@ -167,5 +193,6 @@ jobs:
             ji-test-evidence/
             m5-round2-test-evidence/
             m5-round3-test-evidence/
+            m5-r4-evidence/
           if-no-files-found: warn
           retention-days: 30
