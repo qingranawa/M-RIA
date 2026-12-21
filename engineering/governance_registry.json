@@ -254,6 +254,23 @@
         "docs/governance/pr-20-ci-exception.md",
         "docs/governance/branch-inventory.md"
       ]
+    },
+    {
+      "pr": 21,
+      "head": "ci/research-schema-v2",
+      "base": "ci/research-documentation",
+      "status": "pending_review",
+      "expires": "pr_closed",
+      "evidence": "docs/governance/pr-21-ci-exception.md",
+      "paths": [
+        ".github/workflows/docs.yml",
+        ".github/workflows/research.yml",
+        "research/schema/**",
+        "research/validation/**",
+        "engineering/governance_registry.json",
+        "docs/governance/pr-21-ci-exception.md",
+        "docs/governance/branch-inventory.md"
+      ]
     }
   ]
 }
