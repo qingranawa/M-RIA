@@ -239,6 +239,63 @@
         "docs/quickstart.md",
         "engineering/governance_registry.json"
       ]
+    },
+    {
+      "pr": 20,
+      "head": "ci/research-documentation",
+      "base": "main",
+      "status": "pending_review",
+      "expires": "pr_closed",
+      "evidence": "docs/governance/pr-20-ci-exception.md",
+      "paths": [
+        ".github/workflows/docs.yml",
+        ".github/workflows/research.yml",
+        "engineering/governance_registry.json",
+        "docs/governance/pr-20-ci-exception.md",
+        "docs/governance/branch-inventory.md"
+      ]
+    },
+    {
+      "pr": 21,
+      "head": "ci/research-schema-v2",
+      "base": "main",
+      "status": "authorized",
+      "expires": "pr_closed",
+      "evidence": "docs/governance/pr-21-ci-exception.md",
+      "paths": [
+        ".github/workflows/docs.yml",
+        ".github/workflows/research.yml",
+        "ci/acceptance-matrix.json",
+        "docs/ci/checks.md",
+        "docs/ci/terms-v1.json",
+        "docs/ci/version-policy.json",
+        "docs/governance/branch-inventory.md",
+        "docs/governance/pr-21-ci-exception.md",
+        "engineering/governance_registry.json",
+        "research/indexes/README.md",
+        "research/indexes/migration-register.json",
+        "research/schema/README.md",
+        "research/schema/migration-register.json",
+        "research/schema/v1/research-record.schema.json",
+        "research/validation/README.md",
+        "research/validation/adapters.py",
+        "research/validation/check_index.py",
+        "research/validation/docs_check.py",
+        "research/validation/quality.py",
+        "research/validation/spec-coverage-v1.json",
+        "research/validation/test_adapters.py",
+        "research/validation/test_check_index.py",
+        "research/validation/test_docs_check.py",
+        "research/validation/test_quality.py"
+      ],
+      "approval": {
+        "status": "approved",
+        "id": "PR-21-MAIN-20261221",
+        "actor": "qingranawa",
+        "date": "2026-12-21",
+        "scope": "PR #21 only: ci/research-schema-v2 to main; exact 24 paths in this exception; expires when PR closes",
+        "path": "docs/governance/pr-21-ci-exception.md"
+      }
     }
   ]
 }
