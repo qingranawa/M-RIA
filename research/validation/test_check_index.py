@@ -81,6 +81,20 @@ class IndexTests(unittest.TestCase):
         self.assertIn('duplicate case/arm',errors)
         d['experiment']['records'][0]['scores']['H']=4.1
         self.assertIn('above maximum 4','\n'.join(check(d,Path(__file__).resolve().parents[2])))
+    def test_preregistered_source_must_be_a_real_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); (root/'plans').mkdir()
+            (root/'plan.json').write_bytes(b'{}')
+            digest=hashlib.sha256((root/'plan.json').read_bytes()).hexdigest()
+            d=copy.deepcopy(BASE); d['sources'][0].update(path='plan.json',sha256=digest)
+            d['analysis_plan'].update(status='preregistered',version='1',locked_at='2026-01-01',
+                                      lock_sha256=digest,methods=['registered-method'])
+            self.assertEqual(check(d,root),[])
+            d['sources'][0]['path']='plans'
+            errors=check(d,root)
+            self.assertTrue(any('sources[0].path' in err and 'not a repository-local file' in err
+                                for err in errors),errors)
+
     def test_negative_preregistration_source_lock_and_plan_constraints(self):
         d=copy.deepcopy(BASE); d['analysis_plan'].update(status='preregistered',source_id='missing',version='1',locked_at='2026-01-01'); d['statistics'][0].update(analysis_type='confirmatory',n=0)
         errors="\n".join(check(d,Path(__file__).resolve().parents[2]))
@@ -132,10 +146,36 @@ class IndexTests(unittest.TestCase):
         d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'
         d['experiment']['records']=[{'case_id':'c1','arm':arm,'population':'human_review','reviewer_id':'r1','blind':True,'assignment_order':i,'included_in_statistics':True,'calculation_state':'computed'} for i,arm in enumerate('ABCD',1)]
         self.assertEqual(check(d,Path(__file__).resolve().parents[2]),[])
-    def test_negative_unbalanced_arm_denominator_and_duplicate_metric(self):
-        d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'; d['experiment']['records']=[{'case_id':'c1','arm':'A','population':'human_review','reviewer_id':'r1','blind':True,'included_in_statistics':True}]
+    def _p01_arm_fixture(self):
+        d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'
+        lead={'population':'human_review','reviewer_id':'r1','blind':True}
+        d['experiment']['records']=[
+            {**lead,'case_id':'c1','arm':'A','calculation_state':'computed','included_in_statistics':True},
+            *[{**lead,'case_id':'c1','arm':arm,'configuration_blocked':True,
+               'calculation_state':'blocked','included_in_statistics':False} for arm in 'BCD']]
+        d['statistics']=[{'name':'A eligible','value':1,'n':1,'arm':'A','case_ids':['c1']}]
+        d['analysis_plan']['allowed_arms']=['A','B','C','D']
+        return d
+
+    def test_p01_exclusion_can_keep_valid_a_with_blocked_bcd(self):
+        d=self._p01_arm_fixture()
+        self.assertEqual(check(d,self.root),[])
+
+    def test_p01_blocked_arm_cannot_enter_an_arm_denominator(self):
+        d=self._p01_arm_fixture()
+        d['statistics'][0].update(name='B eligible',arm='B')
+        self.assertIn("no included experiment record for 'c1'/B",'\n'.join(check(d,self.root)))
+        d['experiment']['records'][1]['included_in_statistics']=True
+        errors='\n'.join(check(d,self.root))
+        self.assertIn('configuration-blocked experiment/case cannot enter statistics',errors)
+        self.assertIn('only computed records can enter statistics',errors)
+
+    def test_negative_arm_denominator_and_duplicate_metric(self):
+        d=self._p01_arm_fixture(); d['statistics'][0]['n']=2
         d['metrics']=[{'case_id':'c1','metric':'H','state':'known','value':1},{'case_id':'c1','metric':'H','state':'known','value':2}]
-        errors='\n'.join(check(d,Path(__file__).resolve().parents[2])); self.assertIn('denominators differ across arms',errors); self.assertIn('duplicate case/metric',errors)
+        errors='\n'.join(check(d,self.root))
+        self.assertIn('denominator differs from case_ids count',errors)
+        self.assertIn('duplicate case/metric',errors)
     def test_negative_unknown_metric_cannot_carry_a_fabricated_value(self):
         d=copy.deepcopy(BASE); d['metrics']=[{'case_id':'c1','metric':'H','state':'unknown','value':0}]
         self.assertIn('must not carry a value','\n'.join(check(d,Path(__file__).resolve().parents[2])))
@@ -215,6 +255,17 @@ class IndexTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root,d=self._synthetic_m5e(tmp)
             self.assertEqual(check(d,root),[])
+
+    def test_m5e_model_arms_require_an_actual_score_and_accept_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            model_records=[row for row in d['experiment']['records'] if row['assigned_role']=='model']
+            for row in model_records: row['scores']={'unknown':None}
+            self.assertIn('each model reviewer needs completed A and B scores','\n'.join(check(d,root)))
+            for row in model_records: row['scores']={'unknown':None,'zero':0}
+            self.assertEqual(check(d,root),[])
+            next(row for row in model_records if row['arm']=='B')['scores']={'unknown':None}
+            self.assertIn('each model reviewer needs completed A and B scores','\n'.join(check(d,root)))
 
     def test_negative_m5e_cannot_mix_unreviewed_candidate_with_human_rows_on_other_case(self):
         with tempfile.TemporaryDirectory() as tmp:

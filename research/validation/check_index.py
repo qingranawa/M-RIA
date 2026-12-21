@@ -168,7 +168,8 @@ def _validate_m5e(gate, case_by, exp, results, sources, root, err):
             continue
         reviewers_by_role[role].add(reviewer)
         panels_by_case.setdefault(cid, {'model': {}, 'reference': {}})[role].setdefault(group, set()).add(reviewer)
-        if role == 'model' and record['arm'] in {'A', 'B'} and record.get('scores'):
+        if (role == 'model' and record['arm'] in {'A', 'B'}
+                and any(score is not None for score in record.get('scores', {}).values())):
             # RP-005 assigns A (old) and B (new) to the same reviewer; C/D reuse B.
             # Recorded scores are not proof of actual submissions or independent seals.
             scored_model_arms.setdefault((cid, reviewer), set()).add(record['arm'])
@@ -227,13 +228,13 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     ev={x.get('id'):x for x in evidence if isinstance(x,dict)}
     case_by={x.get('id'):x for x in cases if isinstance(x,dict)}
     for i,s in enumerate(sources):
-        if s.get('path'):
-            p=(root/s['path']).resolve()
-            if not p.is_relative_to(root.resolve()) or not p.exists(): err(f'sources[{i}].path',f'not a repository-local file: {s["path"]}')
-        if s.get('sha256') and s.get('path') and (root/s['path']).is_file():
+        p=(root/s['path']).resolve()
+        if not p.is_relative_to(root.resolve()) or not p.is_file():
+            err(f'sources[{i}].path',f'not a repository-local file: {s["path"]}')
+        elif s.get('sha256'):
             import hashlib
-            safe=(root/s['path']).resolve()
-            if safe.is_relative_to(root.resolve()) and hashlib.sha256(safe.read_bytes()).hexdigest().lower()!=s['sha256'].lower(): err(f'sources[{i}].sha256','does not match source file')
+            if hashlib.sha256(p.read_bytes()).hexdigest().lower()!=s['sha256'].lower():
+                err(f'sources[{i}].sha256','does not match source file')
     evidence_locations={}
     for i,x in enumerate(evidence):
         if x.get('source_id') not in src: err(f'evidence[{i}].source_id',f'unknown source {x.get("source_id")!r}')
@@ -258,6 +259,9 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     exp=data.get('experiment')
     usable_experiment_cases=set()
     usable_cases_by_result={}
+    # RP-005 §§4–5 allow independent validity per arm (including A without B/C/D).
+    # v1 can declare a single arm per statistic; don't infer paired cohorts.
+    included_by_arm={arm:set() for arm in ARMS}
     if exp:
         arms=exp.get('arms',[])
         if len(arms)!=4 or set(arms)!=ARMS: err('experiment.arms','must contain A, B, C, D exactly once')
@@ -282,6 +286,7 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             if computed and not blocked and _eligible_case(c):
                 usable_experiment_cases.add(cid)
                 if r.get('result_id'): usable_cases_by_result.setdefault(r['result_id'],set()).add(cid)
+                if counted and arm in included_by_arm: included_by_arm[arm].add(cid)
             if r.get('population') not in POPS: err(f'{loc}.population','invalid population classification')
             if r.get('population') in {'constructed','ai_trial'} and counted: err(loc,'constructed/AI trial cannot count as human validation')
             if r.get('population')=='human_review' and counted and (not _eligible_case(c) or c.get('population')!='candidate'):
@@ -292,14 +297,6 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             for score in r.get('scores',{}).values():
                 if isinstance(score,(int,float)) and (isinstance(score,bool) or score<0 or score>4): err(loc+'.scores','score must be within frozen 0..4 scale')
         if orders and (len(orders)!=len(set(orders)) or sorted(orders)!=list(range(1,len(orders)+1))): err('experiment.records.assignment_order','assignment sequence must be unique and contiguous from 1')
-        included_by_arm={}
-        for arm in ARMS:
-            arm_cases={r.get('case_id') for r in records if r.get('arm')==arm and r.get('included_in_statistics')}
-            included_by_arm[arm]=arm_cases
-            for cid in arm_cases:
-                if cid not in case_by or not case_by[cid].get('calculation_eligible'): err('experiment.records',f'ineligible/missing case {cid!r} counted in arm {arm}')
-        all_sets=list(included_by_arm.values())
-        if any(all_sets) and any(s!=all_sets[0] for s in all_sets[1:]): err('experiment.records','included case denominators differ across arms')
     plan=data.get('analysis_plan')
     if plan:
         if plan.get('source_id') and plan.get('source_id') not in src: err('analysis_plan.source_id',f'unknown preregistration source {plan.get("source_id")!r}')
@@ -333,7 +330,7 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             if s.get('n')!=len(case_ids): err(f'statistics[{i}].n','denominator differs from case_ids count')
             for cid in case_ids:
                 if cid in case_by and not case_by[cid].get('calculation_eligible'): err(f'statistics[{i}].case_ids',f'ineligible case {cid!r} is included')
-                if s.get('arm') and not any(r.get('case_id')==cid and r.get('arm')==s['arm'] and r.get('included_in_statistics') for r in (exp or {}).get('records',[])): err(f'statistics[{i}].case_ids',f'no included experiment record for {cid!r}/{s["arm"]}')
+                if s.get('arm') and cid not in included_by_arm[s['arm']]: err(f'statistics[{i}].case_ids',f'no included experiment record for {cid!r}/{s["arm"]}')
         if s.get('method') in {'count','sum','mean'}:
             if not s.get('metric'): err(f'statistics[{i}].metric','recomputed statistic requires a metric identifier')
             else:

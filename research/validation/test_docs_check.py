@@ -30,6 +30,20 @@ class DocCheckTests(unittest.TestCase):
         self.assertIn('unknown statistic placeholder',
                       ' '.join(render_statistics('结果 {{stat:缺失}}',idx)[1]))
 
+    def test_malformed_statistic_placeholders_fail_outside_only(self):
+        idx={'statistics':[{'name':'有效分数','value':0}]}
+        for token in ('{{stat:missing','{{stat:}}','{{stat:   }}','{{stat:有效分数}'):
+            with self.subTest(token=token):
+                self.assertTrue(has_stat_placeholders(token))
+                text=f'原样示例 `{token}`；报告 {token}；已知 {{{{stat:有效分数}}}}'
+                rendered,errors=render_statistics(text,idx)
+                self.assertEqual(rendered,f'原样示例 `{token}`；报告 {token}；已知 0')
+                self.assertEqual(len(errors),1,errors)
+                self.assertIn('malformed statistic placeholder',errors[0])
+        code='示例：`{{stat:missing`\n\n```text\n{{stat:}}\n```\n\n    {{stat:indented\n'
+        self.assertFalse(has_stat_placeholders(code))
+        self.assertEqual(render_statistics(code,idx),(code,[]))
+
     def test_link_encoded_unicode_and_anchor_boundary(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t); target=root/'中文 文档.md'; target.write_text('# 目标\n')

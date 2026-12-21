@@ -191,11 +191,15 @@ def render_statistics(markdown: str, index: dict, required_names=()):
         values[name]=row.get('value')
     used=set()
     def replace(match):
-        name=match.group(1); used.add(name)
+        name=match.group(1)
+        if name is None or not name.strip():
+            errors.append('malformed statistic placeholder: expected {{stat:name}} with a non-empty name')
+            return match.group(0)
+        used.add(name)
         if name not in values:
             errors.append(f'unknown statistic placeholder {name!r}'); return match.group(0)
         return str(values[name])
-    rendered=''.join(re.sub(r'\{\{stat:([^{}\r\n]+)\}\}',replace,part) if editable else part
+    rendered=''.join(re.sub(r'\{\{stat:([^{}\r\n]*)\}\}|\{\{stat:',replace,part) if editable else part
                      for part,editable in _markdown_parts(markdown))
     if not isinstance(required_names,(list,tuple,set)): errors.append('required statistic names must be an array'); required_names=[]
     for name in required_names:
