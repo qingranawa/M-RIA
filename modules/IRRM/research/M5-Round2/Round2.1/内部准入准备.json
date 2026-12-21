@@ -1,0 +1,85 @@
+{
+  "mode": "UNAUTHORIZED_HANDOFF_READINESS_ONLY",
+  "gates": [
+    {
+      "id": "scope_sheet",
+      "kind": "INTERNAL",
+      "status": "PREPARED",
+      "deliverable": "独立实验授权材料／空的角色或授权回执",
+      "owner_role": "项目负责人",
+      "check": "明确每案拟决策事项、用途、范围、公开禁用、退出及保留"
+    },
+    {
+      "id": "anonymous_packet_and_qc",
+      "kind": "INTERNAL",
+      "status": "PREPARED",
+      "deliverable": "上一轮独立人类评审交付包、本轮受控首件清单",
+      "owner_role": "协调员",
+      "check": "检查组织名、URL、正文结局、图片元数据、前序答案、源映射不进入盲包"
+    },
+    {
+      "id": "synthetic_order_and_ingest",
+      "kind": "INTERNAL",
+      "status": "PREPARED",
+      "deliverable": "冻结工具与上一轮构造分发、预检和收件空表",
+      "owner_role": "协调员与独立保管人",
+      "check": "构造 AB/BA、时间同值、反序、拒绝越权、阻断不送二次评分；模拟不等于实地"
+    },
+    {
+      "id": "windows_constructed_evidence",
+      "kind": "INTERNAL",
+      "status": "PREPARED",
+      "deliverable": "基线 50650501385 Windows 构造验收归档，与本轮新工具的本地离线测试分列",
+      "owner_role": "工程维护及独立保管人",
+      "check": "逐项匹配当前审核 SHA，未通过不代表真人资格，可重新演练"
+    },
+    {
+      "id": "windows_native_and_independent_record",
+      "kind": "EXTERNAL",
+      "status": "WAIT_EXTERNAL",
+      "deliverable": "Windows 本地实机 PREP-02／RP-006 原始验收及独立归档复核，不使用托管 CI 代替",
+      "owner_role": "授权设备持有人与独立保管人",
+      "check": "在明确的授权 Windows 本地环境实跑，原始 stdout/stderr/result 摘要、命令、后代优化级别及独立核验；Mac 或 runner 验收不替代"
+    },
+    {
+      "id": "site_and_object_permission",
+      "kind": "EXTERNAL",
+      "status": "WAIT_EXTERNAL",
+      "deliverable": "案别、数据最小化、访问及保存许可回执",
+      "owner_role": "各机构有权签发人",
+      "check": "授权文件、范围、签发人能力、有效期及撤回均由项目负责人独立复核"
+    },
+    {
+      "id": "case_lock_and_p01_configuration",
+      "kind": "EXTERNAL",
+      "status": "WAIT_EXTERNAL",
+      "deliverable": "获授权真实原截止材料、案件登记、案别配置与 P01 复核",
+      "owner_role": "独立保管人、配置审议与证据复核者",
+      "check": "核原件哈希、时戳、许可、适用边界和量表证据；拒绝用公开线索代替真案"
+    },
+    {
+      "id": "independent_custody_and_actual_access",
+      "kind": "EXTERNAL",
+      "status": "WAIT_EXTERNAL",
+      "deliverable": "独立保管受任，受限存储权限、真实收件与防破盲实演回执",
+      "owner_role": "指定独立保管人",
+      "check": "核可见矩阵、读写隔离、序号和同刻记录、多副本及撤回"
+    },
+    {
+      "id": "two_independent_reviewer_panels",
+      "kind": "EXTERNAL",
+      "status": "WAIT_EXTERNAL",
+      "deliverable": "两个彼此不重叠且每组至少三人、通过适任回避训练及同意手续的真实人类小组",
+      "owner_role": "授权招募与独立保管人",
+      "check": "在非公开归档留存核验，不以同名主体、AI 或培训虚构替代"
+    },
+    {
+      "id": "gj1_launch",
+      "kind": "EXTERNAL",
+      "status": "WAIT_EXTERNAL",
+      "deliverable": "GJ-1 启动授权、外部预登记与锁定批复",
+      "owner_role": "有权审议与批准人",
+      "check": "最后核验机构授权、合规案例、独立人员和访问实演，尚未批准一律不得收真人"
+    }
+  ]
+}

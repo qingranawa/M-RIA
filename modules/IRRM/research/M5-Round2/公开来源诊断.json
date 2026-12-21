@@ -1,0 +1,147 @@
+{
+  "arm_pairs": {
+    "AB": {
+      "paired": 0,
+      "ratio": null
+    },
+    "BC": {
+      "paired": 0,
+      "ratio": null
+    },
+    "CD": {
+      "paired": 0,
+      "ratio": null
+    }
+  },
+  "arms": {
+    "A": {
+      "config_pending": 5,
+      "valid": 0
+    },
+    "B": {
+      "config_pending": 5,
+      "valid": 0
+    },
+    "C": {
+      "config_pending": 5,
+      "valid": 0
+    },
+    "D": {
+      "config_pending": 5,
+      "valid": 0
+    }
+  },
+  "by_dimension": {
+    "decision_action": {
+      "PRESENT": 5,
+      "UNKNOWN": 0
+    },
+    "event_ledger": {
+      "PRESENT": 0,
+      "UNKNOWN": 5
+    },
+    "exposure_window": {
+      "PRESENT": 0,
+      "UNKNOWN": 5
+    },
+    "organization_permission": {
+      "PRESENT": 0,
+      "UNKNOWN": 5
+    },
+    "p01_content_review": {
+      "PRESENT": 0,
+      "UNKNOWN": 5
+    },
+    "population_frame": {
+      "PRESENT": 0,
+      "UNKNOWN": 5
+    },
+    "predecision_version": {
+      "PRESENT": 4,
+      "UNKNOWN": 1
+    },
+    "resource_budget": {
+      "PRESENT": 2,
+      "UNKNOWN": 3
+    }
+  },
+  "by_kind": {
+    "HISTORICAL": 5
+  },
+  "by_stratum": {
+    "公共空间及收费": 1,
+    "标准治理": 1,
+    "社区小额拨款设计": 1,
+    "社区治理": 1,
+    "社区行为与申诉规程": 1
+  },
+  "candidates": 5,
+  "cases": [
+    {
+      "cluster": "PYPA-GOV",
+      "id": "L01",
+      "unknown_dimensions": [
+        "event_ledger",
+        "exposure_window",
+        "organization_permission",
+        "p01_content_review",
+        "population_frame",
+        "resource_budget"
+      ]
+    },
+    {
+      "cluster": "WM-UCOC",
+      "id": "L02",
+      "unknown_dimensions": [
+        "event_ledger",
+        "exposure_window",
+        "organization_permission",
+        "p01_content_review",
+        "population_frame",
+        "predecision_version",
+        "resource_budget"
+      ]
+    },
+    {
+      "cluster": "W3C-PROC",
+      "id": "L03",
+      "unknown_dimensions": [
+        "event_ledger",
+        "exposure_window",
+        "organization_permission",
+        "p01_content_review",
+        "population_frame",
+        "resource_budget"
+      ]
+    },
+    {
+      "cluster": "TPL-ROOM",
+      "id": "L04",
+      "unknown_dimensions": [
+        "event_ledger",
+        "exposure_window",
+        "organization_permission",
+        "p01_content_review",
+        "population_frame"
+      ]
+    },
+    {
+      "cluster": "PDX-ONI",
+      "id": "L05",
+      "unknown_dimensions": [
+        "event_ledger",
+        "exposure_window",
+        "organization_permission",
+        "p01_content_review",
+        "population_frame"
+      ]
+    }
+  ],
+  "excluded": 3,
+  "formal_decisions": 0,
+  "formally_enrolled": 0,
+  "human_reviews": 0,
+  "lead_count": 8,
+  "mode": "PUBLIC_SOURCE_DIAGNOSTIC_ONLY",
+  "source_clusters": 5
+}

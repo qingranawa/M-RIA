@@ -1,0 +1,434 @@
+[
+  {
+    "id": "L01",
+    "organization": "Python 包装生态",
+    "standing": "CANDIDATE",
+    "kind": "HISTORICAL",
+    "stratum": "社区治理",
+    "cluster": "PYPA-GOV",
+    "reason": "有提案正文和决策链；当前展示页含结果，候选应仅定位较早的提交快照。标准组织范围较大。",
+    "search_date": "2026-12-21",
+    "document_date": "2025-12-12",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://raw.githubusercontent.com/python/peps/3c2b82ed5776b0f47b848cd6f124b38a2cf7bdb7/peps/pep-0772.rst",
+        "locator": "固定源码快照，Abstract、Specification、Appendix A；提交时间 2025‑12‑12 22:38:39 UTC"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "PRESENT",
+        "reason": "提案设立独立包装委员会及明确决策和授权路径",
+        "source": "S1"
+      },
+      "predecision_version": {
+        "status": "PRESENT",
+        "reason": "取 2025-12-12 由上游仓库固定的提案正文，不以当前获批页充作预决材料",
+        "source": "S1"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "投票资格定义不提供受影响软件使用者的总体名册"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "UNKNOWN",
+        "reason": "未见适用于本次评估的足量预算依据"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L02",
+    "organization": "Wikimedia 执行方针修订组",
+    "standing": "CANDIDATE",
+    "kind": "HISTORICAL",
+    "stratum": "社区行为与申诉规程",
+    "cluster": "WM-UCOC",
+    "reason": "官方征求意见稿有明确调整事项；保留为候选，以固定公告页面为入口，征求意见期的准则正文历史修订仍应复原。社区成员可能识别提案。",
+    "search_date": "2026-12-21",
+    "document_date": "2022-09-08",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://meta.wikimedia.org/w/index.php?title=Universal_Code_of_Conduct/Revised_enforcement_guidelines/Announcement&oldid=30635929",
+        "locator": "Revised Enforcement Draft Guidelines 段，征求意见时间与四个修订领域"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "PRESENT",
+        "reason": "征集对修订执行指引的反馈，列明培训、隐私披露等具体议题",
+        "source": "S1"
+      },
+      "predecision_version": {
+        "status": "UNKNOWN",
+        "reason": "已定位固定版本公告，但公告中指向的准则正文发生重定向，原截止逐条版本未核销"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "受影响总体和去重边界须另核"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "意见征集期可知，但不能替代受影响事件的暴露窗"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "UNKNOWN",
+        "reason": "未见适用于本次评估的足量预算依据"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L03",
+    "organization": "W3C 咨询与流程机构",
+    "standing": "CANDIDATE",
+    "kind": "HISTORICAL",
+    "stratum": "标准治理",
+    "cluster": "W3C-PROC",
+    "reason": "有咨询截止及独立的提案快照。对大体量标准机构仅作可操作性对照，不推断微型组织效度。",
+    "search_date": "2026-12-21",
+    "document_date": "2025-06-24",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://lists.w3.org/Archives/Public/public-w3process/2025Jun/0007.html",
+        "locator": "6 月 24 日评议公告；待决问题、提交截止及改革事项"
+      },
+      {
+        "id": "S2",
+        "url": "https://www.w3.org/policies/process/drafts/snapshots/2025-06",
+        "locator": "2025-06 Draft Community Group Report，Charter Refinement 与 transition-rec 小节"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "PRESENT",
+        "reason": "就提议流程正式征求意见，涉及减少流转阶段与改进章程预审",
+        "source": "S1"
+      },
+      "predecision_version": {
+        "status": "PRESENT",
+        "reason": "明示日期的预决流程快照",
+        "source": "S2"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "受影响总体和去重边界须另核"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "UNKNOWN",
+        "reason": "未见适用于本次评估的足量预算依据"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L04",
+    "organization": "多伦多公共图书馆董事会",
+    "standing": "CANDIDATE",
+    "kind": "HISTORICAL",
+    "stratum": "公共空间及收费",
+    "cluster": "TPL-ROOM",
+    "reason": "董事会待批文件载明调整对象、实施计划和财务估算。公开历史材料可能被业内评审识别，需先演练盲法。",
+    "search_date": "2026-12-21",
+    "document_date": "2015-06-22",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://www.torontopubliclibrary.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy.pdf",
+        "locator": "PDF 第1–3页：日期、建议事项、财务影响、租用空间类别"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "PRESENT",
+        "reason": "建议批准统一社区及活动空间租赁政策和费用表，废止所替代政策",
+        "source": "S1"
+      },
+      "predecision_version": {
+        "status": "PRESENT",
+        "reason": "题署日期的会前申请董事会批准报告，不是最终纪要",
+        "source": "S1"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "可定位建议涉及的场所类别，但无统一去重影响对象分母"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "估算不是已核销的逐次预订或限制事件台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "PRESENT",
+        "reason": "有项目收入与人员/设施成本预测，非真实试评工作量预算",
+        "source": "S1"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L05",
+    "organization": "波特兰社区参与主管单位",
+    "standing": "CANDIDATE",
+    "kind": "HISTORICAL",
+    "stratum": "社区小额拨款设计",
+    "cluster": "PDX-ONI",
+    "reason": "取预算动作 NI_012 作为整体，不拆成数个虚假独立申请；表单列印日期与外层封面日期不一致，后续须校核官方登记。",
+    "search_date": "2026-12-21",
+    "document_date": "2013-09-30",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://www.portland.gov/cbo/2013-2014-budget/documents/fy-2013-14-fall-bmp-submission-neighborhood-involvement/download#page=6",
+        "locator": "PDF 第6页 NI_012 New Request 及 9/30/13 列印时间；不以封面日期代替该页"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "PRESENT",
+        "reason": "请求一次性社区参与经费，包含恢复邻里项目与启动小额资助试点",
+        "source": "S1"
+      },
+      "predecision_version": {
+        "status": "PRESENT",
+        "reason": "带列印日期的预算修正请求表可定位，正式截止仍需另核",
+        "source": "S1"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "受影响总体和去重边界须另核"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "PRESENT",
+        "reason": "列有数额及拟分项，不能把申请额当实际资助或试评人分钟",
+        "source": "S1"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L06",
+    "organization": "Python 包装生态",
+    "standing": "EXCLUDED",
+    "kind": "HISTORICAL",
+    "stratum": "社区治理",
+    "cluster": "PYPA-GOV",
+    "reason": "PEP 772 当前发布页与 L01 为同一事项且载有决定；隔离作为追溯入口，不得成为另一案例或盲包材料。",
+    "search_date": "2026-12-21",
+    "document_date": "2025-01-21",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://peps.python.org/pep-0772/",
+        "locator": "元数据、版本历史和决策段，本轮不摘录结果"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "UNKNOWN",
+        "reason": "未见明确待决提案"
+      },
+      "predecision_version": {
+        "status": "UNKNOWN",
+        "reason": "缺可固定的原始提案快照"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "受影响总体和去重边界须另核"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "UNKNOWN",
+        "reason": "未见适用于本次评估的足量预算依据"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L07",
+    "organization": "W3C 咨询与流程机构",
+    "standing": "EXCLUDED",
+    "kind": "HISTORICAL",
+    "stratum": "标准治理",
+    "cluster": "W3C-PROC",
+    "reason": "已发布的 W3C 流程不是另一待决案，作为与 L03 同源的事后材料隔离。",
+    "search_date": "2026-12-21",
+    "document_date": "2025-08-18",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://www.w3.org/policies/process/20250818/",
+        "locator": "发布版本入口，本轮不据此判标签"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "UNKNOWN",
+        "reason": "未见明确待决提案"
+      },
+      "predecision_version": {
+        "status": "UNKNOWN",
+        "reason": "缺可固定的原始提案快照"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "受影响总体和去重边界须另核"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "UNKNOWN",
+        "reason": "未见适用于本次评估的足量预算依据"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  },
+  {
+    "id": "L08",
+    "organization": "波特兰社区参与主管单位",
+    "standing": "EXCLUDED",
+    "kind": "HISTORICAL",
+    "stratum": "社区小额拨款设计",
+    "cluster": "PDX-ONI",
+    "reason": "发放指南（版本年份 2023；具体日未认定）不包含明确待批准的本案提案，不并入 L05。",
+    "search_date": "2026-12-21",
+    "document_date": null,
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://www.portland.gov/civic/documents/2023-seed-grant-guide/download",
+        "locator": "指南封面及申请流程"
+      }
+    ],
+    "dimensions": {
+      "decision_action": {
+        "status": "UNKNOWN",
+        "reason": "未见明确待决提案"
+      },
+      "predecision_version": {
+        "status": "UNKNOWN",
+        "reason": "缺可固定的原始提案快照"
+      },
+      "population_frame": {
+        "status": "UNKNOWN",
+        "reason": "受影响总体和去重边界须另核"
+      },
+      "event_ledger": {
+        "status": "UNKNOWN",
+        "reason": "未见可用的去重事件逐条台账"
+      },
+      "exposure_window": {
+        "status": "UNKNOWN",
+        "reason": "未见可计算暴露的统一统计期；公告日期非事件暴露期"
+      },
+      "p01_content_review": {
+        "status": "UNKNOWN",
+        "reason": "未有经批准的中间等级构念及独立内容复核"
+      },
+      "resource_budget": {
+        "status": "UNKNOWN",
+        "reason": "未见适用于本次评估的足量预算依据"
+      },
+      "organization_permission": {
+        "status": "UNKNOWN",
+        "reason": "公开检索不等于获得实际研究许可"
+      }
+    }
+  }
+]

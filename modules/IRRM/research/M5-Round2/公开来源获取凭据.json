@@ -1,0 +1,84 @@
+{
+  "mode": "PUBLIC_RESPONSE_DIAGNOSTIC_ONLY",
+  "note": "本轮独立的 HTTP 回响应字节摘要。执行机 UTC 未经独立授时；HTTP Date 仅服务器头。内容未入库，不是过去获取时间回填或外部证据登记。线上内容可能改变，不能以相同 URL 代替字节核验。",
+  "requests": [
+    {
+      "canonical_locator": "https://raw.githubusercontent.com/python/peps/3c2b82ed5776b0f47b848cd6f124b38a2cf7bdb7/peps/pep-0772.rst",
+      "capture_request_at_executor_utc": "2026-12-20T16:25:02.807412+00:00",
+      "capture_result_at_executor_utc": "2026-12-20T16:25:07.738090+00:00",
+      "http_date": "Sun, 20 Dec 2026 16:25:07 GMT",
+      "http_status": 200,
+      "id": "L01",
+      "response_bytes": 25421,
+      "sha256_of_response_bytes": "6f8548dc756807f971c492defd48ede876dbb17c71e018aa1b0dcec48ffbda3d",
+      "source": "S1",
+      "status": "CAPTURED_PUBLIC_INDEX_ONLY",
+      "url": "https://raw.githubusercontent.com/python/peps/3c2b82ed5776b0f47b848cd6f124b38a2cf7bdb7/peps/pep-0772.rst"
+    },
+    {
+      "canonical_locator": "https://meta.wikimedia.org/w/index.php?title=Universal_Code_of_Conduct/Revised_enforcement_guidelines/Announcement&oldid=30635929",
+      "capture_request_at_executor_utc": "2026-12-20T16:25:02.808275+00:00",
+      "capture_result_at_executor_utc": "2026-12-20T16:25:07.580874+00:00",
+      "http_date": "Sun, 20 Dec 2026 16:25:07 GMT",
+      "http_status": 200,
+      "id": "L02",
+      "response_bytes": 71081,
+      "sha256_of_response_bytes": "87c0a1301dd5f03c2bbc3475243d2b8a08ac438d04a379059424393ea3b207f3",
+      "source": "S1",
+      "status": "CAPTURED_PUBLIC_INDEX_ONLY",
+      "url": "https://meta.wikimedia.org/w/index.php?title=Universal_Code_of_Conduct/Revised_enforcement_guidelines/Announcement&oldid=30635929"
+    },
+    {
+      "canonical_locator": "https://lists.w3.org/Archives/Public/public-w3process/2025Jun/0007.html",
+      "capture_request_at_executor_utc": "2026-12-20T16:25:02.808969+00:00",
+      "capture_result_at_executor_utc": "2026-12-20T16:25:08.621877+00:00",
+      "http_date": "Sun, 20 Dec 2026 16:25:08 GMT",
+      "http_status": 200,
+      "id": "L03",
+      "response_bytes": 12905,
+      "sha256_of_response_bytes": "25fe5e80fc4ae3fe9473159e76108aaf9d1be148219776fdaa8231fccdbb52fb",
+      "source": "S1",
+      "status": "CAPTURED_PUBLIC_INDEX_ONLY",
+      "url": "https://lists.w3.org/Archives/Public/public-w3process/2025Jun/0007.html"
+    },
+    {
+      "canonical_locator": "https://www.w3.org/policies/process/drafts/snapshots/2025-06",
+      "capture_request_at_executor_utc": "2026-12-20T16:25:02.809664+00:00",
+      "capture_result_at_executor_utc": "2026-12-20T16:25:09.364773+00:00",
+      "http_date": "Sun, 20 Dec 2026 16:25:09 GMT",
+      "http_status": 200,
+      "id": "L03",
+      "response_bytes": 675668,
+      "sha256_of_response_bytes": "36c26e4c1f83909836202cd5be77216532873f5e527aa2af7f19162aa0ccd2aa",
+      "source": "S2",
+      "status": "CAPTURED_PUBLIC_INDEX_ONLY",
+      "url": "https://www.w3.org/policies/process/drafts/snapshots/2025-06"
+    },
+    {
+      "canonical_locator": "https://www.torontopubliclibrary.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy.pdf",
+      "capture_request_at_executor_utc": "2026-12-20T16:25:02.810415+00:00",
+      "capture_result_at_executor_utc": "2026-12-20T16:25:07.944072+00:00",
+      "http_date": "Sun, 20 Dec 2026 16:25:07 GMT",
+      "http_status": 200,
+      "id": "L04",
+      "response_bytes": 117153,
+      "sha256_of_response_bytes": "480db8a403ca0c6083d5906b6b8fef4fc5a9a1b5fa08df2f9d283822b33ca0aa",
+      "source": "S1",
+      "status": "CAPTURED_PUBLIC_INDEX_ONLY",
+      "url": "https://www.torontopubliclibrary.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy.pdf"
+    },
+    {
+      "canonical_locator": "https://www.portland.gov/cbo/2013-2014-budget/documents/fy-2013-14-fall-bmp-submission-neighborhood-involvement/download#page=6",
+      "capture_request_at_executor_utc": "2026-12-20T16:25:02.811094+00:00",
+      "capture_result_at_executor_utc": "2026-12-20T16:25:10.175899+00:00",
+      "http_date": "Sun, 20 Dec 2026 16:25:09 GMT",
+      "http_status": 200,
+      "id": "L05",
+      "response_bytes": 314002,
+      "sha256_of_response_bytes": "e04e18a35c7f3f57665fa7f56015ac520bc088cb74102cb653de8a34920f595a",
+      "source": "S1",
+      "status": "CAPTURED_PUBLIC_INDEX_ONLY",
+      "url": "https://www.portland.gov/cbo/2013-2014-budget/documents/fy-2013-14-fall-bmp-submission-neighborhood-involvement/download#page=6"
+    }
+  ]
+}

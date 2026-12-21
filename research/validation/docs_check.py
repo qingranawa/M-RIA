@@ -2,7 +2,7 @@
 from __future__ import annotations
 import hashlib, json, os, re, stat, urllib.error, urllib.request, zipfile
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 TERM_FILE=Path(__file__).resolve().parents[2]/'docs/ci/terms-v1.json'
 
@@ -11,6 +11,22 @@ def links(markdown: str, source: Path, root: Path):
     # Reuse the repository's established percent-decoding/anchor checker.
     from engineering.governance_check import check_markdown_text
     return check_markdown_text(markdown,source,root)
+
+
+def _markdown_table_columns(line):
+    """Count cells separated by unescaped pipes, ignoring optional edge pipes."""
+    text=line.strip()
+    separators=[]
+    backslashes=0
+    for index,char in enumerate(text):
+        if char=='\\':
+            backslashes+=1
+            continue
+        if char=='|' and backslashes%2==0:
+            separators.append(index)
+        backslashes=0
+    if not separators: return None
+    return len(separators)+1-(separators[0]==0)-(separators[-1]==len(text)-1)
 
 
 def markdown_lint(text: str, source='document.md'):
@@ -35,14 +51,14 @@ def markdown_lint(text: str, source='document.md'):
     for i,line in enumerate(lines):
         if i in code_lines: continue
         if i==0 or '|' not in line or not re.match(r'^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$',line): continue
-        header=lines[i-1]
-        if '|' not in header: errors.append(f'{source}:{i+1}: table separator has no preceding header'); continue
-        expected=len([x for x in header.strip().strip('|').split('|')])
-        separator=len([x for x in line.strip().strip('|').split('|')])
+        expected=_markdown_table_columns(lines[i-1]) if i-1 not in code_lines else None
+        if expected is None: errors.append(f'{source}:{i+1}: table separator has no preceding header'); continue
+        separator=_markdown_table_columns(line)
         if expected!=separator: errors.append(f'{source}:{i}: Markdown table header/separator column count differs')
         row=i+1
-        while row<len(lines) and lines[row].strip() and '|' in lines[row]:
-            actual=len(lines[row].strip().strip('|').split('|'))
+        while row<len(lines) and row not in code_lines:
+            actual=_markdown_table_columns(lines[row])
+            if actual is None: break
             if actual!=expected: errors.append(f'{source}:{row+1}: Markdown table row has {actual} columns; expected {expected}')
             row+=1
     if text and not text.endswith('\n'): warnings.append(f'{source}: missing final newline')
@@ -175,11 +191,15 @@ def render_statistics(markdown: str, index: dict, required_names=()):
         values[name]=row.get('value')
     used=set()
     def replace(match):
-        name=match.group(1); used.add(name)
+        name=match.group(1)
+        if name is None or not name.strip():
+            errors.append('malformed statistic placeholder: expected {{stat:name}} with a non-empty name')
+            return match.group(0)
+        used.add(name)
         if name not in values:
             errors.append(f'unknown statistic placeholder {name!r}'); return match.group(0)
         return str(values[name])
-    rendered=''.join(re.sub(r'\{\{stat:([A-Za-z0-9_.:-]+)\}\}',replace,part) if editable else part
+    rendered=''.join(re.sub(r'\{\{stat:([^{}\r\n]*)\}\}|\{\{stat:',replace,part) if editable else part
                      for part,editable in _markdown_parts(markdown))
     if not isinstance(required_names,(list,tuple,set)): errors.append('required statistic names must be an array'); required_names=[]
     for name in required_names:
@@ -287,43 +307,48 @@ def external_link_report(root: Path, timeout=5):
 
 
 def traceability_index(indexes):
-    """Generate a stable graph using only IDs supplied by migrated indexes."""
+    """Generate a stable graph scoped to the study and index stage."""
     nodes={}; edges=set()
-    def ref(study,kind,ident):
-        return f'study:{study}/{kind}:{ident}' if study and ident else None
-    def node(study,kind,ident,label=None):
-        ident_ref=ref(study,kind,ident)
+    def ref(study,stage,kind,ident):
+        if not study or not ident: return None
+        if kind=='study' or not isinstance(stage,str) or not stage:
+            return f'study:{study}/{kind}:{ident}'
+        # A disjoint prefix prevents raw legacy study IDs from mimicking stage scopes.
+        scope=f'stage:{quote(stage,safe="")}/study:{quote(str(study),safe="")}'
+        return f'{scope}/{kind}:{quote(str(ident),safe=":")}'
+    def node(study,stage,kind,ident,label=None):
+        ident_ref=ref(study,stage,kind,ident)
         if ident_ref: nodes[ident_ref]={'id':ident_ref,'type':kind,'study_id':study,'label':label or ident}
         return ident_ref
     def edge(a,b,relation):
         if a and b: edges.add((a,b,relation))
     for ix in indexes:
-        sid=ix.get('study_id'); study=node(sid,'study',sid,sid)
-        for s in ix.get('sources',[]): source=node(sid,'source',s.get('id'),s.get('path')); edge(study,source,'has_source')
+        sid=ix.get('study_id'); stage=ix.get('stage'); study=node(sid,None,'study',sid,sid)
+        for s in ix.get('sources',[]): source=node(sid,stage,'source',s.get('id'),s.get('path')); edge(study,source,'has_source')
         for e in ix.get('evidence',[]):
-            evidence=node(sid,'evidence',e.get('id')); edge(ref(sid,'source',e.get('source_id')),evidence,'documents')
+            evidence=node(sid,stage,'evidence',e.get('id')); edge(ref(sid,stage,'source',e.get('source_id')),evidence,'documents')
         for c in ix.get('cases',[]):
-            case=node(sid,'case',c.get('id'))
-            for eid in c.get('evidence_ids',[]): edge(ref(sid,'evidence',eid),case,'supports_case')
+            case=node(sid,stage,'case',c.get('id'))
+            for eid in c.get('evidence_ids',[]): edge(ref(sid,stage,'evidence',eid),case,'supports_case')
         for m in ix.get('metrics',[]):
-            metric=node(sid,'metric',f'{m.get("case_id")}:{m.get("metric")}'); edge(ref(sid,'case',m.get('case_id')),metric,'measured_as')
-            for eid in m.get('evidence_ids',[]): edge(ref(sid,'evidence',eid),metric,'supports_measurement')
+            metric=node(sid,stage,'metric',f'{m.get("case_id")}:{m.get("metric")}'); edge(ref(sid,stage,'case',m.get('case_id')),metric,'measured_as')
+            for eid in m.get('evidence_ids',[]): edge(ref(sid,stage,'evidence',eid),metric,'supports_measurement')
         for r in (ix.get('experiment') or {}).get('records',[]):
-            experiment=node(sid,'experiment',f'{r.get("case_id")}:{r.get("arm")}:{r.get("reviewer_id","")}'); edge(ref(sid,'case',r.get('case_id')),experiment,'scored_in')
+            experiment=node(sid,stage,'experiment',f'{r.get("case_id")}:{r.get("arm")}:{r.get("reviewer_id","")}'); edge(ref(sid,stage,'case',r.get('case_id')),experiment,'scored_in')
         for s in ix.get('statistics',[]):
-            statistic=node(sid,'statistic',s.get('name'))
-            for cid in s.get('case_ids',[]): edge(ref(sid,'case',cid),statistic,'input_to')
+            statistic=node(sid,stage,'statistic',s.get('name'))
+            for cid in s.get('case_ids',[]): edge(ref(sid,stage,'case',cid),statistic,'input_to')
         for r in ix.get('results',[]):
-            result=node(sid,'result',r.get('id'))
-            for sn in r.get('statistic_names',[]): edge(ref(sid,'statistic',sn),result,'computed_into')
-            for cid in r.get('case_ids',[]): edge(ref(sid,'case',cid),result,'input_to')
+            result=node(sid,stage,'result',r.get('id'))
+            for sn in r.get('statistic_names',[]): edge(ref(sid,stage,'statistic',sn),result,'computed_into')
+            for cid in r.get('case_ids',[]): edge(ref(sid,stage,'case',cid),result,'input_to')
         for c in ix.get('conclusions',[]):
-            conclusion=node(sid,'conclusion',c.get('id'),c.get('text'))
-            for eid in c.get('evidence_ids',[]): edge(ref(sid,'evidence',eid),conclusion,'supports_conclusion')
-            for cid in c.get('experiment_case_ids',[]): edge(ref(sid,'case',cid),conclusion,'interprets_case')
-            for rid in c.get('result_ids',[]): edge(ref(sid,'result',rid),conclusion,'based_on')
-            for sn in c.get('statistic_names',[]): edge(ref(sid,'statistic',sn),conclusion,'based_on')
+            conclusion=node(sid,stage,'conclusion',c.get('id'),c.get('text'))
+            for eid in c.get('evidence_ids',[]): edge(ref(sid,stage,'evidence',eid),conclusion,'supports_conclusion')
+            for cid in c.get('experiment_case_ids',[]): edge(ref(sid,stage,'case',cid),conclusion,'interprets_case')
+            for rid in c.get('result_ids',[]): edge(ref(sid,stage,'result',rid),conclusion,'based_on')
+            for sn in c.get('statistic_names',[]): edge(ref(sid,stage,'statistic',sn),conclusion,'based_on')
         for d in ix.get('documents',[]):
-            document=node(sid,'document',d.get('id'),d.get('path'))
-            for cid in d.get('claim_ids',[]): edge(ref(sid,'conclusion',cid),document,'reported_in')
-    return {'format':'mria-research-traceability/1.0.0','index_count':len(indexes),'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':[{'from':a,'to':b,'relation':r} for a,b,r in sorted(edges)],'academic_validity_assessed':False}
+            document=node(sid,stage,'document',d.get('id'),d.get('path'))
+            for cid in d.get('claim_ids',[]): edge(ref(sid,stage,'conclusion',cid),document,'reported_in')
+    return {'format':'mria-research-traceability/1.0.0','index_count':len(indexes),'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':[{'from':a,'to':b,'relation':r} for a,b,r in sorted(edges) if a in nodes and b in nodes],'academic_validity_assessed':False}

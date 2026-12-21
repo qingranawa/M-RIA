@@ -1,0 +1,626 @@
+{
+  "mode": "PUBLIC_GAP_RECHECK_ONLY",
+  "sources": [
+    {
+      "id": "P1",
+      "url": "https://raw.githubusercontent.com/python/peps/3c2b82ed5776b0f47b848cd6f124b38a2cf7bdb7/peps/pep-0772.rst",
+      "locator": "Abstract, Membership, Elections, Funding, Appendix A；2025-12-12 快照",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "P2",
+      "url": "https://www.python.org/psf/records/board/minutes/2025-12-10/",
+      "locator": "2025-12-10 会议记录；议题／工作组口径，仅查来源及范围，未找到该提案的成本行",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "W1",
+      "url": "https://meta.wikimedia.org/w/api.php?action=query&prop=revisions&revids=23772062&rvprop=ids%7Ctimestamp%7Ccontent%7Csha1&rvslots=main&format=json&formatversion=2",
+      "locator": "Meta-Wiki 公告原始修订 23772062，2022-09-08 13:43:39 UTC；正文 SHA-256 7216d07c57c077017f32f1d0ee2fb054b9650e11f708edf3240940de4488c0e9",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "W2",
+      "url": "https://meta.wikimedia.org/w/api.php?action=query&prop=revisions&revids=23772843&rvprop=ids%7Ctimestamp%7Ccontent%7Csha1&rvslots=main&format=json&formatversion=2",
+      "locator": "原指导页 pageid 11962438；征求意见启动日修订 23772843，2022-09-08 15:25:02 UTC；正文 28879 字节，SHA-256 6732bedcc3efb0dea8c4c7f3301fddd79e6258c942d0af6132eb834e233e0592",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "W3",
+      "url": "https://meta.wikimedia.org/w/api.php?action=query&prop=revisions&revids=23907877&rvprop=ids%7Ctimestamp%7Ccontent%7Csha1&rvslots=main&format=json&formatversion=2",
+      "locator": "原指导页 pageid 11962438；征求意见截止日内可确认修订 23907877，2022-10-08 12:04:51 UTC；正文 29290 字节，SHA-256 06d98f682a53070106f0d3d1397937289b07c369ec4a4fa576437af18ba0c19b",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "W4",
+      "url": "https://meta.wikimedia.org/w/api.php?action=query&list=logevents&letype=move&letitle=Universal%20Code%20of%20Conduct%2FRevised%20enforcement%20guidelines&format=json&formatversion=2",
+      "locator": "2023-03-27 21:54:13 UTC 标题移动事件；只定位版本，不给原事实赋值",
+      "role": "PROVENANCE_ONLY"
+    },
+    {
+      "id": "W5",
+      "url": "https://meta.wikimedia.org/wiki/Universal_Code_of_Conduct/Enforcement_guidelines/Revision_discussions",
+      "locator": "May–July 2022 征询归档；评论是参与证据，不是违规台账，不入库详情",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "C1",
+      "url": "https://www.w3.org/policies/process/drafts/snapshots/2025-06",
+      "locator": "June snapshot；Charter Refinement、transition-rec、可见性条件",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "C2",
+      "url": "https://lists.w3.org/Archives/Public/public-w3process/2025May/0007.html",
+      "locator": "2025-05-19 Wide Review，说明草案阶段和改动",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "C3",
+      "url": "https://lists.w3.org/Archives/Public/public-w3process/2025Jun/0007.html",
+      "locator": "2025-06-24 评议公告及提交时间，非可测量暴露窗口",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "T1",
+      "url": "https://tpl.ca/about-the-library/board/meetings/2015-jun-22/",
+      "locator": "item 17 及附件索引，只有链接作溯源",
+      "role": "PROVENANCE_ONLY"
+    },
+    {
+      "id": "T2",
+      "url": "https://www.torontopubliclibrary.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy.pdf",
+      "locator": "提案第 1–3 页及 Financial Impact、Issues and Background",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "T3",
+      "url": "https://tpl.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy-att.1.pdf",
+      "locator": "附件 1 旧政策 §§2–5，优先对象、费用、拒绝／复核；不含逐案记录",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "T4",
+      "url": "https://tpl.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy-att.2.pdf",
+      "locator": "附件 2，参考馆 Appel Salon 政策和费用表",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "T5",
+      "url": "https://tpl.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy-att.3.pdf",
+      "locator": "附件 3，待议统一政策、先后顺序、租用资格与费用附件",
+      "role": "PREDECISION"
+    },
+    {
+      "id": "D1",
+      "url": "https://www.portland.gov/budget/2013-2014-budget/documents/fy-2013-14-fall-bmp-submission-neighborhood-involvement/download#page=6",
+      "locator": "本期预算修正 NI_012（p.6）；附件 FY2012–13 Status Report September 2013 pp.2–3 及应付款明细，旧轮次不算当前的有效事件台账",
+      "role": "PREDECISION"
+    }
+  ],
+  "review": [
+    {
+      "case": "L01",
+      "dimension": "population_frame",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "P1"
+      ],
+      "observation": "投票资格定义和委员会规模可定位，覆盖范围同时包含标准、工具使用者、维护者等。",
+      "missing": "没有经去重的受影响单位总体及分母，不能以投票人总数代替。",
+      "next": "先约定拟评的是投票治理抑或生态影响；后者需跨渠道去重。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L01",
+      "dimension": "event_ledger",
+      "status": "OPEN",
+      "causes": [
+        "E1"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "P1",
+        "P2"
+      ],
+      "observation": "提案设决策流程；PSF 事前会议纪要没有该提案适用的逐单位事件序列。",
+      "missing": "提案相关的基线异常类型、事件定义、证据时间和记录覆盖。",
+      "next": "另查原决策过程可核事件，获许可后才核验争议台账。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L01",
+      "dimension": "exposure_window",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "P1"
+      ],
+      "observation": "草案明确通知、任期、投票阶段与治理程序时间。",
+      "missing": "程序日历不是每个受影响单位的事件暴露窗；覆盖起止、单位与基准窗未同口径。",
+      "next": "先选具体治理效果和事件单位；在同一覆盖分母上确定观察窗。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L01",
+      "dimension": "p01_content_review",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [
+        "E5"
+      ],
+      "sources": [
+        "P1"
+      ],
+      "observation": "授权、投票、回避有条文，但没有独立人类审查证据可确认邻级构念。",
+      "missing": "没有合规 P01 内容复核或配置凭据。",
+      "next": "交受权配置审议小组分开验证二元权利和有序影响等级；此记录不是 P01 成绩。",
+      "barrier": "CONFIG_REVIEW_NOT_AVAILABLE"
+    },
+    {
+      "case": "L01",
+      "dimension": "resource_budget",
+      "status": "PARTIAL",
+      "causes": [
+        "E2",
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "P1",
+        "P2"
+      ],
+      "observation": "存在筹资及 PSF 包装工作组职能描述，但目前未定位到本方案的资源表。",
+      "missing": "该治理方案的预算基准、资源分配或成本上界。",
+      "next": "区分组织总经费、软件维护经费与治理设立本身；核对财务核准附件。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L01",
+      "dimension": "organization_permission",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [],
+      "sources": [
+        "P1"
+      ],
+      "observation": "提案有治理授权链及公开许可讨论。",
+      "missing": "组织对本研究病例范围、保存和独立评审的批准未登记。",
+      "next": "项目负责人向适格签发者确认；公开许可不转为研究授权。",
+      "barrier": "EXTERNAL_PERMISSION_NOT_AVAILABLE"
+    },
+    {
+      "case": "L02",
+      "dimension": "population_frame",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "W2",
+        "W5"
+      ],
+      "observation": "指南描述被涵盖参与者类型和平台；咨询归档只覆盖参与者。",
+      "missing": "统计单位和受影响总体去重口径；投稿人数不等于参与全体。",
+      "next": "先明确平台、角色与期间；只征授权的聚合或脱敏资料。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L02",
+      "dimension": "event_ledger",
+      "status": "PARTIAL",
+      "causes": [
+        "E3",
+        "E4"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "W2",
+        "W3",
+        "W5"
+      ],
+      "observation": "指南分举报与投诉处理，并要求考虑当事人隐私；公共讨论是意见而非已去重举报历史。",
+      "missing": "需受权核验覆盖、误差及时间的匿名收件或举证台账。",
+      "next": "由独立保管人向受权系统核证，公共讨论不得按事件计数。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L02",
+      "dimension": "exposure_window",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "W1",
+        "W2"
+      ],
+      "observation": "可确认修订征询期为 2022-09-08 至 2022-10-08，仍只是咨询窗。",
+      "missing": "整改影响暴露窗和跨平台一致的分母时间口径。",
+      "next": "按待核的风险事件与活动边界登记同一统计期间。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L02",
+      "dimension": "p01_content_review",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [
+        "E5"
+      ],
+      "sources": [
+        "W2",
+        "W3"
+      ],
+      "observation": "可以列出提醒、处理、申诉等不同层面的动作，但不是同一构念的嵌套等级证明。",
+      "missing": "P01 经独立复核、明确的邻级机制、冻结配置。",
+      "next": "区分报告行为、救济和后果，分别做独立内容复核。",
+      "barrier": "CONFIG_REVIEW_NOT_AVAILABLE"
+    },
+    {
+      "case": "L02",
+      "dimension": "predecision_version",
+      "status": "RESOLVED",
+      "causes": [
+        "E1",
+        "E2"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "W1",
+        "W2",
+        "W3",
+        "W4"
+      ],
+      "observation": "查官方移动日志恢复同页 pageid 11962438，启动日和截止当日完整修订均已复取，均非重定向。",
+      "missing": "仅修复预决版本证据；截止日所选最后区间原样留痕，不外推外部试评登记或 G1。",
+      "next": "以固定 revision/wikitext SHA-256 再取，不以今天渲染字节作版本替代。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L02",
+      "dimension": "resource_budget",
+      "status": "PARTIAL",
+      "causes": [
+        "E2",
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "W2",
+        "W3"
+      ],
+      "observation": "草案提出培训、工具、调查与支持资源；存在资源类别分配但无本案金额。",
+      "missing": "拟议方案已核实的资金、人时或资源上界；组织预算非等价。",
+      "next": "待核原工作计划、资源承诺和财政附件，未获用处许可不纳真人实验。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L02",
+      "dimension": "organization_permission",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [],
+      "sources": [
+        "W1",
+        "W2"
+      ],
+      "observation": "公开征询授权限于公众反馈指南。",
+      "missing": "作为独立研究材料复用及收集人类记录的机构决定未核。",
+      "next": "详列许可范围、时限、原件冻结及禁用举报者信息。",
+      "barrier": "EXTERNAL_PERMISSION_NOT_AVAILABLE"
+    },
+    {
+      "case": "L03",
+      "dimension": "population_frame",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "observation": "找到流程适用群组和咨询对象；成员、工作组与规范发布活动是不同观测单位。",
+      "missing": "受影响提案、工作组或组织的去重范围及基准数量。",
+      "next": "先固定一个分析单位和进入规则，不能把 AC 邀请名单当全体。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L03",
+      "dimension": "event_ledger",
+      "status": "PARTIAL",
+      "causes": [
+        "E1",
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "observation": "征询稿可定位流程动作；公开邮件提供一个改版轨迹而非全部章程异议、审查事件。",
+      "missing": "覆盖同一案型、公开与成员资料的去重事件及起止。",
+      "next": "查公开 issue 及审批档案，再由机构核对范围；拿不到成员记录就列缺口。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L03",
+      "dimension": "exposure_window",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "observation": "咨询及章程流程有开始、意见窗口及审查程序。",
+      "missing": "程序时限未给衡量变更影响所需同一统计期间内的事件和单位覆盖。",
+      "next": "以组章或规范流转一个观测单位建真实基准窗。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L03",
+      "dimension": "p01_content_review",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [
+        "E5"
+      ],
+      "sources": [
+        "C1"
+      ],
+      "observation": "章程完善、AC 审查与流转阶段程序不自动组成同一严重性量表。",
+      "missing": "无独立 P01 内容复核或该流程的适配配置。",
+      "next": "请有权的配置委员会用正常边界、反例和跨单位记录检验。",
+      "barrier": "CONFIG_REVIEW_NOT_AVAILABLE"
+    },
+    {
+      "case": "L03",
+      "dimension": "resource_budget",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [
+        "E1",
+        "E3"
+      ],
+      "sources": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "observation": "目标含减轻审查流程与改善流程，但未在预决档案定位人力或现金承诺。",
+      "missing": "按流程及岗位分配的时间／费用基准与预算，不可把程序减少视作节约实测。",
+      "next": "核对工作组的原议案资源估算与适用范围。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L03",
+      "dimension": "organization_permission",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [],
+      "sources": [
+        "C1",
+        "C3"
+      ],
+      "observation": "公开意见征询覆盖提案沟通，不给项目独立评审材料权或隐私授权。",
+      "missing": "研究范围与独立保管许可及签发记录。",
+      "next": "另由适格机构与项目负责人处理。",
+      "barrier": "EXTERNAL_PERMISSION_NOT_AVAILABLE"
+    },
+    {
+      "case": "L04",
+      "dimension": "population_frame",
+      "status": "PARTIAL",
+      "causes": [
+        "E2",
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T5"
+      ],
+      "observation": "明确不同申请单位、优先级和设施，旧／新制度可以逐条比对。",
+      "missing": "受影响实际申请者去重分母，不是优先类别数／图书馆总客流。",
+      "next": "由申请系统抽取去标识的申请单位与设施口径，经许可才核验。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L04",
+      "dimension": "event_ledger",
+      "status": "PARTIAL",
+      "causes": [
+        "E3",
+        "E4"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "T2",
+        "T3",
+        "T5"
+      ],
+      "observation": "附件载明申请、拒绝和复核机制；财务与规则不是实际预约、拒绝或申诉日志。",
+      "missing": "原截止时逐次预订、拒绝、复核的覆盖、去重及支持证据。",
+      "next": "向有权库方索取经批准的历史使用聚合核验方案，不接收个人预约详情。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L04",
+      "dimension": "exposure_window",
+      "status": "PARTIAL",
+      "causes": [
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "T2",
+        "T3",
+        "T4",
+        "T5"
+      ],
+      "observation": "生效时间、费率单位（小时／时段）和设施规则可见。",
+      "missing": "费率的时间单位不是暴露窗口；独立记录还需观察期和纳入设施别时间。",
+      "next": "先做同组设施、同种申请的固定参考期，再对照缺失点。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L04",
+      "dimension": "p01_content_review",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [
+        "E5"
+      ],
+      "sources": [
+        "T3",
+        "T4",
+        "T5"
+      ],
+      "observation": "费用、资格及复核是多个决策维度；正文可备审但不等于相邻等级存在。",
+      "missing": "独立 P01 评分／复审与获批配置均未见。",
+      "next": "分别检查费用阶梯、资格二元规则及实际受损 construct，不因一项有等级通过全案。",
+      "barrier": "CONFIG_REVIEW_NOT_AVAILABLE"
+    },
+    {
+      "case": "L04",
+      "dimension": "organization_permission",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [],
+      "sources": [
+        "T1",
+        "T2"
+      ],
+      "observation": "图书馆开放案卷可检索，不证明独立研究已授权。",
+      "missing": "记录权、匿名化和外部评审许可。",
+      "next": "经项目负责人核政策/资料签发者，不擅自取预约记录。",
+      "barrier": "EXTERNAL_PERMISSION_NOT_AVAILABLE"
+    },
+    {
+      "case": "L05",
+      "dimension": "population_frame",
+      "status": "PARTIAL",
+      "causes": [
+        "E2",
+        "E4"
+      ],
+      "unverified_causes": [
+        "E3"
+      ],
+      "sources": [
+        "D1"
+      ],
+      "observation": "旧轮次有七个联盟及市管办公室、现请求包含不同拟资助群组。",
+      "missing": "联盟个数和历史受资助组织不能替代本期合格申请对象总体。",
+      "next": "严格分旧轮与本期；如获同意核申报范围、重复实体和未申请样本。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L05",
+      "dimension": "event_ledger",
+      "status": "PARTIAL",
+      "causes": [
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "D1"
+      ],
+      "observation": "附件可证实旧轮有招募、评审、授奖和财务明细，且部分是不同项目。",
+      "missing": "本期申请／拒绝／授奖逐件净事件、没有获资助者及去重边界；附件不是同一案完整台账。",
+      "next": "先划定仅 NI_012 决策单位，再分别登记历史基线与当前原始申请，不拼接不同项目。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L05",
+      "dimension": "exposure_window",
+      "status": "PARTIAL",
+      "causes": [
+        "E2",
+        "E4"
+      ],
+      "unverified_causes": [],
+      "sources": [
+        "D1"
+      ],
+      "observation": "本期财政年度、旧轮项目完工期限和拨款节奏可见。",
+      "missing": "财政年度边界不等同居民、申请组织或项目受益人各自暴露窗。",
+      "next": "按本案拟资助项目和风险类别定单位与观察期，旧轮期限不混入。",
+      "barrier": "SOURCE_OR_MEASUREMENT"
+    },
+    {
+      "case": "L05",
+      "dimension": "p01_content_review",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [
+        "E5"
+      ],
+      "sources": [
+        "D1"
+      ],
+      "observation": "用途和资助类别存在；不同族群、钱数、项目审查不天然是一条序数尺度。",
+      "missing": "独立 P01 内容审议及能覆盖同一资助问题的实际配置。",
+      "next": "优先核定义、等级和作品反例，保持同一拟案不拆样。",
+      "barrier": "CONFIG_REVIEW_NOT_AVAILABLE"
+    },
+    {
+      "case": "L05",
+      "dimension": "organization_permission",
+      "status": "OPEN",
+      "causes": [],
+      "unverified_causes": [],
+      "sources": [
+        "D1"
+      ],
+      "observation": "市府公开预算申请不代替实际研究许可。",
+      "missing": "机构有效签发及获准外部保管范围。",
+      "next": "只准备授权清单，不联系或选取内部成员。",
+      "barrier": "EXTERNAL_PERMISSION_NOT_AVAILABLE"
+    }
+  ]
+}

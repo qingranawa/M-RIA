@@ -15,3 +15,7 @@
 2026-11-30 远程 main 传统保护接口显示关闭，详细保护接口返回 403；rulesets 接口提示订阅限制。不得推定保护已启用，权限和保护由仓库管理员核实。
 | ci/research-documentation | PR #20 Research/Documentation CI; 狭窄例外待独立审议，关闭 PR 后失效 |
 | ci/research-schema-v2 | PR #21 M-RIA research index schema; 负责人批准的限范围 main 例外，关闭 PR 后失效 |
+
+## 2026-12-06 JR01/JR02 裁定后的分支记录
+
+正式签发记录、R-JR02-001 v0.1 提案和状态索引更新置于 `JR01/005-formal-ruling-jr02`，以 `IRRM/dev` 为基线并通过 PR #14 提交。清然于 2026-12-06 正式批准启动条件修订、锁定 v0.1 内容，并授权 PR #14 合并后立即启动。合并后从最新 `IRRM/dev` 建立独立 JR02 工作分支 `JR02/001-first-phase-research`；第一阶段限纯理论研究，不改变冻结基线或实证授权。
