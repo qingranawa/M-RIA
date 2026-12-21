@@ -9,11 +9,31 @@ from engineering import m5_round3_supplement as supplement
 from engineering.m5_round3_measurement_error import run as run_measurement_error
 
 class SupplementTest(unittest.TestCase):
-    def test_all_frozen_rows_are_copied_exactly(self):
+    def test_research_summaries_are_copied_with_normative_references(self):
         matrix=supplement.build()
         self.assertTrue(supplement.validate(matrix))
         original=json.loads(supplement.SOURCE.read_text(encoding='utf-8'))
-        self.assertEqual([r['frozen'] for r in matrix['rows']],original['rows'])
+        rows = matrix['rows']
+        self.assertEqual([r['research_summary'] for r in rows], original['rows'])
+        self.assertTrue(all('frozen' not in row for row in rows))
+        document = (supplement.ROOT / supplement.NORMATIVE_DOC).read_text(encoding='utf-8')
+        markdown = supplement.markdown(matrix)
+        self.assertIn('并非冻结规范原文', markdown)
+        self.assertNotIn('冻结定义（原文）', markdown)
+        self.assertNotIn('冻结操作（原文）', markdown)
+        self.assertEqual(markdown.count('定义与测量判断（研究摘要）'), 19)
+        self.assertEqual(markdown.count('操作要点（研究摘要）'), 19)
+        self.assertEqual(markdown.count('**冻结规范原文**'), 19)
+        self.assertEqual(len({row['normative_reference'] for row in rows}), 19)
+        for row in rows:
+            ident = row['id']
+            heading, = (line[4:] for line in document.splitlines() if line.startswith(f'### M2-{ident} '))
+            ref = f"{supplement.NORMATIVE_DOC.as_posix()}#{heading.lower().replace(' ', '-')}"
+            self.assertEqual(row['normative_reference'], ref)
+            self.assertIn(f'../../../../{ref}', markdown)
+        p01 = next(row for row in rows if row['id'] == 'P01')
+        self.assertIn('至少三名独立评审员', p01['minimum_evidence'])
+        self.assertIn('不知道 IRI 和其他评分', p01['improvement'])
 
     def test_classification_is_locatability_not_score(self):
         matrix=supplement.build()
