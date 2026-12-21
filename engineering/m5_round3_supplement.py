@@ -1,8 +1,9 @@
-"""Generate M5 Round 3 measurement detail from frozen sources; no score assignment."""
+"""Generate Round 3 research summaries and authoritative references; do not assign scores."""
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,10 +12,11 @@ SOURCE = PACK / '19项可测量性与证据矩阵.json'
 DIAGNOSTIC = PACK / '公开矩阵诊断.json'
 OUT_JSON = PACK / '19项测量扩展明细.json'
 OUT_MD = PACK / '19项测量扩展明细.md'
+NORMATIVE_DOC = Path('proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md')
 
-# Operational research notes. The source row is copied verbatim under `frozen`.
+# The original Round 3 matrix is a research summary, not verbatim frozen text.
 SPECS = {
- 'P01': ('事件中的权利条件、逐级事实闭包及其最终结果', '规则版本；申请/事件时间线；补正入口与等效渠道记录；决定原件；每个逻辑条件的正反证据。', '锁定规则和截止；可追溯事件原件；条件间必要/充分关系的书面图；至少两名独立合格内容评审员逐级判定。', '相关制度文本和少量个案事实可公开；完整申请记录、等效渠道和最终处置通常需授权。', '必须由真人判定相邻等级是否有实质且可重复的内容差异；AI/规则引擎不能代替 P01 内容审议。', '高：逐案取证、隐私筛查和独立内容评审；一次配置可复用但适用性逐案核。', '把频次/严重度误当逻辑等级；结果泄漏；受访/投诉可见性偏差；把缺失当否定。', '合规配置下事实不能唯一确定时为 U；无配置或无合法中间级是配置阻断，不能编码 U。', '理论上可测但本轮无获批配置；真实适配取决于事项是否有可核中间条件。', '先由不接触分数的两人做内容审议；若仅二元/无中间级，按冻结流程回送，不扩充等级。', '目前相关公开材料部分可定位，但不能据此完成配置或评分。', ('public_partial','human_judgment','currently_unreliable')),
+ 'P01': ('已核验事实与事前界定的问题构成条件的实质符合度；必要条件被证伪时不得由其他条件抵消。', '规则版本；申请/事件时间线；补正入口与等效渠道记录；决定原件；每个逻辑条件的正反证据。', '锁定问题定义、规则版本和截止，保留各必要及限定条件的原始证据和反证。真实 M5 等级辨识研究按 RP-003 v0.2 §3 由至少三名独立评审员分别认定。', '相关制度文本和少量个案事实可公开；完整申请记录、等效渠道和最终处置通常需授权。', '必须由真人判定相邻等级是否有实质且可重复的内容差异；AI/规则引擎不能代替 P01 内容审议。', '高：逐案取证、隐私筛查和独立内容评审；一次配置可复用但适用性逐案核。', '把频次/严重度误当逻辑等级；结果泄漏；受访/投诉可见性偏差；把缺失当否定。', '合规配置下事实不能唯一确定时为 U；无配置或无合法中间级是配置阻断，不能编码 U。', '理论上可测但本轮无获批配置；真实适配取决于事项是否有可核中间条件。', '真实 M5 等级辨识研究中，至少三名独立评审员应在不知道 IRI 和其他评分的条件下分别认定。若仅二元或无实质中间级，按现行程序回送，不扩充等级。', '目前相关公开材料部分可定位，但不能据此完成配置或评分。', ('public_partial','human_judgment','currently_unreliable')),
  'S01': ('固定观察窗内事件影响对象及其匹配总体', '事件/对象去重台账；对象单位；同一截止窗总体目录；分子分母定义；覆盖和失测说明。', '可复算的事件 ID 与对象 ID；有效总体分母；单位和窗口；授权的去重/匹配程序。', '公开材料常给服务用户、参加者或访问人次，无法等同事件受影响去重对象；关联表需内部权限。', '需要真人先定对象与总体边界；去重、比例复算可自动。', '高：对象去重、总体边界核验和跨源匹配。', '人次替代唯一对象、分母漂移、群体边界错配、重复对象、只记录已响应者。', '缺关键对象或分母为 U；无事件并不自动为零；只有冻结窗口完整且正分母才能判零。', '公开源多可得代理指标，精确计算通常依赖组织日志和授权。', '事前冻结单位/窗口/总体，保留去重键于受控区，只发布核验后的聚合。', '9案计数 P=0,A=8,I=0,N=1；无一进入四臂。', ('public_proxy','internal_authorized','human_judgment','currently_unreliable')),
  'S02': ('锁定期间的去重事件次数与有效暴露量', '事件 ID/时间/去重规则；完整观察区间；有效机会/时间暴露；监测中断及纳排。', '来源日志和去重记录；正分母及单位；观察完整性证据；预先锁定的倍率。', '公开报道或投诉总数可定位；同期间完整事件及有效暴露通常是内部记录。', '真人选择符合机制的暴露单位并审查缺测；已锁定定义下计数可自动。', '中高：对齐时间、去重、监测完整度和暴露单位核验。', '报告/投诉率冒充发生率、观察窗长度差异、重复事件、监测强度不均。', '分子或正分母缺失为 U；完整窗口零事件且正分母才为零；非法分母拒绝。', '适用于事件枚举、暴露可定义场景；本轮多数只找到代理或未找到。', '记录监测完整度与偏差；不以外部新闻个数估计内部发生率。', '9案计数 P=0,A=3,I=4,N=2；授权依赖明显。', ('public_proxy','internal_authorized','human_judgment','currently_unreliable')),
  'S03': ('同一单位/事件的损害强度及可比强度依据', '对象—事件原始损害/受限功能；量纲、等级锚点；替代路径；时间拆分和缺失。', '原始事实及授权核验；预注册量纲/互斥类别；两个判断者对边界例复核。', '公开影响评估能给风险类别和推论，通常不能替代同一对象的实损与等效路径。', '必须由真人核验损害含义、权利/功能和类别锚点；统计汇总可自动。', '高：收集对象级资料、保护敏感数据、校准类别映射和复核边界。', '货币化偏差、权利种类不等值、把群体规模/频次重复计入强度、可见损害偏差。', '必要强度或对象缺失为 U；零样本为 U；不以预算或时长填补。', '同类服务/权限场景较适用；不能把不同权利简单相加。', '先写等量纲映射及反例，再做盲复核；不同量纲分开，不造总量。', '9案计数 P=2,A=3,I=2,N=2；不构成可比较样本。', ('public_partial','public_proxy','internal_authorized','human_judgment','currently_unreliable')),
@@ -39,13 +41,24 @@ FIELDS = ('measurement_object','required_raw_data','minimum_evidence','public_in
           'human_judgment','cost_and_repeatability','error_and_bias','unknown_condition',
           'feasibility','improvement','nine_case_observation','classification')
 
+def normative_sections():
+    headings = re.findall(r'^### (M2-([A-Z][0-9]{2}) [^\n]+)$',
+                          (ROOT / NORMATIVE_DOC).read_text(encoding='utf-8'), re.MULTILINE)
+    sections = {indicator: heading.lower().replace(' ', '-') for heading, indicator in headings}
+    if len(headings) != len(sections) or set(sections) != set(SPECS):
+        raise ValueError('Expected one normative section for each of the 19 indicators')
+    return {indicator: f"{NORMATIVE_DOC.as_posix()}#{anchor}"
+            for indicator, anchor in sections.items()}
+
+
 def build():
     source = json.loads(SOURCE.read_text(encoding='utf-8'))
     diag = json.loads(DIAGNOSTIC.read_text(encoding='utf-8'))
     assert len(source['rows']) == len(SPECS) == 19
+    sections = normative_sections()
     rows=[]
-    for frozen in source['rows']:
-        ident=frozen['id']
+    for summary in source['rows']:
+        ident=summary['id']
         vals=SPECS[ident]
         counts=diag['by_indicator'][ident]
         p,a,i,n=(counts[x] for x in ('P','A','I','N'))
@@ -53,12 +66,15 @@ def build():
         data=dict(zip(FIELDS, vals))
         data['availability_counts'] = {'P':p,'A':a,'I':i,'N':n}
         data['nine_case_observation'] = f'P={p}, A={a}, I={i}, N={n}（共9案；只表示公开定位分类，不表示评分资格）'
-        data['public_internal_dependency'] = frozen['public'] + '；受限侧：' + frozen['restricted']
-        data['unknown_condition'] = frozen['unknown_and_effect']
+        data['public_internal_dependency'] = summary['public'] + '；受限侧：' + summary['restricted']
+        data['unknown_condition'] = summary['unknown_and_effect']
         data['public_measurement_level'] = public_level
         data['classification'] = list(data['classification'])
-        rows.append({'id':ident,'name':frozen['name'],'frozen':frozen,**data})
-    return {'mode':'M5_R3_REVIEW_ONLY_NO_SCORE','version':'1.0','categories':{
+        rows.append({'id':ident, 'name':summary['name'],
+                     'research_summary':summary, 'normative_reference':sections[ident], **data})
+    return {'mode':'M5_R3_REVIEW_ONLY_NO_SCORE','version':'1.1',
+            'research_summary_notice':'研究摘要原样来自 Round 3 矩阵，并非规范原文；以逐项规范引用为准。',
+            'categories':{
         'direct_partial':'公开原件中能定位至少一段操作相关材料，但不能据此称完整指标可评分',
         'proxy_only':'只定位代理或上下文，不能代替冻结口径事实',
         'authorized_only':'当前证据需授权端/内部记录核验；不表示记录已存在或许可已获',
@@ -71,8 +87,10 @@ def validate(matrix):
     source=json.loads(SOURCE.read_text(encoding='utf-8'))
     assert len(matrix['rows']) == 19
     assert [r['id'] for r in matrix['rows']] == [r['id'] for r in source['rows']]
-    for row, frozen in zip(matrix['rows'], source['rows']):
-        assert row['frozen'] == frozen, f'frozen row changed: {row["id"]}'
+    sections = normative_sections()
+    for row, summary in zip(matrix['rows'], source['rows']):
+        assert row['research_summary'] == summary, f'research summary changed: {row["id"]}'
+        assert row['normative_reference'] == sections[row['id']]
         assert all(row.get(k) for k in FIELDS), f'missing detail: {row["id"]}'
         assert sum(row['availability_counts'].values()) == 9
         assert row['public_measurement_level'] in {'direct_partial','proxy_only','authorized_only','not_located'}
@@ -81,17 +99,17 @@ def validate(matrix):
 
 def markdown(matrix):
     lines=['# 19 项测量扩展明细','',
-      '**只读补充**：每行 `frozen` 精确复制冻结矩阵的原记录。本表没有赋分、没有改定义/权重/70 分阈值/准入门槛。P/A/I/N 是九案公开定位标签；P 不代表完整测量，I 不代表已获许可，N 不代表事实为零。分类可重叠。','',
+      '**只读补充**：每行的研究摘要原样来自 Round 3 矩阵，并非冻结规范原文。定义和操作以逐项链接的 RP-003 v0.2 条文为准。本表没有赋分、没有改定义/权重/70 分阈值/准入门槛。P/A/I/N 是九案公开定位标签；P 不代表完整测量，I 不代表已获许可，N 不代表事实为零。分类可重叠。','',
       '## 汇总口径','',
       '| 指标 | 公开资料现状 | 九案 P/A/I/N | 主要分类 |','|---|---|---:|---|']
     for r in matrix['rows']:
       lines.append(f"| {r['id']} {r['name']} | {r['public_measurement_level']} | {r['nine_case_observation'].replace('（共9案；只表示公开定位分类，不表示评分资格）','')} | {', '.join(r['classification'])} |")
     lines += ['', '所有 19 项在本轮固定九案中均未形成可用的真实四臂评分；分项 P/A/I/N 只说明已定位的证据类型。','']
     for r in matrix['rows']:
-      f=r['frozen']
+      summary = r['research_summary']
       lines += [f"## {r['id']} {r['name']}",'',
-        f"- **冻结定义（原文）**：{f['definition']}",
-        f"- **冻结操作（原文）**：{f['operation']}",
+        f"- **定义与测量判断（研究摘要）**：{summary['definition']}",
+        f"- **操作要点（研究摘要）**：{summary['operation']}",
         f"- **测量对象**：{r['measurement_object']}",
         f"- **必要原始数据**：{r['required_raw_data']}",
         f"- **最低证据**：{r['minimum_evidence']}",
@@ -104,7 +122,7 @@ def markdown(matrix):
         f"- **改进方向**：{r['improvement']}",
         f"- **九案观察**：{r['nine_case_observation']}",
         f"- **分类**：{', '.join(r['classification'])}",
-        f"- **冻结定位**：{f['frozen_locator']}",'']
+        f"- **冻结规范原文**：[RP-003 v0.2 · {r['id']}](../../../../{r['normative_reference']})",'']
     return '\n'.join(lines)
 
 def main():

@@ -1,6 +1,7 @@
 {
   "mode": "M5_R3_REVIEW_ONLY_NO_SCORE",
-  "version": "1.0",
+  "version": "1.1",
+  "research_summary_notice": "研究摘要原样来自 Round 3 矩阵，并非规范原文；以逐项规范引用为准。",
   "categories": {
     "direct_partial": "公开原件中能定位至少一段操作相关材料，但不能据此称完整指标可评分",
     "proxy_only": "只定位代理或上下文，不能代替冻结口径事实",
@@ -15,7 +16,7 @@
     {
       "id": "P01",
       "name": "问题构成条件符合度",
-      "frozen": {
+      "research_summary": {
         "id": "P01",
         "name": "问题构成条件符合度",
         "definition": "逻辑定义明确；现实中间级的内容效度尚待检验",
@@ -29,16 +30,17 @@
         "unknown_and_effect": "有合规配置却未唯一认定→U；配置未审或无中间级非 U，B/C/D 阻断且 A 独立",
         "frozen_locator": "§3 P01 / §6 IT05, IT08–IT10"
       },
-      "measurement_object": "事件中的权利条件、逐级事实闭包及其最终结果",
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-p01-问题构成条件符合度",
+      "measurement_object": "已核验事实与事前界定的问题构成条件的实质符合度；必要条件被证伪时不得由其他条件抵消。",
       "required_raw_data": "规则版本；申请/事件时间线；补正入口与等效渠道记录；决定原件；每个逻辑条件的正反证据。",
-      "minimum_evidence": "锁定规则和截止；可追溯事件原件；条件间必要/充分关系的书面图；至少两名独立合格内容评审员逐级判定。",
+      "minimum_evidence": "锁定问题定义、规则版本和截止，保留各必要及限定条件的原始证据和反证。真实 M5 等级辨识研究按 RP-003 v0.2 §3 由至少三名独立评审员分别认定。",
       "public_internal_dependency": "版本政策、公开流程及匿名个案说明往往只界定部分条件；受限侧：原事件事实、等效补正记录、反证及有权双盲内容审议",
       "human_judgment": "必须由真人判定相邻等级是否有实质且可重复的内容差异；AI/规则引擎不能代替 P01 内容审议。",
       "cost_and_repeatability": "高：逐案取证、隐私筛查和独立内容评审；一次配置可复用但适用性逐案核。",
       "error_and_bias": "把频次/严重度误当逻辑等级；结果泄漏；受访/投诉可见性偏差；把缺失当否定。",
       "unknown_condition": "有合规配置却未唯一认定→U；配置未审或无中间级非 U，B/C/D 阻断且 A 独立",
       "feasibility": "理论上可测但本轮无获批配置；真实适配取决于事项是否有可核中间条件。",
-      "improvement": "先由不接触分数的两人做内容审议；若仅二元/无中间级，按冻结流程回送，不扩充等级。",
+      "improvement": "真实 M5 等级辨识研究中，至少三名独立评审员应在不知道 IRI 和其他评分的条件下分别认定。若仅二元或无实质中间级，按现行程序回送，不扩充等级。",
       "nine_case_observation": "P=9, A=0, I=0, N=0（共9案；只表示公开定位分类，不表示评分资格）",
       "classification": [
         "public_partial",
@@ -56,7 +58,7 @@
     {
       "id": "S01",
       "name": "影响范围",
-      "frozen": {
+      "research_summary": {
         "id": "S01",
         "name": "影响范围",
         "definition": "明确区分对象、事件、事件平均、累计唯一与群体比例",
@@ -70,6 +72,7 @@
         "unknown_and_effect": "缺对象或分母导致 U；无事件默认均值 U，完整累计可零；不得给零代替",
         "frozen_locator": "§3 S01 / §4 零事件"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-s01-影响范围",
       "measurement_object": "固定观察窗内事件影响对象及其匹配总体",
       "required_raw_data": "事件/对象去重台账；对象单位；同一截止窗总体目录；分子分母定义；覆盖和失测说明。",
       "minimum_evidence": "可复算的事件 ID 与对象 ID；有效总体分母；单位和窗口；授权的去重/匹配程序。",
@@ -98,7 +101,7 @@
     {
       "id": "S02",
       "name": "发生频率",
-      "frozen": {
+      "research_summary": {
         "id": "S02",
         "name": "发生频率",
         "definition": "定义清楚；暴露类型需按问题选择",
@@ -112,6 +115,7 @@
         "unknown_and_effect": "分子／正分母缺失 E→U；完整窗口零事件且正分母才零；非法分母拒绝",
         "frozen_locator": "§3 S02 / §4 零事件"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-s02-发生频率",
       "measurement_object": "锁定期间的去重事件次数与有效暴露量",
       "required_raw_data": "事件 ID/时间/去重规则；完整观察区间；有效机会/时间暴露；监测中断及纳排。",
       "minimum_evidence": "来源日志和去重记录；正分母及单位；观察完整性证据；预先锁定的倍率。",
@@ -140,7 +144,7 @@
     {
       "id": "S03",
       "name": "单位损害强度",
-      "frozen": {
+      "research_summary": {
         "id": "S03",
         "name": "单位损害强度",
         "definition": "稳定区分单位人次强度与范围、频次、持续",
@@ -154,6 +158,7 @@
         "unknown_and_effect": "必要强度有未知或零样本→U，不能用总体预算或时长替代；同案其他严重性可保留",
         "frozen_locator": "§3 S03 / §4"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-s03-单位损害强度",
       "measurement_object": "同一单位/事件的损害强度及可比强度依据",
       "required_raw_data": "对象—事件原始损害/受限功能；量纲、等级锚点；替代路径；时间拆分和缺失。",
       "minimum_evidence": "原始事实及授权核验；预注册量纲/互斥类别；两个判断者对边界例复核。",
@@ -183,7 +188,7 @@
     {
       "id": "S04",
       "name": "单次影响持续性",
-      "frozen": {
+      "research_summary": {
         "id": "S04",
         "name": "单次影响持续性",
         "definition": "定义明确；聚合约定本身待实际验证",
@@ -197,6 +202,7 @@
         "unknown_and_effect": "不知确切恢复、必要时点缺失/无事件→U，已确定无持续损伤且有记录可零",
         "frozen_locator": "§3 S04 / §4"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-s04-单次影响持续性",
       "measurement_object": "单次影响对对象的持续时长，按冻结聚合约定",
       "required_raw_data": "对象/事件受影响起点、恢复时点、恢复定义、未恢复截尾和时区。",
       "minimum_evidence": "原始时间戳和业务恢复证据；无法恢复状态的截尾规则；独立时点核对。",
@@ -225,7 +231,7 @@
     {
       "id": "N01",
       "name": "决策知识缺口",
-      "frozen": {
+      "research_summary": {
         "id": "N01",
         "name": "决策知识缺口",
         "definition": "定义与影响/投诉构念分离",
@@ -239,6 +245,7 @@
         "unknown_and_effect": "旧答案适切性或必要性未知即 U，已核实缺口与无缺口区分，不复用给 N02",
         "frozen_locator": "§3 N01"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-n01-决策知识缺口",
       "measurement_object": "对目标决定必要且尚未由可靠证据回答的问题",
       "required_raw_data": "问题清单、拟决动作、必要性、已有证据检索范围/时间、适用性判断。",
       "minimum_evidence": "事前锁定问题和决策用途；可重现检索式/日期/来源；专家复核既有答案是否适用。",
@@ -266,7 +273,7 @@
     {
       "id": "N02",
       "name": "新增信息的决策价值",
-      "frozen": {
+      "research_summary": {
         "id": "N02",
         "name": "新增信息的决策价值",
         "definition": "定义中需有可识别、改变决定的反事实链",
@@ -280,6 +287,7 @@
         "unknown_and_effect": "映射未核 U；K02 独立门槛，不可直接被此评分抵消",
         "frozen_locator": "§3 N02"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-n02-新增信息的决策价值",
       "measurement_object": "新信息能否改变特定可行选择及其决策后果",
       "required_raw_data": "至少两个真实可行选项；待决要素；各可能答案如何改变选择；既有答案是否已足够。",
       "minimum_evidence": "原截止决策模型/方案；每条“信息—选择—后果”链的来源及决策者约束；盲态复核。",
@@ -307,7 +315,7 @@
     {
       "id": "C01",
       "name": "可干预环节权限与覆盖",
-      "frozen": {
+      "research_summary": {
         "id": "C01",
         "name": "可干预环节权限与覆盖",
         "definition": "限定可改变管理结果的控制点，不是研究权 H01/F02",
@@ -321,6 +329,7 @@
         "unknown_and_effect": "权限与协作未核 U；明确无权限为 0；不许可访问数据或真实行动",
         "frozen_locator": "§3 C01"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-c01-可干预环节的权限与覆盖",
       "measurement_object": "有权组织可实际改变结果的控制点覆盖",
       "required_raw_data": "控制点、对象、权源/版本、授权/委托范围、组织边界和时点。",
       "minimum_evidence": "正式法令/章程/委托原件；权限适用解释；跨组织协作协议；实际生效时间。",
@@ -348,7 +357,7 @@
     {
       "id": "C02",
       "name": "候选干预路径机制关联",
-      "frozen": {
+      "research_summary": {
         "id": "C02",
         "name": "候选干预路径机制关联",
         "definition": "等级有可表述边界，区别 F03 的研究方法仍须实际检验",
@@ -362,6 +371,7 @@
         "unknown_and_effect": "重要权限/排除或假设未核 U；经核实没有明确一项和资料未找到要分开",
         "frozen_locator": "§3 C02"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-c02-候选干预路径的机制关联",
       "measurement_object": "具体干预路径与可控机制、观察结果之间的有据关联",
       "required_raw_data": "行动→控制点→预期结果链；比较基线；适用边界、反例、失效条件。",
       "minimum_evidence": "原方案版本；权限证据；可证伪预测；替代路径和停止规则；观测计划。",
@@ -389,7 +399,7 @@
     {
       "id": "R01",
       "name": "研究范围匹配度",
-      "frozen": {
+      "research_summary": {
         "id": "R01",
         "name": "研究范围匹配度",
         "definition": "区分议案研究范围与最终制度覆盖/实际人数",
@@ -403,6 +413,7 @@
         "unknown_and_effect": "不能核范围依据→U；明确遗漏或无关扩张才给负项",
         "frozen_locator": "§3 R01"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-r01-研究范围匹配度",
       "measurement_object": "研究对象、事项、范围和截止资料与待决问题的匹配",
       "required_raw_data": "目标对象/群体、期间、事项环节、纳排规则、原截止和边界变化依据。",
       "minimum_evidence": "预先冻结范围表；每一要素与待决问题映射；来源和排除理由。",
@@ -430,7 +441,7 @@
     {
       "id": "R02",
       "name": "明显成本与限制风险识别充分性",
-      "frozen": {
+      "research_summary": {
         "id": "R02",
         "name": "明显成本与限制风险识别充分性",
         "definition": "初筛识别与终局收益成本评价分离",
@@ -444,6 +455,7 @@
         "unknown_and_effect": "未核适用性或初筛事实 U；已确认重大风险遗漏才给负；不直接代表 H06/G2",
         "frozen_locator": "§3 R02"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-r02-明显成本与限制风险识别充分性",
       "measurement_object": "按适用风险类别识别重大成本/限制风险的初筛充分性",
       "required_raw_data": "风险类别、受影响对象、机制、已有核查、未覆盖项与下一步。",
       "minimum_evidence": "正式风险/影响附件；类别适用性表；来源引用和忽略风险理由；核验责任。",
@@ -471,7 +483,7 @@
     {
       "id": "E01",
       "name": "来源及记录完整性可信度",
-      "frozen": {
+      "research_summary": {
         "id": "E01",
         "name": "来源及记录完整性可信度",
         "definition": "构念明确；不按有利方向或证据数量评分",
@@ -485,6 +497,7 @@
         "unknown_and_effect": "真实性未核 U；无已得原件使分母为空，而非零；重大造假由 H05 独立",
         "frozen_locator": "§3 E01"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-e01-来源及记录完整性可信度",
       "measurement_object": "已取得证据的来源、形成过程、版本和内容完整性可信度",
       "required_raw_data": "原始记录/版本、签发/修改信息、时间、哈希、持有链、事实映射和去重。",
       "minimum_evidence": "固定原件；摘要和签发元数据；版本链；独立重取或保管/形成过程佐证。",
@@ -512,7 +525,7 @@
     {
       "id": "E02",
       "name": "必要证据覆盖度",
-      "frozen": {
+      "research_summary": {
         "id": "E02",
         "name": "必要证据覆盖度",
         "definition": "与原件真伪及未来取得能力区分",
@@ -526,6 +539,7 @@
         "unknown_and_effect": "应有总体/记录存在未知→U，确认缺失才负项；不重复 E01/F02",
         "frozen_locator": "§3 E02"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-e02-必要证据覆盖度",
       "measurement_object": "已取得记录相对事前必要记录/字段清单的覆盖比例或状态",
       "required_raw_data": "需求 ID、应有总体/字段/窗口、实际取得、缺失原因和核销结果。",
       "minimum_evidence": "事前冻结完整需求清单；受控原始索引/逐件收件核销；分母证据。",
@@ -553,7 +567,7 @@
     {
       "id": "E03",
       "name": "样本适用性与代表性",
-      "frozen": {
+      "research_summary": {
         "id": "E03",
         "name": "样本适用性与代表性",
         "definition": "只对明确主张及抽样/记录机制成立",
@@ -567,6 +581,7 @@
         "unknown_and_effect": "样本机制不明 U；明确不适用/重要偏差未处理才负项；E02不是代表性",
         "frozen_locator": "§3 E03"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-e03-样本适用性与代表性",
       "measurement_object": "明确主张对应的样本/记录选择机制与目标总体适用性",
       "required_raw_data": "主张、目标总体、抽样框、时间/情境、选择机制、未响应与缺失。",
       "minimum_evidence": "抽样框和规则；去重原计数；相应人口/对象基准；不响应和可见性诊断。",
@@ -595,7 +610,7 @@
     {
       "id": "E04",
       "name": "独立核验与追溯能力",
-      "frozen": {
+      "research_summary": {
         "id": "E04",
         "name": "独立核验与追溯能力",
         "definition": "谁能合法核具体证据、推理、计算而非原件是否唯一",
@@ -609,6 +624,7 @@
         "unknown_and_effect": "路径状态未核 U；确认无法合法追溯才负项；不授权绕开私有访问",
         "frozen_locator": "§3 E04"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-e04-独立核验与追溯能力",
       "measurement_object": "独立获准人员能否重建从证据到事实、判断和计算的链条",
       "required_raw_data": "证据 ID→原子事实→规则/代码→得分/决定的链接、版本、权限与复算结果。",
       "minimum_evidence": "完整链清单和版本；独立访问/身份范围；独立重放/复算记录；问题和差异日志。",
@@ -636,7 +652,7 @@
     {
       "id": "F01",
       "name": "研究人员及能力条件",
-      "frozen": {
+      "research_summary": {
         "id": "F01",
         "name": "研究人员及能力条件",
         "definition": "拟研究任务的适任与可用，不是机构人员数",
@@ -650,6 +666,7 @@
         "unknown_and_effect": "角色可用性不明 U；确认缺员负项；FS01 和 GJ-1 仍独立",
         "frozen_locator": "§3 F01"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-f01-研究人员及能力条件",
       "measurement_object": "拟研究实际任务所需角色的能力、可用性、独立性和安排",
       "required_raw_data": "角色 ID/责任、任务能力依据、可用人时、冲突/接触、同意与替补。",
       "minimum_evidence": "实际任命/同意；资格证据；日程/工作量；冲突及回避决定；独立核验。",
@@ -677,7 +694,7 @@
     {
       "id": "F02",
       "name": "研究数据获取条件",
-      "frozen": {
+      "research_summary": {
         "id": "F02",
         "name": "研究数据获取条件",
         "definition": "评价未来依法可得，不是已经取得件数及其质量",
@@ -691,6 +708,7 @@
         "unknown_and_effect": "可达或许可状态不明 U；已知没获许可为不满足，不生成任何权限；不等同 E02",
         "frozen_locator": "§3 F02"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-f02-研究数据获取条件",
       "measurement_object": "研究所需数据字段在指定目的/角色/地点/时段的合法可达性",
       "required_raw_data": "数据 ID/字段、控制者、许可、访问方式、期限/撤回、操作环境和用途。",
       "minimum_evidence": "有效授权原件/引用；合法权限核验；最小范围和执行试读证明；撤回/删除办法。",
@@ -717,7 +735,7 @@
     {
       "id": "F03",
       "name": "研究方法可行性",
-      "frozen": {
+      "research_summary": {
         "id": "F03",
         "name": "研究方法可行性",
         "definition": "评价研究能否回答缺口，不评价干预已经有效",
@@ -731,6 +749,7 @@
         "unknown_and_effect": "可行性不明 U；确认方法不足为负；不重复 C02/资源三类",
         "frozen_locator": "§3 F03"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-f03-研究方法可行性",
       "measurement_object": "冻结方法能否在许可、材料、比较和分析条件下回答问题",
       "required_raw_data": "问题—变量—观测窗—比较/反事实—偏差控制—异常流程—分析链。",
       "minimum_evidence": "研究方案和操作手册；干跑/桌面演练；可取得数据证明；版本及独立审阅。",
@@ -759,7 +778,7 @@
     {
       "id": "F04",
       "name": "时间及非人员资源条件",
-      "frozen": {
+      "research_summary": {
         "id": "F04",
         "name": "时间及非人员资源条件",
         "definition": "研究所需非人员资源与可用条件分别核，不同单位不相加",
@@ -773,6 +792,7 @@
         "unknown_and_effect": "资源可用性不明 U；证实不足为负；FS03/FS04 仍独立",
         "frozen_locator": "§3 F04"
       },
+      "normative_reference": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md#m2-f04-时间及非人员资源条件",
       "measurement_object": "各类非人员资源的需求、时点、批准和可用条件",
       "required_raw_data": "预算/金额、工期、设施、系统、许可各自单位，需求量和正式承诺可用量。",
       "minimum_evidence": "授权预算或资源承诺、时间安排、设施/系统可用证明、替代/超限处理。",
