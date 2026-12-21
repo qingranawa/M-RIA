@@ -1,0 +1,385 @@
+{
+  "mode": "PUBLIC_EXISTING_CANDIDATE_MATRIX_NO_SCORES",
+  "bases": {
+    "round_2_pr19": "fc4b627b6c304508c27c3d1e831e766b93b2d0eb",
+    "round_21_local_tree_not_remote": "81d1a0023e0c4b76998342c694ef6da481d60659",
+    "round_21_exact_patch_sha256": "627550939b6f1360f059abe3d820c21ffaa6d1f0d87fe30fa479af70f6da8baa"
+  },
+  "code_legend": {
+    "P": "有公开文件可定位至少一段操作所需材料，尚未满足评分",
+    "A": "找到代理或上下文，不可作为该指标原口径事实",
+    "I": "核验该指标的事实类型需受限端或授权复核；不宣称记录必然存在或许可已获",
+    "N": "未定位可用的原证据，不作否定或零"
+  },
+  "rows": [
+    {
+      "id": "L01",
+      "title": "Python 包装生态治理",
+      "scope_class": "SYSTEM_STRESS_ONLY",
+      "decision_unit": "一次 PEP 772 的治理提案，不是每个包或一次选举。",
+      "evidence_anchor": "固定 2025-12-12 上游快照，角色、章程权限、投票规则、受益方的初步机制。",
+      "interpretive_notes": "投票资格与整体生态受影响对象分母不同。委员会任期不是暴露窗；PSF 筹资职能不是本项研究预算；公开确有原本版本不证明独立试评能获准。未见本案事件效应台账。",
+      "source_urls": [
+        "https://raw.githubusercontent.com/python/peps/3c2b82ed5776b0f47b848cd6f124b38a2cf7bdb7/peps/pep-0772.rst",
+        "https://www.python.org/psf/records/board/minutes/2025-12-10/"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "N",
+        "S03": "N",
+        "S04": "A",
+        "N01": "P",
+        "N02": "P",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "N",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "L02",
+      "title": "Wikimedia 执行指引修订",
+      "scope_class": "SYSTEM_STRESS_ONLY",
+      "decision_unit": "一次 2022 执行指引调整，不是一次投诉、调查外联或最终立法。",
+      "evidence_anchor": "经后续补证重获固定的原咨询前端和截至 2022-10-08 当日已知原指引正文。",
+      "interpretive_notes": "公开咨询讨论不是举报台账。公告的时间窗不是各项目真实暴露，法律确认、培训和救济动作也不是同一严重性等级。需要有权审核脱敏收件和原始制度来源。",
+      "source_urls": [
+        "https://meta.wikimedia.org/w/index.php?oldid=23907877",
+        "https://meta.wikimedia.org/w/index.php?oldid=23772062",
+        "https://meta.wikimedia.org/wiki/Universal_Code_of_Conduct/Enforcement_guidelines/Revision_discussions"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "I",
+        "S03": "I",
+        "S04": "I",
+        "N01": "P",
+        "N02": "P",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "L03",
+      "title": "W3C 标准组织流程",
+      "scope_class": "SYSTEM_STRESS_ONLY",
+      "decision_unit": "一次 2025 Process 变更，不拆成每个标准、流程节点或一次 AC 提案。",
+      "evidence_anchor": "原邮件、5 月广泛征询和 6 月快照可相互核对，含章程完善与审查流程。",
+      "interpretive_notes": "成员、组章、审查记录是不同单位；邮件讨论的议案并非暴露窗/全体异议。可见申请阶段说明不能证明每组实际人时或原证据覆盖，原 W3C 网页独立 HTTP 哈希未复得。",
+      "source_urls": [
+        "https://www.w3.org/policies/process/drafts/snapshots/2025-06",
+        "https://lists.w3.org/Archives/Public/public-w3process/2025Jun/0007.html"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "A",
+        "S03": "N",
+        "S04": "A",
+        "N01": "P",
+        "N02": "P",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "L04",
+      "title": "Toronto 图书馆租赁规则",
+      "scope_class": "LOCAL_CASE_WITHIN_LARGER_NETWORK",
+      "decision_unit": "一次事项 17 的场地租赁更新，不是每家馆、每种费用各一案。",
+      "evidence_anchor": "董事会会前原案与两份旧版、一个拟统一附件；费用、类别、可用性及复核程序可定位。",
+      "interpretive_notes": "拟费率和申请资格非已发生损害、申请总体或拒绝记录；观测需要受准预约、审查及复核事件原表。金额不是实际研究预算或咨询结果。",
+      "source_urls": [
+        "https://tpl.ca/about-the-library/board/meetings/2015-jun-22/",
+        "https://www.torontopubliclibrary.ca/wp-content/uploads/sites/164/2025/05/17-community-and-event-space-rental-policy.pdf"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "I",
+        "S03": "I",
+        "S04": "I",
+        "N01": "P",
+        "N02": "A",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "L05",
+      "title": "Portland 社区小额资助预算",
+      "scope_class": "LOCAL_CASE_WITHIN_LARGER_NETWORK",
+      "decision_unit": "预算 NI_012 作为一次审批，既有活动、财政期及整案不拆分。",
+      "evidence_anchor": "公开申请及附带旧轮次文件，分开新轮申请预算、旧拨款、分区组织和历史支付。",
+      "interpretive_notes": "过去实际授奖算历史参考，不是本期资格总体或全部被拒名单。费用或支付记录不能量化单位损失，没有覆盖、纳排和观察窗的一致申报资料。",
+      "source_urls": [
+        "https://www.portland.gov/budget/2013-2014-budget/documents/fy-2013-14-fall-bmp-submission-neighborhood-involvement/download#page=6"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "I",
+        "S03": "A",
+        "S04": "A",
+        "N01": "P",
+        "N02": "A",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "N01",
+      "title": "Hackney 图书馆开放时间",
+      "scope_class": "LOCAL_CASE_WITHIN_LARGER_NETWORK",
+      "decision_unit": "一次 2025–26 开放时间方案咨询，多个馆同属同案。",
+      "evidence_anchor": "原咨询开放、备选方案、财政约束和 2024 访客资料同页，但页首包含之后更新。",
+      "interpretive_notes": "只取原咨询区；未从页面所述浏览总人次推算受影响去重对象、遗失机会或等效替代。未见完整同期 EQIA 原件或真正未来研究资源。咨询后来停议不与原输入混用。",
+      "source_urls": [
+        "https://consultation.hackney.gov.uk/libraries-archive-services/libraries-opening-hours-consultation/"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "A",
+        "S03": "A",
+        "S04": "N",
+        "N01": "P",
+        "N02": "P",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "N02",
+      "title": "North Somerset 图书馆选项",
+      "scope_class": "LOCAL_CASE_WITHIN_LARGER_NETWORK",
+      "decision_unit": "一次转型决策，Campus 旁证只校核局部；不把不同馆拆成独立重复。",
+      "evidence_anchor": "原公告、FAQ、Campus 信息包、原平等影响评估；已核机构限制对外提供原始调查数据。",
+      "interpretive_notes": "访客人次、注册账户、每开馆小时访问率三种单位不同。局部原评估写有缩时、年龄群体及替代方向，未提供逐对象损害、回到等效路径的时间或全部分馆适用性。可复算的公开摘要不消除原数据权限。",
+      "source_urls": [
+        "https://n-somerset.gov.uk/news/help-shape-future-north-somerset-library-services",
+        "https://n-somerset.gov.uk/sites/default/files/2025-07/Campus%20Library%20info%20pack.pdf",
+        "https://n-somerset.gov.uk/sites/default/files/2025-08/The%20Campus%20-%20equalities%20impact%20assessment.pdf",
+        "https://n-somerset.gov.uk/council-and-democracy/privacy-and-cookies/privacy-notices-corporate-services/privacy-notice-libraries-equalities-survey"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "A",
+        "S03": "P",
+        "S04": "N",
+        "N01": "P",
+        "N02": "P",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "I",
+        "E03": "P",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "P",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "N03",
+      "title": "Ofcom 社区电台许可条文",
+      "scope_class": "SYSTEM_STRESS_ONLY",
+      "decision_unit": "一次行业关键承诺变更，非单台合成评估、非所有电台各一案。",
+      "evidence_anchor": "2024-03-22 原咨询 PDF 含附录 A2 影响及平等检查，并给监管总台数及条款比较。",
+      "interpretive_notes": "300 多台模拟覆盖是监管适用机构范围，不等于受影响听众、违规个案率或观测暴露。后来的执法案例或资金报告不能回填预决；资源节约只是预期，非案级 F04。",
+      "source_urls": [
+        "https://www.ofcom.org.uk/tv-radio-and-on-demand/community-radio/consultation-greater-flexibility-for-community-radio-stations-to-serve-local-listeners",
+        "https://www.ofcom.org.uk/siteassets/resources/documents/consultations/category-1-10-weeks/community-radio---future-approach-to-key-commitments/associated-documents/consultation-community-radio-future-approach-to-key-commitments.pdf?v=356533"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "A",
+        "S02": "I",
+        "S03": "P",
+        "S04": "N",
+        "N01": "P",
+        "N02": "P",
+        "C01": "P",
+        "C02": "P",
+        "R01": "P",
+        "R02": "P",
+        "E01": "P",
+        "E02": "N",
+        "E03": "A",
+        "E04": "P",
+        "F01": "A",
+        "F02": "I",
+        "F03": "P",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    },
+    {
+      "id": "N04",
+      "title": "Stoke-on-Trent 图书馆缩时预算",
+      "scope_class": "LOCAL_CASE_WITHIN_LARGER_NETWORK",
+      "decision_unit": "STAR2425-A 一条具体措施，不合并同页文化资助措施。",
+      "evidence_anchor": "预算咨询册原项支持缩短时间及年度计划节省，分项编号可复核。",
+      "interpretive_notes": "公开见 184,000 英镑拟节省但没有各馆新时段、最小等效方案或受影响对象。Fiscal Year 是预算年度，不是访客失去机会的观察期，也不证明研究资源可用。",
+      "source_urls": [
+        "https://www.stoke.gov.uk/download/downloads/id/2421/budget_book_202425.pdf#page=24"
+      ],
+      "indicator_availability": {
+        "P01": "P",
+        "S01": "N",
+        "S02": "N",
+        "S03": "A",
+        "S04": "A",
+        "N01": "P",
+        "N02": "A",
+        "C01": "P",
+        "C02": "A",
+        "R01": "A",
+        "R02": "A",
+        "E01": "P",
+        "E02": "N",
+        "E03": "N",
+        "E04": "P",
+        "F01": "A",
+        "F02": "N",
+        "F03": "A",
+        "F04": "A"
+      },
+      "gates": {
+        "theory_fit": "UNKNOWN_TARGET_PERMISSION_AND_SCOPE",
+        "quantification_inputs": "NOT_SUFFICIENT_FOR_COMPLETE_COMPARISON",
+        "configuration": "NO_APPROVED_INDEPENDENT_TEST_CONFIGURATION",
+        "subject_permission": "NO_REGISTERED_PERMISSION",
+        "experiment": "NO_REAL_BLIND_PANEL_OR_INDEPENDENT_SEAL",
+        "four_arm_admitted": false
+      }
+    }
+  ]
+}
