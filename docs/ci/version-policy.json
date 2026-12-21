@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "supported_schema_versions": ["1.0.0"],
+  "source": "engineering/__main__.py:BASELINES",
+  "rule": "Historical version labels are valid when linked to their explicit source; current versions are not inferred from prose.",
+  "schema": "research/schema/v1/research-record.schema.json"
+}

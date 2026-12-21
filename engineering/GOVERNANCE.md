@@ -6,4 +6,6 @@
 
 `formal_results` 与提案登记分离。每项包含 `id`、`module`、`module_version`、`path`、`proposal`、`proposal_version`、`source_review`、`scope`、`baseline`、`dependencies`、`decision` 和 `files`。基线和依赖含 `commit`、`path`、`version`、`proposal`、`scope`；来源审议含 `status=accepted`、`proposal`、`version`、`path`、`actor`、`date`、`scope`，按来源版本独立登记，后续提案版本变化不覆盖原依据；裁定含 `id`、`status`、`actor`、`date`、`scope`、`path`；文件清单逐项含 `path`、`sha256`。全部 formal 文件须登记并核对摘要。当前真实登记为空，隔离测试不构成发布。
 
-CI 从 PR 事件取得编号、状态、目标和实际变更路径，检查[例外登记](governance_registry.json)的范围及失效条件。PR #6 的例外为待审，只允许提交审议，不代表合并批准；关闭后失效。其他 PR 不继承。例外须按[分支管理](../docs/governance/branch-management.md)经有权主体审议。机器检查无法证实审议依据的真实性、科学性或授权，不能替代独立审阅；外部链接内容不由此验证。
+CI 从 PR 事件取得编号、状态、目标和实际变更路径，核验三级分支归属及既有异常路径的范围和失效条件。常规 `ci/<任务> → main` 要求有编号的开放 PR，且完整变更清单非空、全部属于 `CI_MAIN_WORKFLOWS` 的四个精确路径；重命名同时核对两端。它不接受添加审批例外、改动验收工作流、治理代码、研究索引或引擎，也不判定 YAML 内容的权限和安全影响。适用规则见[分支管理](../docs/governance/branch-management.md)；正常路径无需例外登记；历史登记不构成批准，不自动批准新 PR。普通工程合并由负责人依据 PR 实际验证决定，不设置独立行政审批门禁。机器检查不证明科学性、授权或裁定真实性，不替代强制科学审议；外部链接内容不由此验证。
+
+当前发布集成分支的公共同步只认本仓库 GitHub 开放 PR 的 `main → release/v0.0.1`。检查核对事件中的仓库标识、源和目标引用以及非空变更；本机手填分支名、fork 中的同名分支或其他发布目标不能通过该路径。这不构成正式发布或科学验收。
