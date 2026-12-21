@@ -7,7 +7,7 @@
 1. 核对当前分支和未提交的内容，在冻结目录之外完成工程变更。
 2. 记录变更范围、运行环境、命令、原始输出和未验证事项。验收须核对实际结果。
 3. 明确标记构造测试数据。提交前检查文件、日志和附件，确保不含真实案件、评审员身份、凭证或未解盲数据。
-4. 使用 PR 模板说明规范影响、基线一致性、跨平台验证结果及独立审查要求。
+4. 在 PR 中说明变更类别、规范影响、基线一致性、验证结果、风险和未完成事项。普通工程由负责人直接批准，无须重复行政登记；科学研究按适用审议要求执行。
 
 工程验收、真实试评授权、实证验证和正式发布分别办理。
 
@@ -15,4 +15,4 @@
 
 分支归属、分级验收及提案编号见[模块化研发治理](docs/governance.md#模块化研发治理)。
 
-运行 `python -m engineering governance` 和 `python -m unittest engineering.governance_test` 检查治理结构；校验边界和例外程序见[治理检查说明](engineering/GOVERNANCE.md)。
+运行 `python -m engineering governance` 和 `python -m unittest engineering.governance_test` 检查治理结构；校验边界和分支路径规则见[治理检查说明](engineering/GOVERNANCE.md)。
