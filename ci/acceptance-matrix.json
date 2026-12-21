@@ -1,0 +1,294 @@
+{
+  "version": "1.0.0",
+  "checks": [
+    {
+      "id": "RCI-01",
+      "name": "Frozen baseline",
+      "implementation": [
+        "engineering/baseline_anchor.py",
+        "engineering/baseline_check.py",
+        "engineering/governance_check.py"
+      ],
+      "tests": [
+        "engineering/baseline_test.py",
+        "engineering/governance_test.py"
+      ],
+      "ci": "engineering integrity/governance",
+      "automated": "hashes, frozen authorization references",
+      "manual": "authorization sufficiency and academic status"
+    },
+    {
+      "id": "RCI-02",
+      "name": "Specification compliance",
+      "implementation": [
+        "research/validation/spec-coverage-v1.json",
+        "research/validation/quality.py"
+      ],
+      "tests": [
+        "research/validation/test_quality.py",
+        "engineering/regression.py"
+      ],
+      "ci": "engineering/regression.py",
+      "automated": "mapped rules, formulas, boundary replays and Unknown behavior",
+      "manual": "theoretical validity"
+    },
+    {
+      "id": "RCI-03",
+      "name": "Parameter integrity",
+      "implementation": [
+        "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
+        "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md"
+      ],
+      "tests": [
+        "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
+        "research/validation/test_quality.py"
+      ],
+      "ci": "engineering integrity + M2 replay",
+      "automated": "W5/W7, scale and freeze hashes including 70 threshold",
+      "manual": "calibration adequacy"
+    },
+    {
+      "id": "RCI-04",
+      "name": "Evidence validation",
+      "implementation": [
+        "research/schema/v1/research-record.schema.json",
+        "research/validation/check_index.py",
+        "research/indexes/migration-register.json"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py",
+        "research/validation/test_adapters.py",
+        "research/validation/test_quality.py"
+      ],
+      "ci": "research quality report",
+      "automated": "schema, IDs, sources, state, hashes, refs",
+      "manual": "evidence content authenticity"
+    },
+    {
+      "id": "RCI-05",
+      "name": "Case eligibility",
+      "implementation": [
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "research quality report + frozen M5 replay",
+      "automated": "admission, config and eligibility constraints",
+      "manual": "real-case admissibility"
+    },
+    {
+      "id": "RCI-06",
+      "name": "Four-arm validation",
+      "implementation": [
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "research quality report + seven regression replay",
+      "automated": "arms, scores, blocks, duplicate assignments and denominator links",
+      "manual": "design adequacy"
+    },
+    {
+      "id": "RCI-07",
+      "name": "Data isolation",
+      "implementation": [
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "research quality report",
+      "automated": "population type, blind state, reviewer assignment, statistical exclusion",
+      "manual": "reviewer independence as a factual matter"
+    },
+    {
+      "id": "RCI-08",
+      "name": "Statistical compliance",
+      "implementation": [
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "research quality report",
+      "automated": "plan references, lock, methods, n, duplicate names",
+      "manual": "whether methods are scientifically justified"
+    },
+    {
+      "id": "RCI-09",
+      "name": "Research reproducibility",
+      "implementation": [
+        "engineering/regression.py",
+        "proposals/RP-005/v0.4/validate_m5.py"
+      ],
+      "tests": [
+        "engineering/engine_input_test.py",
+        "proposals/RP-005/v0.4/validate_m5.py"
+      ],
+      "ci": "Research CI seven-suite regression job",
+      "automated": "stable outputs, hashes, archive and engine version",
+      "manual": "empirical reproducibility beyond fixtures"
+    },
+    {
+      "id": "RCI-10",
+      "name": "Stage gate",
+      "implementation": [
+        "research/validation/check_index.py",
+        "engineering/__main__.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "research quality report",
+      "automated": "accepted claims require recorded cases, reviewers and authorization refs",
+      "manual": "whether supplied authorization is valid"
+    },
+    {
+      "id": "DCI-01",
+      "name": "Markdown lint",
+      "implementation": [
+        "research/validation/docs_check.py"
+      ],
+      "tests": [
+        "research/validation/test_docs_check.py"
+      ],
+      "ci": "Documentation CI changed-file lint",
+      "automated": "trailing whitespace, heading jumps, fences",
+      "manual": "editorial quality"
+    },
+    {
+      "id": "DCI-02",
+      "name": "Terminology",
+      "implementation": [
+        "docs/ci/terms-v1.json",
+        "research/validation/docs_check.py"
+      ],
+      "tests": [
+        "research/validation/test_docs_check.py"
+      ],
+      "ci": "Documentation CI term scan",
+      "automated": "versioned aliases and warnings",
+      "manual": "ambiguous semantics"
+    },
+    {
+      "id": "DCI-03",
+      "name": "Reference integrity",
+      "implementation": [
+        "engineering/governance_check.py",
+        "research/validation/docs_check.py"
+      ],
+      "tests": [
+        "engineering/governance_test.py",
+        "research/validation/test_docs_check.py"
+      ],
+      "ci": "Documentation CI governance+links",
+      "automated": "numbered governance refs, local paths and anchors",
+      "manual": "citation interpretation"
+    },
+    {
+      "id": "DCI-04",
+      "name": "Citation validation",
+      "implementation": [
+        "research/validation/docs_check.py",
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_docs_check.py",
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "Documentation CI index-linked checks",
+      "automated": "structured evidence IDs and state",
+      "manual": "truth of citations/argument"
+    },
+    {
+      "id": "DCI-05",
+      "name": "Link check",
+      "implementation": [
+        "research/validation/docs_check.py"
+      ],
+      "tests": [
+        "research/validation/test_docs_check.py"
+      ],
+      "ci": "PR local blocking; scheduled external advisory",
+      "automated": "encoded/local paths, anchors, HTTP categories",
+      "manual": "temporary network failure"
+    },
+    {
+      "id": "DCI-06",
+      "name": "Version consistency",
+      "implementation": [
+        "research/schema/v1/research-record.schema.json",
+        "engineering/__main__.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py"
+      ],
+      "ci": "Documentation CI baseline/schema check",
+      "automated": "schema versions and frozen baseline versions",
+      "manual": "authorized semantic revision"
+    },
+    {
+      "id": "DCI-07",
+      "name": "Report consistency",
+      "implementation": [
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py",
+        "research/validation/test_docs_check.py",
+        "research/validation/test_quality.py"
+      ],
+      "ci": "Documentation CI report/index check",
+      "automated": "unique statistic IDs, values and denominators",
+      "manual": "interpretation of findings"
+    },
+    {
+      "id": "DCI-08",
+      "name": "Document completeness",
+      "implementation": [
+        "research/validation/docs_check.py",
+        "research/validation/quality.py",
+        "research/indexes/migration-register.json"
+      ],
+      "tests": [
+        "research/validation/test_docs_check.py",
+        "research/validation/test_quality.py"
+      ],
+      "ci": "Documentation CI changed research report check",
+      "automated": "typed required sections and indexed files",
+      "manual": "unfinished work not claimed complete"
+    },
+    {
+      "id": "DCI-09",
+      "name": "Research traceability",
+      "implementation": [
+        "research/validation/check_index.py"
+      ],
+      "tests": [
+        "research/validation/test_check_index.py",
+        "research/validation/test_docs_check.py",
+        "research/validation/test_quality.py"
+      ],
+      "ci": "Documentation CI traceability check",
+      "automated": "conclusion to evidence/case/result/statistic refs",
+      "manual": "causal/support sufficiency"
+    },
+    {
+      "id": "DCI-10",
+      "name": "Document build",
+      "implementation": [
+        "research/validation/docs_check.py",
+        "research/validation/quality.py"
+      ],
+      "tests": [
+        "research/validation/test_docs_check.py",
+        "research/validation/test_quality.py"
+      ],
+      "ci": "Documentation CI deterministic bundle job",
+      "automated": "source inventory, SHA manifest and deterministic ZIP",
+      "manual": "visual/editorial approval"
+    }
+  ]
+}

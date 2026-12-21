@@ -263,6 +263,13 @@ def check_formal(data, root):
 
 def valid_branch_path(head, base, *, pr=None, state=None, changed=None, exceptions=None, root=ROOT):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if (head, base) in {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}:
+        allowed = {'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
+                   'docs/governance/branch-management.md', 'docs/governance/development.md',
+                   'docs/governance/review-management.md', 'docs/governance/proposal-management.md',
+                   'engineering/GOVERNANCE.md', 'engineering/governance_check.py',
+                   'engineering/governance_test.py', 'engineering/governance_registry.json'}
+        return changed is None or bool(changed) and all(p in allowed for p in changed)
     if re.fullmatch(r'release/v\d+\.\d+\.\d+', head) and base == 'main': return True
     if head == 'main' and base in {s+'/dev' for s in MODULES}: return True
     if re.fullmatch(r'release/v\d+\.\d+\.\d+',base) and head in {s+'/dev' for s in MODULES}: return True
