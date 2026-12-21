@@ -13,6 +13,22 @@ def links(markdown: str, source: Path, root: Path):
     return check_markdown_text(markdown,source,root)
 
 
+def _markdown_table_columns(line):
+    """Count cells separated by unescaped pipes, ignoring optional edge pipes."""
+    text=line.strip()
+    separators=[]
+    backslashes=0
+    for index,char in enumerate(text):
+        if char=='\\':
+            backslashes+=1
+            continue
+        if char=='|' and backslashes%2==0:
+            separators.append(index)
+        backslashes=0
+    if not separators: return None
+    return len(separators)+1-(separators[0]==0)-(separators[-1]==len(text)-1)
+
+
 def markdown_lint(text: str, source='document.md'):
     errors=[]; warnings=[]
     fence=None; previous=0; lines=text.splitlines(); code_lines=set()
@@ -35,14 +51,14 @@ def markdown_lint(text: str, source='document.md'):
     for i,line in enumerate(lines):
         if i in code_lines: continue
         if i==0 or '|' not in line or not re.match(r'^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$',line): continue
-        header=lines[i-1]
-        if '|' not in header: errors.append(f'{source}:{i+1}: table separator has no preceding header'); continue
-        expected=len([x for x in header.strip().strip('|').split('|')])
-        separator=len([x for x in line.strip().strip('|').split('|')])
+        expected=_markdown_table_columns(lines[i-1]) if i-1 not in code_lines else None
+        if expected is None: errors.append(f'{source}:{i+1}: table separator has no preceding header'); continue
+        separator=_markdown_table_columns(line)
         if expected!=separator: errors.append(f'{source}:{i}: Markdown table header/separator column count differs')
         row=i+1
-        while row<len(lines) and lines[row].strip() and '|' in lines[row]:
-            actual=len(lines[row].strip().strip('|').split('|'))
+        while row<len(lines) and row not in code_lines:
+            actual=_markdown_table_columns(lines[row])
+            if actual is None: break
             if actual!=expected: errors.append(f'{source}:{row+1}: Markdown table row has {actual} columns; expected {expected}')
             row+=1
     if text and not text.endswith('\n'): warnings.append(f'{source}: missing final newline')
@@ -179,7 +195,7 @@ def render_statistics(markdown: str, index: dict, required_names=()):
         if name not in values:
             errors.append(f'unknown statistic placeholder {name!r}'); return match.group(0)
         return str(values[name])
-    rendered=''.join(re.sub(r'\{\{stat:([A-Za-z0-9_.:-]+)\}\}',replace,part) if editable else part
+    rendered=''.join(re.sub(r'\{\{stat:([^{}\r\n]+)\}\}',replace,part) if editable else part
                      for part,editable in _markdown_parts(markdown))
     if not isinstance(required_names,(list,tuple,set)): errors.append('required statistic names must be an array'); required_names=[]
     for name in required_names:

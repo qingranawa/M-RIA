@@ -13,6 +13,23 @@ class DocCheckTests(unittest.TestCase):
         self.assertTrue(any('table header/separator' in x for x in markdown_lint('| A | B |\n| --- |\n')[0]))
         self.assertTrue(any('table row has' in x for x in markdown_lint('| A | B |\n| --- | --- |\n| only-one |\n')[0]))
         self.assertTrue(any('unclosed' in x for x in markdown_lint('```text\n~~~\n')[0]))
+    def test_markdown_table_counts_only_unescaped_pipes(self):
+        valid='| A \\| B | Value |\n| --- | --- |\n| x \\| y | z |\n'
+        self.assertEqual(markdown_lint(valid)[0],[])
+        genuine_three_columns='| A | B |\n| --- | --- |\n| x \\\\| y | z |\n'
+        self.assertTrue(any('3 columns; expected 2' in err
+                            for err in markdown_lint(genuine_three_columns)[0]))
+        self.assertEqual(markdown_lint('A | B\n--- | ---\nx | z \\|\n')[0],[])
+
+    def test_unicode_statistic_names_match_and_preserve_code_examples(self):
+        name='平均 得分'
+        idx={'statistics':[{'name':name,'value':2.5}]}
+        text='结果 {{stat:平均 得分}}；代码 `{{stat:平均 得分}}`'
+        self.assertTrue(has_stat_placeholders(text))
+        self.assertEqual(render_statistics(text,idx,[name]),('结果 2.5；代码 `{{stat:平均 得分}}`',[]))
+        self.assertIn('unknown statistic placeholder',
+                      ' '.join(render_statistics('结果 {{stat:缺失}}',idx)[1]))
+
     def test_link_encoded_unicode_and_anchor_boundary(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t); target=root/'中文 文档.md'; target.write_text('# 目标\n')

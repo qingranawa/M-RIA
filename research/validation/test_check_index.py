@@ -1,4 +1,4 @@
-import copy, hashlib, tempfile, unittest
+import copy, hashlib, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from research.validation.check_index import check, schema_errors, schema_definition_errors, SCHEMA_PATH
 import json
@@ -45,6 +45,36 @@ class IndexTests(unittest.TestCase):
         self.assertIn('cannot compute results',errors); self.assertIn('constructed/AI trial cannot count',errors)
         d=copy.deepcopy(BASE); d['cases'][0]['configuration_status']='blocked'; d['experiment']['records'][0]['calculation_state']='computed'
         self.assertIn('configuration-blocked case cannot compute','\n'.join(check(d,Path(__file__).resolve().parents[2])))
+    def test_cli_resolves_index_references_from_repository_root(self):
+        with tempfile.TemporaryDirectory() as t:
+            folder=Path(t)/'research'/'indexes'; folder.mkdir(parents=True)
+            source=folder/'sample.json'; source.write_text(json.dumps(BASE),encoding='utf-8')
+            cli=self.root/'research/validation/check_index.py'
+            call=subprocess.run([sys.executable,'-B',str(cli),str(source)],cwd=folder,capture_output=True)
+            self.assertEqual(call.returncode,0,call.stdout+call.stderr)
+            self.assertEqual(json.loads(call.stdout)['error_count'],0)
+
+    def test_nonfinite_scores_and_arbitrary_json_values_are_rejected(self):
+        for number in (float('nan'),float('inf'),float('-inf')):
+            with self.subTest(number=number):
+                d=copy.deepcopy(BASE)
+                d['experiment']['records'][0]['scores']={'H':number}
+                self.assertIn('non-finite','\n'.join(check(d,self.root)))
+                d['experiment']['records'][0].pop('scores')
+                d['extensions']={'org.example.numeric':{'value':[number]}}
+                self.assertIn('non-finite','\n'.join(check(d,self.root)))
+        d=copy.deepcopy(BASE); d['experiment']['records'][0]['scores']={'H':2.5}
+        self.assertEqual(check(d,self.root),[])
+
+    def test_cli_rejects_nonfinite_json_literals(self):
+        with tempfile.TemporaryDirectory() as t:
+            source=Path(t)/'index.json'
+            source.write_text(json.dumps({**BASE,'extensions':{'org.example.test':float('nan')}}),encoding='utf-8')
+            cli=self.root/'research/validation/check_index.py'
+            call=subprocess.run([sys.executable,'-B',str(cli),str(source)],cwd=self.root,capture_output=True)
+            self.assertEqual(call.returncode,2,call.stdout+call.stderr)
+            self.assertIn(b'non-finite JSON number',call.stderr)
+
     def test_negative_duplicate_arm_case_and_score_out_of_range(self):
         d=copy.deepcopy(BASE); d['experiment']['records']=[{"case_id":"c1","arm":"A","population":"human_review","scores":{"H":4}},{"case_id":"c1","arm":"A","population":"human_review"}]
         errors="\n".join(check(d,Path(__file__).resolve().parents[2]))

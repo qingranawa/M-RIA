@@ -1,11 +1,12 @@
 """Versioned, stdlib-only M-RIA research index schema and semantic validator."""
 from __future__ import annotations
-import argparse, json, re, sys
+import argparse, json, math, re, sys
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / 'schema/v1/research-record.schema.json'
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_PATH = REPOSITORY_ROOT / 'research/schema/v1/research-record.schema.json'
 SCHEMA_VERSION = '1.0.0'
 ARMS = {'A', 'B', 'C', 'D'}
 POPS = {'constructed', 'ai_trial', 'candidate', 'human_review'}
@@ -26,6 +27,8 @@ def _matches_type(value: Any, name: str) -> bool:
 
 def schema_errors(value: Any, schema: dict, where='$') -> list[str]:
     """Validate the JSON Schema subset used in our checked-in v1 schema."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return [f'{where}: non-finite JSON number']
     out=[]
     unknown=set(schema)-SCHEMA_KEYS
     if unknown: return [f'{where}: unsupported schema keywords {sorted(unknown)}']
@@ -437,9 +440,23 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     return e
 
 
+def _nonfinite_errors(value, where='$'):
+    # This also covers arbitrary JSON values in unconstrained extension fields.
+    if isinstance(value,float) and not math.isfinite(value):
+        yield f'{where}: non-finite JSON number'
+    elif isinstance(value,dict):
+        for key,item in value.items():
+            yield from _nonfinite_errors(item,f'{where}.{key}')
+    elif isinstance(value,list):
+        for i,item in enumerate(value):
+            yield from _nonfinite_errors(item,f'{where}[{i}]')
+
+
 def check(data: Any, root: Path|str=Path.cwd()) -> list[str]:
     root=Path(root)
     if not isinstance(data,dict): return ['$: expected object']
+    number_errors=list(_nonfinite_errors(data))
+    if number_errors: return number_errors
     try: schema=json.loads(SCHEMA_PATH.read_text(encoding='utf8'))
     except (OSError,json.JSONDecodeError) as ex: return [f'{SCHEMA_PATH}: schema cannot load: {ex}']
     definition_errors=schema_definition_errors(schema)
@@ -457,11 +474,15 @@ def _unique_json_pairs(pairs):
     return obj
 
 
+def _reject_nonfinite_literal(value):
+    raise ValueError(f'non-finite JSON number {value}')
+
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument('index',type=Path); a=p.parse_args()
-    try: d=json.loads(a.index.read_text(encoding='utf-8'),object_pairs_hook=_unique_json_pairs)
+    try: d=json.loads(a.index.read_text(encoding='utf-8'),object_pairs_hook=_unique_json_pairs,parse_constant=_reject_nonfinite_literal)
     except Exception as ex: print(f'{a.index}: invalid JSON: {ex}',file=sys.stderr); return 2
-    errors=check(d,a.index.resolve().parent)
+    errors=check(d,REPOSITORY_ROOT)
     report={'validator':'mria-research-index/'+SCHEMA_VERSION,'file':str(a.index),'errors':errors,'error_count':len(errors),'academic_validity_assessed':False,'evidence_truth_assessed':False}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return bool(errors)
