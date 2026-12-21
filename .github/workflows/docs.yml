@@ -1,0 +1,100 @@
+name: Documentation CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, '**/dev']
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation-validation:
+    name: Documentation checks DCI-01–10
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: DCI-01–06 Markdown, terminology, references and version checks
+        run: |
+          mkdir -p docs-ci
+          python -m engineering integrity > docs-ci/frozen-integrity.json
+          python -m unittest research.validation.test_check_index research.validation.test_adapters research.validation.test_docs_check research.validation.test_quality > docs-ci/unit-tests.txt 2>&1
+      - name: DCI-07–10 Report, completeness, traceability and deterministic build
+        env:
+          DOCS_DIFF_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || format('{0}^', github.sha) }}
+        run: python -m research.validation.quality docs --out docs-ci --base "$DOCS_DIFF_BASE" > docs-ci/document-quality-report.log
+      - name: Documentation Quality Gate summary
+        if: always()
+        run: |
+          if [ -f docs-ci/docs-quality-report.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p=json.load(open('docs-ci/docs-quality-report.json',encoding='utf8'))
+          print('## Documentation Quality Gate')
+          for c in p['checks']:
+              detail=c.get('errors') or c.get('warnings') or c.get('detail','')
+              print(f"- **{c['id']} {c['name']}** — {c['status']}: {detail}")
+          print('\nNOTICE means source material is not migrated; it is not silently marked fully checked.')
+          PY
+          else
+            echo '## Documentation Quality Gate' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Report was not produced; inspect failed step logs and artifact.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: documentation-quality-report
+          path: docs-ci/
+          if-no-files-found: warn
+          retention-days: 30
+
+  external-link-advisory:
+    name: DCI-05 external link advisory
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Report external URLs without blocking research PRs
+        run: |
+          mkdir -p docs-ci
+          python -m research.validation.quality external-links --out docs-ci > docs-ci/external-links-report.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          p=json.load(open('docs-ci/external-links-report.json',encoding='utf8'))
+          c=p['checks'][0]
+          print('## DCI-05 external link advisory')
+          print(f"- {c['status']} · {len(c['results'])} URLs checked · advisory only")
+          for r in c['results']:
+              if r['category']!='ok': print(f"- {r['category']}: {r['url']} ({r['detail']})")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: external-link-advisory
+          path: docs-ci/external-links-report.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  documentation-quality-gate:
+    name: Documentation Quality Gate
+    if: github.event_name != 'schedule' && always()
+    needs: [documentation-validation]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Documentation CI checks
+        run: test "${{ needs.documentation-validation.result }}" = success
