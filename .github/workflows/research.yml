@@ -27,6 +27,7 @@ jobs:
           python -m unittest engineering.governance_test > research-ci/governance-tests.txt 2>&1
           python -m engineering integrity > research-ci/integrity.txt 2>&1
           python -m engineering governance > research-ci/governance.txt 2>&1
+          python -m unittest research.validation.test_check_index > research-ci/schema-tests.txt 2>&1
           python -m engineering regression all --out research-ci/regression
       - name: Job summary
         if: always()

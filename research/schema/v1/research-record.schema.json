@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://m-ria.example/schema/research-record/1.0.0",
+  "title": "M-RIA incremental research index",
+  "description": "Optional structured index linked to legacy M1-M5 material; does not assert academic validity.",
+  "type": "object",
+  "required": ["schema_version", "study_id", "stage", "status"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "study_id": {"type": "string", "minLength": 1},
+    "stage": {"type": "string", "pattern": "^M[1-5]([.-].+)?$"},
+    "status": {"enum": ["planned", "active", "completed", "deferred"]},
+    "missing_fields": {"type": "array", "items": {"type": "object", "required": ["field", "state"], "properties": {"field": {"type": "string"}, "state": {"enum": ["unknown", "not_obtained", "not_applicable"]}, "note": {"type": "string"}}, "additionalProperties": false}},
+    "sources": {"type": "array", "items": {"type": "object", "required": ["id", "path", "kind"], "properties": {"id": {"type": "string", "minLength": 1}, "path": {"type": "string", "minLength": 1}, "kind": {"enum": ["legacy_document", "csv", "json", "archive", "evidence"]}, "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}}, "additionalProperties": false}},
+    "cases": {"type": "array", "items": {"type": "object", "required": ["id", "admission", "calculation_eligible", "evidence_ids"], "properties": {"id": {"type": "string"}, "admission": {"enum": ["included", "excluded", "pending", "unknown"]}, "calculation_eligible": {"type": "boolean"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}, "reason": {"type": "string"}, "population": {"enum": ["constructed", "ai_trial", "human_review", "unknown"]}}, "additionalProperties": false}},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["id", "source_id", "state"], "properties": {"id": {"type": "string"}, "source_id": {"type": "string"}, "state": {"enum": ["available", "not_obtained", "unknown", "not_applicable"]}, "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}, "locator": {"type": "string"}}, "additionalProperties": false}},
+    "experiment": {"type": "object", "properties": {"arms": {"type": "array", "items": {"type": "string"}}, "configuration_blocked": {"type": "boolean"}, "records": {"type": "array", "items": {"type": "object", "required": ["case_id", "arm", "population"], "properties": {"case_id": {"type": "string"}, "arm": {"type": "string"}, "population": {"enum": ["constructed", "ai_trial", "human_review"]}}, "additionalProperties": false}}}, "additionalProperties": false},
+    "metrics": {"type": "array", "items": {"type": "object", "required": ["case_id", "metric", "state"], "properties": {"case_id": {"type": "string"}, "metric": {"type": "string"}, "state": {"enum": ["known", "unknown", "not_obtained", "not_applicable"]}, "value": {}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}},
+    "analysis_plan": {"type": "object", "properties": {"source_id": {"type": "string"}, "minimum_n": {"type": "integer", "minimum": 0}, "allowed_arms": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false},
+    "statistics": {"type": "array", "items": {"type": "object", "required": ["name", "value"], "properties": {"name": {"type": "string"}, "value": {}, "n": {"type": "integer", "minimum": 0}, "arm": {"type": "string"}}, "additionalProperties": false}},
+    "conclusions": {"type": "array", "items": {"type": "object", "required": ["id", "text", "evidence_ids"], "properties": {"id": {"type": "string"}, "text": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}, "experiment_case_ids": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}},
+    "acceptance": {"type": "array", "items": {"type": "object", "required": ["criterion", "claim", "state"], "properties": {"criterion": {"type": "string"}, "claim": {"type": "string"}, "state": {"enum": ["met", "not_met", "unknown", "not_applicable"]}}, "additionalProperties": false}},
+    "report_numbers": {"type": "object", "additionalProperties": {"type": ["number", "integer", "string"]}}
+  },
+  "additionalProperties": false
+}

@@ -26,16 +26,18 @@ jobs:
           python engineering/baseline_test.py > docs-ci/baseline-negative-tests.txt 2>&1
           python -m unittest engineering.governance_test > docs-ci/governance-tests.txt 2>&1
           python -m engineering governance > docs-ci/governance.txt 2>&1
+          python -m unittest research.validation.test_check_index > docs-ci/schema-tests.txt 2>&1
           python - <<'PY' > docs-ci/markdown-links.txt
           from pathlib import Path
           import re, sys
+          from urllib.parse import unquote
           bad=[]
           for p in Path('.').rglob('*.md'):
               if '.git' in p.parts: continue
               data=p.read_text(encoding='utf-8')
               for target in re.findall(r'\[[^\]]*\]\(([^)]+)\)', data):
                   if target.startswith(('http://','https://','#','mailto:')): continue
-                  path=target.split('#',1)[0]
+                  path=unquote(target.split('#',1)[0])
                   if path and not (p.parent/path).exists(): bad.append(f'{p}: missing local link {target}')
           print('\n'.join(bad) if bad else 'Local Markdown links: OK')
           sys.exit(bool(bad))
