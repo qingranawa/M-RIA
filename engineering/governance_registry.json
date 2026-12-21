@@ -265,7 +265,13 @@
       "paths": [
         ".github/workflows/docs.yml",
         ".github/workflows/research.yml",
+        "ci/acceptance-matrix.json",
+        "docs/ci/checks.md",
+        "docs/ci/terms-v1.json",
+        "docs/ci/version-policy.json",
         "research/schema/**",
+        "research/indexes/README.md",
+        "research/indexes/migration-register.json",
         "research/validation/**",
         "engineering/governance_registry.json",
         "docs/governance/pr-21-ci-exception.md",
