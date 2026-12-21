@@ -1,4 +1,4 @@
-import copy, hashlib, unittest
+import copy, hashlib, tempfile, unittest
 from pathlib import Path
 from research.validation.check_index import check, schema_errors, schema_definition_errors, SCHEMA_PATH
 import json
@@ -7,12 +7,14 @@ BASE={"schema_version":"1.0.0","study_id":"fixture","stage":"M5-P","status":"act
 "sources":[{"id":"s1","path":"README.md","kind":"legacy_document"}],
 "evidence":[{"id":"e1","source_id":"s1","state":"not_obtained"}],
 "cases":[{"id":"c1","admission":"included","calculation_eligible":True,"configuration_status":"ready","evidence_ids":["e1"]}],
-"experiment":{"arms":["A","B","C","D"],"configuration_blocked":False,"records":[{"case_id":"c1","arm":"A","population":"constructed","included_in_statistics":False}]},
+"experiment":{"arms":["A","B","C","D"],"configuration_blocked":False,"records":[{"case_id":"c1","arm":"A","population":"constructed","calculation_state":"computed","included_in_statistics":False}]},
 "analysis_plan":{"source_id":"s1","status":"exploratory","minimum_n":1,"allowed_arms":["A"]},
 "statistics":[{"name":"n","value":1,"n":1,"arm":"A","analysis_type":"exploratory"}],
 "conclusions":[{"id":"con1","text":"candidate statement","evidence_ids":["e1"],"experiment_case_ids":["c1"]}]}
 
 class IndexTests(unittest.TestCase):
+    root=Path(__file__).resolve().parents[2]
+
     def test_positive_valid_complete_minimum_record(self): self.assertEqual(check(BASE,Path(__file__).resolve().parents[2]),[])
     def test_positive_additive_namespaced_extension(self):
         d={**BASE,'extensions':{'org.example.note':{'state':'unknown','value':None}}}
@@ -98,7 +100,7 @@ class IndexTests(unittest.TestCase):
         self.assertIn('recomputed mean','\n'.join(check(d,Path(__file__).resolve().parents[2])))
     def test_positive_balanced_blind_four_arm_human_records(self):
         d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'
-        d['experiment']['records']=[{'case_id':'c1','arm':arm,'population':'human_review','reviewer_id':'r1','blind':True,'assignment_order':i,'included_in_statistics':True} for i,arm in enumerate('ABCD',1)]
+        d['experiment']['records']=[{'case_id':'c1','arm':arm,'population':'human_review','reviewer_id':'r1','blind':True,'assignment_order':i,'included_in_statistics':True,'calculation_state':'computed'} for i,arm in enumerate('ABCD',1)]
         self.assertEqual(check(d,Path(__file__).resolve().parents[2]),[])
     def test_negative_unbalanced_arm_denominator_and_duplicate_metric(self):
         d=copy.deepcopy(BASE); d['cases'][0]['population']='candidate'; d['experiment']['records']=[{'case_id':'c1','arm':'A','population':'human_review','reviewer_id':'r1','blind':True,'included_in_statistics':True}]
@@ -113,5 +115,206 @@ class IndexTests(unittest.TestCase):
     def test_negative_plan_lock_must_match_immutable_source(self):
         d=copy.deepcopy(BASE); d['sources'][0]['sha256']='a'*64; d['analysis_plan'].update(status='preregistered',version='1',locked_at='2026-01-01',lock_sha256='b'*64)
         self.assertIn('lock hash differs','\n'.join(check(d,Path(__file__).resolve().parents[2])))
+
+    def test_negative_pending_case_cannot_compute_even_without_counting(self):
+        d=copy.deepcopy(BASE)
+        d['cases'][0].update(admission='pending',calculation_eligible=False,configuration_status='unknown')
+        d['experiment']['records'][0].update(calculation_state='computed',included_in_statistics=False)
+        self.assertIn('ineligible case cannot compute','\n'.join(check(d,self.root)))
+
+    def test_negative_confirmatory_statistic_without_plan(self):
+        for plan in (None,{}):
+            with self.subTest(plan=plan):
+                d=copy.deepcopy(BASE)
+                d.pop('analysis_plan')
+                if plan is not None: d['analysis_plan']=plan
+                d['statistics'][0].update(analysis_type='confirmatory',method='registered-method')
+                self.assertIn('confirmatory analysis requires preregistered plan','\n'.join(check(d,self.root)))
+
+    def test_negative_approved_ruling_with_unknown_authorization(self):
+        d=copy.deepcopy(BASE)
+        d['results']=[{'id':'r','type':'formal_ruling','state':'approved','authorization_source_id':'unlisted'}]
+        self.assertIn('unknown authorization source','\n'.join(check(d,self.root)))
+
+    def test_negative_explicit_experiment_result_reference_cannot_dangle(self):
+        d=copy.deepcopy(BASE)
+        d['experiment']['records'][0]['result_id']='unlisted'
+        self.assertIn('unknown result','\n'.join(check(d,self.root)))
+
+    def test_negative_ruling_case_reference_cannot_dangle(self):
+        d=copy.deepcopy(BASE)
+        d['results']=[{'id':'r','type':'formal_ruling','state':'approved','authorization_source_id':'s1','case_ids':['unlisted']}]
+        self.assertIn('unknown case','\n'.join(check(d,self.root)))
+
+    def test_negative_blocked_or_uncomputed_case_cannot_support_conclusion(self):
+        for state in ('blocked','not_run','unknown',None):
+            with self.subTest(state=state):
+                d=copy.deepcopy(BASE)
+                record=d['experiment']['records'][0]
+                record.pop('calculation_state')
+                if state is not None: record['calculation_state']=state
+                self.assertIn('no usable computed experiment record','\n'.join(check(d,self.root)))
+
+    def _m5e_fixture(self,file_hash):
+        d=copy.deepcopy(BASE)
+        d['sources'].append({'id':'auth','path':'authority.txt','kind':'legacy_document','sha256':file_hash})
+        d['cases'][0]['population']='candidate'
+        human_rows=[
+            {'case_id':'c1','arm':arm,'population':'human_review','reviewer_id':f'm{i}','blind':True,
+             'assigned_role':'model','independence_group':'model-panel','calculation_state':'computed','included_in_statistics':True,'scores':{'fixture-indicator':2}}
+            for i in range(3) for arm in 'ABCD'
+        ]
+        human_rows.extend(
+            {'case_id':'c1','arm':'A','population':'human_review','reviewer_id':f'b{i}','blind':True,
+             'assigned_role':'reference','independence_group':'reference-panel'}
+            for i in range(3)
+        )
+        d['experiment']['records']=human_rows
+        d['results']=[{'id':'formal','type':'formal_ruling','state':'approved','authorization_source_id':'auth','case_ids':['c1']}]
+        d['stage_gate']={'claimed_stage':'M5-E','claimed_state':'accepted','real_case_count':1,
+                         'independent_reviewer_count':6,'authorization_source_ids':['auth']}
+        return d
+
+    def _synthetic_m5e(self,tmp):
+        root=Path(tmp)
+        (root/'README.md').write_text('synthetic source only',encoding='utf8')
+        (root/'authority.txt').write_text('synthetic authorization record, not a real approval',encoding='utf8')
+        return root,self._m5e_fixture(hashlib.sha256((root/'authority.txt').read_bytes()).hexdigest())
+
+    def test_positive_m5e_machine_structure_with_same_case_and_two_disjoint_panels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            self.assertEqual(check(d,root),[])
+
+    def test_negative_m5e_cannot_mix_unreviewed_candidate_with_human_rows_on_other_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            d['cases'].append({**d['cases'][0],'id':'constructed-case','population':'constructed'})
+            for record in d['experiment']['records']: record['case_id']='constructed-case'
+            d['conclusions'][0]['experiment_case_ids']=['constructed-case']
+            self.assertIn('same eligible case','\n'.join(check(d,root)))
+
+    def test_negative_m5e_requires_two_disjoint_model_and_reference_panels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            reference=[r for r in d['experiment']['records'] if r['assigned_role']=='reference']
+            reference[0].update(reviewer_id='m0',arm='B')
+            model_overlap=next(r for r in d['experiment']['records'] if r['reviewer_id']=='m0' and r['arm']=='B')
+            d['experiment']['records'].remove(model_overlap)
+            self.assertIn('overlapping reviewer IDs','\n'.join(check(d,root)))
+            root,d=self._synthetic_m5e(tmp)
+            reference=[r for r in d['experiment']['records'] if r['assigned_role']=='reference']
+            d['experiment']['records'].remove(reference[0])
+            d['stage_gate']['independent_reviewer_count']=5
+            self.assertIn('two disjoint panels of at least three','\n'.join(check(d,root)))
+
+    def test_negative_m5e_requires_ruling_for_same_case_and_bound_authorization(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            d['cases'].append({**d['cases'][0],'id':'other-candidate'})
+            d['results'][0]['case_ids']=['other-candidate']
+            self.assertIn('approved ruling covering the same eligible case','\n'.join(check(d,root)))
+            root,d=self._synthetic_m5e(tmp)
+            d['stage_gate']['authorization_source_ids']=['s1']
+            self.assertIn('approved ruling covering the same eligible case','\n'.join(check(d,root)))
+
+    def test_negative_m5e_requires_documented_authorization_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            d['sources'][1].pop('sha256')
+            self.assertIn('authorization record needs a local file and SHA-256','\n'.join(check(d,root)))
+
+    def test_negative_confirmatory_plan_without_source_content_hash(self):
+        d=copy.deepcopy(BASE)
+        d['analysis_plan'].update(status='preregistered',version='v1',locked_at='2026-01-01',lock_sha256='a'*64,methods=['registered-method'])
+        d['statistics'][0].update(analysis_type='confirmatory',method='registered-method')
+        self.assertIn('preregistration source needs a SHA-256','\n'.join(check(d,self.root)))
+
+    def test_negative_uncomputed_or_constructed_case_cannot_count_as_human_review(self):
+        d=copy.deepcopy(BASE)
+        d['cases'][0]['population']='constructed'
+        d['experiment']['records'][0].update(population='human_review',reviewer_id='reviewer',blind=True,calculation_state='not_run',included_in_statistics=True)
+        errors='\n'.join(check(d,self.root))
+        self.assertIn('human statistics require an eligible candidate case',errors)
+        self.assertIn('only computed records can enter statistics',errors)
+
+    def test_negative_m5e_cannot_count_reviewers_from_a_case_not_covered_by_ruling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root,d=self._synthetic_m5e(tmp)
+            d['cases'].append({**d['cases'][0],'id':'unruled-case'})
+            d['experiment']['records'].extend(
+                {**r,'case_id':'unruled-case','reviewer_id':'unruled-'+r['reviewer_id']}
+                for r in list(d['experiment']['records'])
+            )
+            d['stage_gate']['independent_reviewer_count']=12
+            self.assertIn('distinct human reviewer records on approved cases','\n'.join(check(d,root)))
+
+    def test_negative_blocked_research_result_cannot_substitute_for_conclusion_support(self):
+        d=copy.deepcopy(BASE)
+        d['results']=[{'id':'r','type':'research','state':'blocked','case_ids':['c1']}]
+        d['conclusions'][0].pop('experiment_case_ids')
+        d['conclusions'][0]['result_ids']=['r']
+        self.assertIn('uncomputed research result cannot support a conclusion','\n'.join(check(d,self.root)))
+
+    def test_negative_rejected_ruling_is_not_a_conclusion_support_record(self):
+        d=copy.deepcopy(BASE)
+        d['results']=[{'id':'r','type':'formal_ruling','state':'rejected','case_ids':['c1']}]
+        d['conclusions'][0].pop('experiment_case_ids')
+        d['conclusions'][0]['result_ids']=['r']
+        self.assertIn('formal ruling must be approved to support a conclusion','\n'.join(check(d,self.root)))
+        d.pop('conclusions')
+        self.assertEqual(check(d,self.root),[])
+
+    def test_negative_empty_computed_result_is_not_a_conclusion_support_record(self):
+        for result in (
+            {'id':'r','type':'research','state':'computed'},
+            {'id':'r','type':'research','state':'computed','statistic_names':['n']},
+        ):
+            with self.subTest(result=result):
+                d=copy.deepcopy(BASE)
+                d['results']=[result]
+                d['conclusions'][0].pop('experiment_case_ids')
+                d['conclusions'][0]['result_ids']=['r']
+                self.assertIn('computed research result needs traceable usable case support','\n'.join(check(d,self.root)))
+
+    def test_result_must_support_declared_cases_but_can_summarize_multiple_cases(self):
+        d=copy.deepcopy(BASE)
+        d['cases'].append({**d['cases'][0],'id':'c2'})
+        d['experiment']['records'].append({**d['experiment']['records'][0],'case_id':'c2'})
+        d['results']=[{'id':'r','type':'research','state':'computed','case_ids':['c2']}]
+        d['conclusions'][0]['result_ids']=['r']
+        self.assertIn('result cases lie outside the conclusion case scope','\n'.join(check(d,self.root)))
+        d['results'][0]['case_ids']=['c1','c2']
+        d['conclusions'][0]['experiment_case_ids']=['c1','c2']
+        self.assertEqual(check(d,self.root),[])
+
+    def test_positive_result_can_use_a_linked_computation_or_an_explicit_statistical_denominator(self):
+        for via_statistic in (False,True):
+            with self.subTest(via_statistic=via_statistic):
+                d=copy.deepcopy(BASE)
+                d['results']=[{'id':'r','type':'research','state':'computed'}]
+                d['conclusions'][0]['result_ids']=['r']
+                if via_statistic:
+                    d['results'][0]['statistic_names']=['n']
+                    d['statistics'][0].pop('arm')
+                    d['statistics'][0]['case_ids']=['c1']
+                else:
+                    d['experiment']['records'][0]['result_id']='r'
+                self.assertEqual(check(d,self.root),[])
+
+    def test_negative_m5e_model_reviewers_cannot_split_the_ab_pair_or_submit_placeholders(self):
+        for mode in ('split','placeholder'):
+            with tempfile.TemporaryDirectory() as tmp,self.subTest(mode=mode):
+                root,d=self._synthetic_m5e(tmp)
+                if mode=='split':
+                    allowed={('m0','A'),('m1','B'),('m2','C'),('m2','D')}
+                    d['experiment']['records']=[
+                        r for r in d['experiment']['records']
+                        if r['assigned_role']=='reference' or (r['reviewer_id'],r['arm']) in allowed
+                    ]
+                else:
+                    r=next(r for r in d['experiment']['records'] if r['reviewer_id']=='m0' and r['arm']=='B')
+                    r['scores']={}
+                self.assertIn('each model reviewer needs completed A and B scores','\n'.join(check(d,root)))
 
 if __name__=='__main__': unittest.main()

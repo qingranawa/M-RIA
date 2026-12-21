@@ -5,7 +5,7 @@ from pathlib import Path
 import ast
 from research.validation.check_index import check, _unique_json_pairs
 from research.validation.adapters import adapt_prep_csv
-from research.validation.docs_check import links, markdown_lint, terminology, citation_errors, document_completeness, build_bundle, external_link_report, traceability_index, version_consistency, render_statistics, has_stat_placeholders
+from research.validation.docs_check import links, markdown_lint, terminology, cited_evidence_ids, citation_errors, document_completeness, missing_sections, build_bundle, external_link_report, traceability_index, version_consistency, render_statistics, has_stat_placeholders
 
 ROOT=Path(__file__).resolve().parents[2]
 IDS_R=['RCI-01','RCI-02','RCI-03','RCI-04','RCI-05','RCI-06','RCI-07','RCI-08','RCI-09','RCI-10']
@@ -185,7 +185,7 @@ def docs_report(out:Path,base=None):
         if '/research/' in rel and p.name.lower().startswith(('readme','report')):
             completeness+=document_completeness('research_report',text)
     indices=sorted(p for p in (ROOT/'research/indexes').rglob('*.json') if p.name!='migration-register.json') if (ROOT/'research/indexes').exists() else []
-    index_docs=[]
+    index_docs={}
     for ip in indices:
         try:
             idx=json.loads(ip.read_text(encoding='utf8'),object_pairs_hook=_unique_json_pairs); index_objects.append(idx)
@@ -197,24 +197,29 @@ def docs_report(out:Path,base=None):
                 if not isinstance(doc,dict): document_errors.append(f'{ip.relative_to(ROOT)}.documents[{number}]: expected object'); continue
                 path=(ROOT/doc['path']).resolve(); label=f'{ip.relative_to(ROOT)} -> {doc["path"]}'
                 if not path.is_relative_to(ROOT.resolve()) or not path.is_file(): document_errors.append(f'{label}: missing/escaping document path'); continue
-                index_docs.append(path)
+                rel=path.relative_to(ROOT.resolve()).as_posix()
+                if path in index_docs:
+                    citations.append(f'{rel}: ambiguous indexed document ownership ({index_docs[path]} and {ip.relative_to(ROOT)})')
+                    rendered_documents.pop(rel,None)
+                    continue
+                index_docs[path]=ip.relative_to(ROOT)
                 text=path.read_text(encoding='utf8',errors='replace')
                 completeness+=document_completeness(doc['kind'],text)
                 if doc.get('sha256') and __import__('hashlib').sha256(path.read_bytes()).hexdigest()!=doc['sha256']: document_errors.append(f'{label}: SHA-256 mismatch')
-                for section in doc.get('required_sections',[]):
-                    if section not in text: completeness.append(f'{label}: missing required section {section!r}')
-                citations+=citation_errors(text,idx,str(path.relative_to(ROOT)))
+                for section in missing_sections(text,doc.get('required_sections',[])):
+                    completeness.append(f'{label}: missing required section {section!r}')
+                citations+=citation_errors(text,idx,rel)
                 rendered,errors=render_statistics(text,idx,doc.get('statistic_names',[]))
                 report_errors += [f'{label}: {error}' for error in errors]
                 if not errors and (has_stat_placeholders(text) or doc.get('statistic_names')):
-                    rendered_documents[path.relative_to(ROOT).as_posix()]=rendered
+                    rendered_documents[rel]=rendered
         except Exception as ex: index_errors.append(f'{ip.relative_to(ROOT)}: invalid structured index: {ex}')
     for p in files:
         text=p.read_text(encoding='utf8',errors='replace')
-        if has_stat_placeholders(text) and p not in index_docs: report_errors.append(f'{p.relative_to(ROOT)}: statistic placeholder has no indexed document record')
-        for ip in indices:
-            try: citations+=citation_errors(text,json.loads(ip.read_text(encoding='utf8')),p.relative_to(ROOT).as_posix())
-            except Exception as ex: citations.append(f'{ip}: {ex}')
+        if p.resolve() in index_docs: continue
+        rel=p.relative_to(ROOT).as_posix()
+        if has_stat_placeholders(text): report_errors.append(f'{rel}: statistic placeholder has no indexed document record')
+        if cited_evidence_ids(text): citations.append(f'{rel}: evidence citation has no indexed document record')
     vpolicy=ROOT/'docs/ci/version-policy.json'; schema=ROOT/'research/schema/v1/research-record.schema.json'
     version_errors=[]
     try:

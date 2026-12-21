@@ -1,7 +1,7 @@
 """Documentation checks; deterministic local checks are blocking, web probes are advisory."""
 from __future__ import annotations
-import hashlib, json, re, urllib.error, urllib.request, zipfile
-from pathlib import Path
+import hashlib, json, os, re, stat, urllib.error, urllib.request, zipfile
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 TERM_FILE=Path(__file__).resolve().parents[2]/'docs/ci/terms-v1.json'
@@ -56,20 +56,91 @@ def terminology(markdown: str, source='document.md'):
     return warnings
 
 
+def _markdown_lines(markdown):
+    """Yield original lines and whether their contents are outside block code."""
+    fence=None
+    for line in markdown.splitlines(keepends=True):
+        text=line.rstrip('\r\n')
+        marker=re.match(r'^ {0,3}(\x60{3,}|~{3,})(.*)$',text)
+        if marker:
+            token,tail=marker.groups()
+            if fence is None:
+                fence=token
+                yield line,False
+                continue
+            if token[0]==fence[0] and len(token)>=len(fence) and not tail.strip():
+                fence=None
+                yield line,False
+                continue
+        yield line,fence is None and not re.match(r'^(?: {4}| {0,3}\t)',text)
+
+
+def _markdown_body_lines(markdown):
+    for line,is_body in _markdown_lines(markdown):
+        yield line.rstrip('\r\n') if is_body else ''
+
+
+_INLINE_CODE=re.compile(r'(?<!\x60)(\x60+)(?!\x60).*?(?<!\x60)\1(?!\x60)')
+
+
+def _markdown_parts(markdown):
+    """Give all consumers the same code mask without changing literal text."""
+    for line,is_body in _markdown_lines(markdown):
+        if not is_body:
+            yield line,False
+            continue
+        cursor=0
+        for span in _INLINE_CODE.finditer(line):
+            yield line[cursor:span.start()],True
+            yield span[0],False
+            cursor=span.end()
+        yield line[cursor:],True
+
+
+def cited_evidence_ids(markdown):
+    return list(dict.fromkeys(
+        eid for part,editable in _markdown_parts(markdown) if editable
+        for eid in re.findall(r'\[@EVIDENCE:([A-Za-z0-9_.:-]+)\]',part)))
+
+
 def citation_errors(markdown: str, index: dict, source='document.md'):
     errors=[]; evidence={x['id']:x for x in index.get('evidence',[]) if isinstance(x,dict) and x.get('id')}
-    cited=re.findall(r'\[@EVIDENCE:([A-Za-z0-9_.:-]+)\]',markdown)
-    for eid in cited:
+    for eid in cited_evidence_ids(markdown):
         if eid not in evidence: errors.append(f'{source}: citation references unknown evidence id {eid}')
-    for eid in set(cited):
-        if eid in evidence and evidence[eid].get('state')!='available': errors.append(f'{source}: citation {eid} state is {evidence[eid].get("state")}, not available')
+        elif evidence[eid].get('state')!='available': errors.append(f'{source}: citation {eid} state is {evidence[eid].get("state")}, not available')
     return errors
 
 
+def missing_sections(markdown, required):
+    headings=[]; previous=''
+    for line in _markdown_body_lines(markdown):
+        heading=re.fullmatch(r' {0,3}#{1,6}[ \t]+(.+?)\s*',line)
+        if heading:
+            headings.append(re.sub(r'[ \t]+#+$','',heading[1]))
+            previous=''
+        elif re.fullmatch(r' {0,3}(?:=+|-+)[ \t]*',line):
+            if previous: headings.append(previous)
+            previous=''
+        else:
+            previous=line.strip()
+    # Count different sections against different headings. Reassign an earlier
+    # match when a later section has fewer possible headings.
+    assigned={}
+    def assign(section,seen):
+        for pos,title in enumerate(headings):
+            if pos in seen or not section.strip() or section not in title: continue
+            seen.add(pos)
+            if pos not in assigned or assign(assigned[pos],seen):
+                assigned[pos]=section
+                return True
+        return False
+    return [section for section in required if not assign(section,set())]
+
+
 def document_completeness(kind, markdown):
+    if kind=='report': kind='research_report'  # kind used by the research index Schema
     required={'research_report':['研究问题','方法','结果','局限'],'protocol':['研究问题','纳入','排除','统计'],'acceptance':['验收条件','证据','授权']}.get(kind,[])
-    missing=[x for x in required if x not in markdown]
-    return [f'{kind}: missing required section marker {x}' for x in missing]
+    return [f'{kind}: missing required section marker {x}' for x in missing_sections(markdown,required)]
 
 
 def version_consistency(policy: dict, schema: dict, root: Path, indexes=()):
@@ -89,17 +160,7 @@ def version_consistency(policy: dict, schema: dict, root: Path, indexes=()):
 
 
 def has_stat_placeholders(markdown: str):
-    found=False; fence=None
-    for line in markdown.splitlines():
-        marker=re.match(r'^\s*(`{3,}|~{3,})',line)
-        if marker:
-            token=marker.group(1)
-            if fence is None: fence=(token[0],len(token))
-            elif token[0]==fence[0] and len(token)>=fence[1]: fence=None
-            continue
-        if fence is not None: continue
-        if '{{stat:' in re.sub(r'(`+).*?\1','',line): found=True
-    return found
+    return any('{{stat:' in part for part,editable in _markdown_parts(markdown) if editable)
 
 
 def render_statistics(markdown: str, index: dict, required_names=()):
@@ -118,45 +179,78 @@ def render_statistics(markdown: str, index: dict, required_names=()):
         if name not in values:
             errors.append(f'unknown statistic placeholder {name!r}'); return match.group(0)
         return str(values[name])
-    rendered_lines=[]; fence=None
-    for line in markdown.splitlines(keepends=True):
-        marker=re.match(r'^\s*(`{3,}|~{3,})',line)
-        if marker:
-            token=marker.group(1)
-            if fence is None: fence=(token[0],len(token))
-            elif token[0]==fence[0] and len(token)>=fence[1]: fence=None
-            rendered_lines.append(line); continue
-        if fence is not None:
-            rendered_lines.append(line); continue
-        parts=re.split(r'(`+.*?`+)',line)
-        for i,part in enumerate(parts):
-            if i%2==0: part=re.sub(r'\{\{stat:([A-Za-z0-9_.:-]+)\}\}',replace,part)
-            rendered_lines.append(part)
-    rendered=''.join(rendered_lines)
+    rendered=''.join(re.sub(r'\{\{stat:([A-Za-z0-9_.:-]+)\}\}',replace,part) if editable else part
+                     for part,editable in _markdown_parts(markdown))
     if not isinstance(required_names,(list,tuple,set)): errors.append('required statistic names must be an array'); required_names=[]
     for name in required_names:
         if name not in used: errors.append(f'report must use {{stat:{name}}} for its structured value')
     return rendered,errors
 
 
+def _bundle_source_paths(root,out):
+    excluded={'.git','research-ci','docs-ci','research-ci-local','docs-ci-local','ci-report'}
+    def walk_error(error):
+        raise error
+    for directory,folders,names in os.walk(root,followlinks=False,onerror=walk_error):
+        directory=Path(directory)
+        if directory==out:
+            folders.clear()
+            continue
+        folders[:]=[name for name in folders if name not in excluded and
+                    directory/name!=out and not (directory/name).is_symlink()]
+        for name in names:
+            path=directory/name
+            rel=path.relative_to(root).as_posix()
+            # The root manifest is reserved for the freshly generated inventory.
+            if rel!='document-manifest.json' and path.suffix.lower() in {'.md','.json'}:
+                yield rel,path
+
+
+def _read_bundle_source(path,root):
+    original=path.lstat()
+    if not stat.S_ISREG(original.st_mode) or not path.resolve().is_relative_to(root):
+        return None
+    flags=os.O_RDONLY | getattr(os,'O_NOFOLLOW',0) | getattr(os,'O_BINARY',0) | getattr(os,'O_NONBLOCK',0)
+    with os.fdopen(os.open(path,flags),'rb') as handle:
+        opened=os.fstat(handle.fileno())
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(original,opened):
+            raise ValueError(f'bundle source changed during collection: {path.relative_to(root)}')
+        return handle.read()
+
+
 def build_bundle(root: Path, out: Path, generated_files=None):
-    root=root.resolve(); out=out.resolve(); generated={'research-ci','docs-ci','research-ci-local','docs-ci-local','ci-report'}
-    files=sorted(p for p in root.rglob('*') if p.is_file() and p.suffix.lower() in {'.md','.json'} and '.git' not in p.parts and not generated.intersection(p.relative_to(root).parts) and out not in p.parents)
-    entries=[]; built=[]
-    for p in files: entries.append({'path':p.relative_to(root).as_posix(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size})
+    root=root.resolve(); out=out.resolve()
+    entries=[]; built=[]; source_data=[]; generated_data=[]
+    used={'document-manifest.json'}
+    def claim(name):
+        if name in used:
+            raise ValueError(f'duplicate bundle member: {name}')
+        used.add(name)
+    for name,path in sorted(_bundle_source_paths(root,out)):
+        data=_read_bundle_source(path,root)
+        if data is None: continue
+        claim(name); source_data.append((name,data))
+        entries.append({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
     for rel,content in sorted((generated_files or {}).items()):
-        data=content.encode('utf8'); built.append({'path':f'_generated/{rel}','sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        path=PurePosixPath(rel)
+        if (not path.parts or path.is_absolute() or '..' in path.parts or '\\' in rel or '\x00' in rel
+                or path.as_posix()!=rel):
+            raise ValueError(f'invalid generated document path: {rel!r}')
+        name=f'_generated/{rel}'; claim(name)
+        data=content.encode('utf8'); generated_data.append((name,data))
+        built.append({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
     out.mkdir(parents=True,exist_ok=True); manifest={'format':'mria-docs-bundle/1','files':entries,'generated_files':built,'count':len(entries)+len(built)}
-    (out/'document-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    manifest_bytes=(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode('utf8')
+    (out/'document-manifest.json').write_bytes(manifest_bytes)
     archive=out/'mria-docs-bundle.zip'
     with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-        z.writestr('document-manifest.json',(out/'document-manifest.json').read_bytes())
-        for p in files:
-            info=zipfile.ZipInfo(p.relative_to(root).as_posix(),(1980,1,1,0,0,0)); info.compress_type=zipfile.ZIP_DEFLATED
-            z.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
-        for rel,content in sorted((generated_files or {}).items()):
-            info=zipfile.ZipInfo(f'_generated/{rel}',(1980,1,1,0,0,0)); info.compress_type=zipfile.ZIP_DEFLATED
-            z.writestr(info,content.encode('utf8'),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+        def write_entry(name,data):
+            info=zipfile.ZipInfo(name,(1980,1,1,0,0,0))
+            info.create_system=3
+            z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+        write_entry('document-manifest.json',manifest_bytes)
+        for name,data in source_data+generated_data:
+            write_entry(name,data)
     return manifest, hashlib.sha256(archive.read_bytes()).hexdigest()
 
 

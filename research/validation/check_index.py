@@ -116,6 +116,105 @@ def _unique(rows, key, where, errors):
         seen.add(val)
 
 
+def _eligible_case(case):
+    return (
+        case is not None
+        and case.get('admission') == 'included'
+        and case.get('calculation_eligible') is True
+        and case.get('configuration_status') == 'ready'
+    )
+
+
+def _is_blocked(exp, record, case):
+    return (
+        exp.get('configuration_blocked') is True
+        or record.get('configuration_blocked') is True
+        or (case is not None and case.get('configuration_status') == 'blocked')
+    )
+
+
+def _validate_m5e(gate, case_by, exp, results, sources, root, err):
+    # RP-005/RP-006 require two independent panels of at least three people.
+    # These checks only establish recorded links; independent review must verify
+    # actual identity, panel independence, and whether the authorization applies.
+    candidates = {
+        cid for cid, case in case_by.items()
+        if _eligible_case(case) and case.get('population') == 'candidate'
+    }
+    case_count = gate.get('real_case_count', 0)
+    if case_count <= 0 or len(candidates) < case_count:
+        err('stage_gate.real_case_count', 'M5-E accepted claim requires corresponding included real candidate cases eligible for calculation')
+
+    panels_by_case = {}
+    scored_model_arms = {}
+    reviewers_by_role = {'model': set(), 'reference': set()}
+    for record in exp.get('records', []):
+        cid = record['case_id']
+        reviewer = record.get('reviewer_id', '').strip()
+        group = record.get('independence_group', '').strip()
+        role = record.get('assigned_role')
+        if (
+            cid not in candidates or record['population'] != 'human_review'
+            or record.get('blind') is not True or not reviewer or not group
+            or role not in reviewers_by_role or _is_blocked(exp, record, case_by[cid])
+        ):
+            continue
+        if role == 'model' and (record.get('calculation_state') != 'computed' or record.get('included_in_statistics') is not True):
+            continue
+        if role == 'reference' and (record.get('calculation_state') in {'computed', 'blocked', 'unknown'} or record.get('included_in_statistics')):
+            continue
+        reviewers_by_role[role].add(reviewer)
+        panels_by_case.setdefault(cid, {'model': {}, 'reference': {}})[role].setdefault(group, set()).add(reviewer)
+        if role == 'model' and record['arm'] in {'A', 'B'} and record.get('scores'):
+            # RP-005 assigns A (old) and B (new) to the same reviewer; C/D reuse B.
+            # Recorded scores are not proof of actual submissions or independent seals.
+            scored_model_arms.setdefault((cid, reviewer), set()).add(record['arm'])
+
+    overlap = reviewers_by_role['model'] & reviewers_by_role['reference']
+    if overlap:
+        err('stage_gate.independent_reviewer_count', 'model and reference panels have overlapping reviewer IDs')
+    qualified_cases = {}
+    for cid, panels in panels_by_case.items():
+        model, reference = panels['model'], panels['reference']
+        if len(model) != 1 or len(reference) != 1 or model.keys() & reference.keys():
+            continue
+        model_members, reference_members = next(iter(model.values())), next(iter(reference.values()))
+        if any(scored_model_arms.get((cid, reviewer), set()) != {'A', 'B'} for reviewer in model_members):
+            err('stage_gate.independent_reviewer_count', f'{cid!r}: each model reviewer needs completed A and B scores')
+            continue
+        if not overlap and len(model_members) >= 3 and len(reference_members) >= 3:
+            qualified_cases[cid] = model_members | reference_members
+    if not qualified_cases or len(qualified_cases) < case_count:
+        err('stage_gate.independent_reviewer_count', 'M5-E requires two disjoint panels of at least three on the same eligible case')
+    gate_sources = gate.get('authorization_source_ids', [])
+    if not gate_sources:
+        err('stage_gate.authorization_source_ids', 'M5-E accepted claim requires recorded authorization')
+    documented = set()
+    for sid in gate_sources:
+        source = sources.get(sid)
+        if source is None:
+            err('stage_gate.authorization_source_ids', f'unknown authorization source {sid!r}')
+            continue
+        path = (root / source['path']).resolve()
+        if not source.get('sha256') or not path.is_relative_to(root.resolve()) or not path.is_file():
+            err('stage_gate.authorization_source_ids', 'authorization record needs a local file and SHA-256')
+            continue
+        documented.add(sid)
+    approved_cases = {
+        cid for result in results
+        if result['type'] == 'formal_ruling' and result['state'] == 'approved'
+        and result.get('authorization_source_id') in documented
+        for cid in result.get('case_ids', [])
+        if cid in qualified_cases
+    }
+    if not approved_cases or len(approved_cases) < case_count:
+        err('stage_gate', 'formal stage ruling must be an approved ruling covering the same eligible case with a registered gate authorization')
+    reviewers = set().union(*(qualified_cases[cid] for cid in approved_cases))
+    declared_reviewers = gate.get('independent_reviewer_count', 0)
+    if declared_reviewers < 6 or len(reviewers) < declared_reviewers:
+        err('stage_gate.independent_reviewer_count', 'M5-E accepted claim requires distinct human reviewer records on approved cases')
+
+
 def semantic_errors(data: dict, root: Path) -> list[str]:
     e=[]
     def err(loc,msg): e.append(f'{loc}: {msg}')
@@ -154,6 +253,8 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
         for eid in c.get('evidence_ids',[]):
             if eid not in ev: err(f'cases[{i}].evidence_ids',f'unknown evidence {eid!r}')
     exp=data.get('experiment')
+    usable_experiment_cases=set()
+    usable_cases_by_result={}
     if exp:
         arms=exp.get('arms',[])
         if len(arms)!=4 or set(arms)!=ARMS: err('experiment.arms','must contain A, B, C, D exactly once')
@@ -164,15 +265,25 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             keys.add(key)
             c=case_by.get(cid)
             if c is None: err(f'{loc}.case_id',f'unknown case {cid!r}')
-            elif not c.get('calculation_eligible') and r.get('included_in_statistics'): err(loc,'ineligible case cannot be counted')
-            elif c.get('configuration_status')=='blocked' and (r.get('calculation_state')=='computed' or r.get('included_in_statistics')): err(loc,'configuration-blocked case cannot compute or enter statistics')
+            computed=r.get('calculation_state')=='computed'
+            counted=r.get('included_in_statistics') is True
+            if c and not _eligible_case(c):
+                if computed: err(loc,'ineligible case cannot compute')
+                if counted: err(loc,'ineligible case cannot be counted')
             if arm not in ARMS: err(f'{loc}.arm',f'invalid arm {arm!r}')
-            blocked=exp.get('configuration_blocked') is True or r.get('configuration_blocked') is True or (c and c.get('configuration_status')=='blocked')
-            if blocked and r.get('calculation_state')=='computed': err(loc,'configuration-blocked experiment/case cannot compute results')
-            if blocked and r.get('included_in_statistics'): err(loc,'configuration-blocked experiment/case cannot enter statistics')
+            blocked=_is_blocked(exp,r,c)
+            if blocked and computed:
+                err(loc,'configuration-blocked case cannot compute results' if c and c.get('configuration_status')=='blocked' else 'configuration-blocked experiment/case cannot compute results')
+            if blocked and counted: err(loc,'configuration-blocked experiment/case cannot enter statistics')
+            if counted and not computed: err(loc,'only computed records can enter statistics')
+            if computed and not blocked and _eligible_case(c):
+                usable_experiment_cases.add(cid)
+                if r.get('result_id'): usable_cases_by_result.setdefault(r['result_id'],set()).add(cid)
             if r.get('population') not in POPS: err(f'{loc}.population','invalid population classification')
-            if r.get('population') in {'constructed','ai_trial'} and r.get('included_in_statistics'): err(loc,'constructed/AI trial cannot count as human validation')
-            if r.get('population')=='human_review' and not reviewer: err(loc+'.reviewer_id','human review record needs reviewer identity')
+            if r.get('population') in {'constructed','ai_trial'} and counted: err(loc,'constructed/AI trial cannot count as human validation')
+            if r.get('population')=='human_review' and counted and (not _eligible_case(c) or c.get('population')!='candidate'):
+                err(loc,'human statistics require an eligible candidate case')
+            if r.get('population')=='human_review' and not (reviewer or '').strip(): err(loc+'.reviewer_id','human review record needs reviewer identity')
             if r.get('population')=='human_review' and r.get('blind') is not True: err(loc+'.blind','human review must be recorded blind before unblinding')
             if r.get('assignment_order') is not None: orders.append(r['assignment_order'])
             for score in r.get('scores',{}).values():
@@ -194,13 +305,19 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
         if plan.get('locked_at') and not plan.get('lock_sha256'): err('analysis_plan.lock_sha256','locked plan requires immutable SHA-256')
         if plan.get('locked_at') and plan.get('source_id') in src:
             pinned=src[plan['source_id']].get('sha256')
-            if pinned and pinned!=plan.get('lock_sha256'): err('analysis_plan.lock_sha256','lock hash differs from preregistration source hash')
+            if plan.get('status')=='preregistered' and not pinned:
+                err('analysis_plan.lock_sha256','preregistration source needs a SHA-256')
+            elif pinned and pinned.lower()!=(plan.get('lock_sha256') or '').lower():
+                err('analysis_plan.lock_sha256','lock hash differs from preregistration source hash')
     stats=data.get('statistics',[]); names=[s.get('name') for s in stats]
     if len(names)!=len(set(names)): err('statistics','duplicate statistic names make report mapping ambiguous')
     for i,s in enumerate(stats):
+        if s.get('analysis_type')=='confirmatory':
+            if not plan or plan.get('status')!='preregistered':
+                err(f'statistics[{i}]','confirmatory analysis requires preregistered plan')
+            if not s.get('method'):
+                err(f'statistics[{i}].method','confirmatory statistic requires a method')
         if plan:
-            if s.get('analysis_type')=='confirmatory' and plan.get('status')!='preregistered': err(f'statistics[{i}]','confirmatory analysis requires preregistered plan')
-            if s.get('analysis_type')=='confirmatory' and not s.get('method'): err(f'statistics[{i}].method','confirmatory statistic requires a method')
             if s.get('analysis_type')=='confirmatory' and plan.get('methods') and s.get('method') not in plan['methods']: err(f'statistics[{i}].method','method was not preregistered')
             if s.get('analysis_type')=='confirmatory' and plan.get('missing_data_rule') and s.get('missing_data_rule')!=plan['missing_data_rule']: err(f'statistics[{i}].missing_data_rule','differs from preregistered missing-data rule')
             if s.get('stratum') and s.get('stratum') not in plan.get('strata',[]): err(f'statistics[{i}].stratum','stratum was not preregistered')
@@ -229,19 +346,56 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
     conclusions=data.get('conclusions',[]); _unique(conclusions,'id','conclusions',e)
     exp_case_ids={r.get('case_id') for r in (exp or {}).get('records',[])}
     result_rows=data.get('results',[]); _unique(result_rows,'id','results',e)
-    result_ids={r.get('id') for r in result_rows}; stat_names=set(names)
+    result_by={r.get('id'):r for r in result_rows}; stat_names=set(names)
+    stat_cases={s['name']:set(s.get('case_ids',[])) for s in stats}
     for i,r in enumerate(result_rows):
-        if r.get('type')=='formal_ruling' and r.get('state')=='approved' and not r.get('authorization_source_id'):
+        sid=r.get('authorization_source_id')
+        if r.get('type')=='formal_ruling' and r.get('state')=='approved' and not sid:
             err(f'results[{i}].authorization_source_id','approved formal ruling needs an authorization record')
+        if sid is not None and sid not in src:
+            err(f'results[{i}].authorization_source_id',f'unknown authorization source {sid!r}')
+        for cid in r.get('case_ids',[]):
+            if cid not in case_by: err(f'results[{i}].case_ids',f'unknown case {cid!r}')
         for name in r.get('statistic_names',[]):
             if name not in stat_names: err(f'results[{i}].statistic_names',f'unknown statistic {name!r}')
+    for i,r in enumerate((exp or {}).get('records',[])):
+        rid=r.get('result_id')
+        if rid is None: continue
+        if rid not in result_by:
+            err(f'experiment.records[{i}].result_id',f'unknown result {rid!r}')
+        elif result_by[rid].get('case_ids') and r.get('case_id') not in result_by[rid]['case_ids']:
+            err(f'experiment.records[{i}].result_id',f'result {rid!r} does not reference this case')
     for i,c in enumerate(conclusions):
         for eid in c.get('evidence_ids',[]):
             if eid not in ev: err(f'conclusions[{i}].evidence_ids',f'unknown evidence {eid!r}')
         for cid in c.get('experiment_case_ids',[]):
-            if cid not in exp_case_ids: err(f'conclusions[{i}].experiment_case_ids',f'no corresponding experimental record for {cid!r}')
+            if cid not in exp_case_ids:
+                err(f'conclusions[{i}].experiment_case_ids',f'no corresponding experimental record for {cid!r}')
+            elif cid not in usable_experiment_cases:
+                err(f'conclusions[{i}].experiment_case_ids',f'no usable computed experiment record for {cid!r}')
+        case_scope=set(c.get('experiment_case_ids',[]))
         for rid in c.get('result_ids',[]):
-            if rid not in result_ids: err(f'conclusions[{i}].result_ids',f'unknown result {rid!r}')
+            loc=f'conclusions[{i}].result_ids'
+            result=result_by.get(rid)
+            if result is None:
+                err(loc,f'unknown result {rid!r}')
+                continue
+            result_cases=set(result.get('case_ids',[])) | usable_cases_by_result.get(rid,set())
+            if result['type']=='formal_ruling':
+                if result['state']!='approved':
+                    err(loc,f'formal ruling must be approved to support a conclusion: {rid!r}')
+                    continue
+                if not result_cases: err(loc,f'approved formal ruling needs case support: {rid!r}')
+            else:
+                if result['state']!='computed':
+                    err(loc,f'uncomputed research result cannot support a conclusion: {rid!r}')
+                    continue
+                statistic_cases=set().union(*(stat_cases.get(name,set()) for name in result.get('statistic_names',[])))
+                result_cases |= statistic_cases
+                if not result_cases or not result_cases <= usable_experiment_cases:
+                    err(loc,f'computed research result needs traceable usable case support: {rid!r}')
+            if case_scope and not result_cases <= case_scope:
+                err(loc,f'result cases lie outside the conclusion case scope: {rid!r}')
         for name in c.get('statistic_names',[]):
             if name not in stat_names: err(f'conclusions[{i}].statistic_names',f'unknown statistic {name!r}')
     conclusion_ids={c.get('id') for c in conclusions}
@@ -274,14 +428,7 @@ def semantic_errors(data: dict, root: Path) -> list[str]:
             if name not in stat_names: err(f'documents[{i}].statistic_names',f'unknown statistic {name!r}')
     gate=data.get('stage_gate',{})
     if gate.get('claimed_state')=='accepted' and gate.get('claimed_stage')=='M5-E':
-        actual_cases={c.get('id') for c in cases if c.get('population')=='candidate' and c.get('admission')=='included'}
-        actual_reviewers={r.get('reviewer_id') for r in (exp or {}).get('records',[]) if r.get('population')=='human_review' and r.get('reviewer_id')}
-        if gate.get('real_case_count',0)<=0 or len(actual_cases)<gate.get('real_case_count',0): err('stage_gate.real_case_count','M5-E accepted claim requires corresponding included real candidate cases')
-        if gate.get('independent_reviewer_count',0)<2 or len(actual_reviewers)<gate.get('independent_reviewer_count',0): err('stage_gate.independent_reviewer_count','M5-E accepted claim requires distinct human reviewer records')
-        if not gate.get('authorization_source_ids'): err('stage_gate.authorization_source_ids','M5-E accepted claim requires recorded authorization')
-        for sid in gate.get('authorization_source_ids',[]):
-            if sid not in src: err('stage_gate.authorization_source_ids',f'unknown authorization source {sid!r}')
-        if not any(r.get('type')=='formal_ruling' and r.get('state')=='approved' for r in result_rows): err('stage_gate','research result cannot substitute for approved formal stage ruling')
+        _validate_m5e(gate,case_by,exp or {},result_rows,src,root,err)
     computed={s['name']:s.get('value') for s in stats if s.get('name')}
     for name,value in data.get('report_numbers',{}).items():
         if names.count(name)>1: err(f'report_numbers.{name}','ambiguous: statistic name is duplicated')

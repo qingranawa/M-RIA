@@ -2,7 +2,7 @@ import copy, json, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors
+from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report
 
 ROOT=Path(__file__).resolve().parents[2]
 class QualityMatrixTests(unittest.TestCase):
@@ -77,5 +77,67 @@ class QualityMatrixTests(unittest.TestCase):
         self.assertIn('changed','\n'.join(parameter_integrity_errors('W7 = dict(zip(GROUPS, (25, 15, 20, 10, 10, 15, 6)))','70 分线',True)))
         errors='\n'.join(parameter_integrity_errors('', '', False))
         self.assertIn('missing',errors); self.assertIn('threshold marker',errors); self.assertIn('baseline integrity',errors)
+
+class DocumentationOwnershipTests(unittest.TestCase):
+    def documentation_report(self, changes, documents, indexes):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)/'repository'; index_dir=root/'research/indexes'; index_dir.mkdir(parents=True)
+            for rel,text in documents.items():
+                (root/rel).write_text(text,encoding='utf8')
+            for study,rel,evidence in indexes:
+                data={'schema_version':'1.0.0','study_id':study,'stage':'M5-P','status':'active',
+                      'sources':[{'id':'s','path':'source.md','kind':'legacy_document'}],
+                      'evidence':[{'id':eid,'source_id':'s','state':state,**(
+                          {'locator':'p1','sha256':'a'*64} if state=='available' else {})}
+                          for eid,state in evidence],
+                      'documents':([{'id':'doc','path':rel,'kind':'other','required_sections':['限定范围']}]
+                                   if rel else [])}
+                (index_dir/f'{study}.json').write_text(json.dumps(data),encoding='utf8')
+            target='source.md'; (root/target).write_text('# 合成来源\n',encoding='utf8')
+            with patch('research.validation.quality.ROOT',root),patch(
+                'research.validation.quality.changed_markdown',return_value=([root/rel for rel in changes],[])):
+                report=docs_report(Path(t)/'output')
+            return {row['id']:row for row in report['checks']}
+
+    def test_dci04_validates_each_report_against_its_own_index_only(self):
+        findings=self.documentation_report(['a.md','b.md'],{
+            'a.md':'# 限定范围\n[@EVIDENCE:shared]\n',
+            'b.md':'# 限定范围\n[@EVIDENCE:b-only]\n'},[
+                ('study-a','a.md',[('shared','available')]),
+                ('study-b','b.md',[('shared','not_obtained'),('b-only','available')])])
+        self.assertEqual(findings['DCI-04']['status'],'PASS',findings['DCI-04']['errors'])
+
+    def test_dci04_rejects_evidence_from_another_index(self):
+        findings=self.documentation_report(['a.md'],{
+            'a.md':'# 限定范围\n[@EVIDENCE:b-only]\n',
+            'b.md':'# 限定范围\n'},[
+                ('study-a','a.md',[('a-only','available')]),
+                ('study-b','b.md',[('b-only','available')])])
+        self.assertEqual(findings['DCI-04']['status'],'ERROR')
+        self.assertEqual(len(findings['DCI-04']['errors']),1)
+        self.assertIn('unknown evidence id b-only',findings['DCI-04']['errors'][0])
+
+    def test_dci04_rejects_unowned_citation_without_an_index(self):
+        findings=self.documentation_report(['a.md'],{'a.md':'[@EVIDENCE:unknown]\n'},[])
+        self.assertEqual(findings['DCI-04']['status'],'ERROR')
+        self.assertIn('no indexed document record',' '.join(findings['DCI-04']['errors']))
+
+    def test_dci04_rejects_ambiguous_document_ownership(self):
+        findings=self.documentation_report(['a.md'],{'a.md':'# 限定范围\n[@EVIDENCE:shared]\n'},[
+            ('study-a','a.md',[('shared','available')]),
+            ('study-b','a.md',[('shared','available')])])
+        self.assertEqual(findings['DCI-04']['status'],'ERROR')
+        self.assertIn('ambiguous',' '.join(findings['DCI-04']['errors']))
+
+    def test_dci04_ignores_code_examples_not_citations(self):
+        findings=self.documentation_report(['a.md'],{'a.md':
+            '`[@EVIDENCE:inline]`\n\n```text\n[@EVIDENCE:fenced]\n```\n'},[])
+        self.assertEqual(findings['DCI-04']['status'],'NOTICE')
+
+    def test_dci08_explicit_required_section_must_be_a_heading(self):
+        findings=self.documentation_report(['a.md'],{'a.md':'# 其他\n文中提及限定范围。\n'},[
+            ('study-a','a.md',[])])
+        self.assertEqual(findings['DCI-08']['status'],'ERROR')
+        self.assertEqual(findings['DCI-08']['errors'],["research/indexes/study-a.json -> a.md: missing required section '限定范围'"])
 
 if __name__=='__main__': unittest.main()

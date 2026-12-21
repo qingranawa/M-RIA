@@ -23,14 +23,72 @@ class DocCheckTests(unittest.TestCase):
         idx={'evidence':[{'id':'e1','state':'not_obtained'}]}
         self.assertTrue(citation_errors('[@EVIDENCE:e1] [@EVIDENCE:missing]',idx))
     def test_document_required_sections(self):
-        self.assertEqual(len(document_completeness('research_report','研究问题 方法 结果 局限')),0)
+        self.assertEqual(document_completeness('research_report',
+            '## 研究问题\n\n## 研究方法 ###\n\n实验结果\n--------\n\n## 局限\n'),[])
+        prose='研究问题 方法 结果 局限'
+        self.assertEqual(len(document_completeness('research_report',prose)),4)
+        self.assertEqual(len(document_completeness('report',prose)),4)
+        self.assertEqual(len(document_completeness('report',
+            '```markdown\n## 研究问题\n## 方法\n## 结果\n## 局限\n```\n')),4)
         self.assertEqual(len(document_completeness('protocol','')),4)
+    def test_document_sections_cannot_all_be_satisfied_by_one_heading(self):
+        self.assertEqual(len(document_completeness('report','## 研究问题 方法 结果 局限\n')),3)
+
     def test_deterministic_build_bundle(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t)/'src'; root.mkdir(); (root/'a.md').write_text('# A\n'); generated=root/'research-ci'; generated.mkdir(); (generated/'quality.json').write_text('{}'); out=Path(t)/'out'
-            m1,h1=build_bundle(root,out,{'reports/result.md':'# Result 2\n'}); h2=build_bundle(root,out,{'reports/result.md':'# Result 2\n'})[1]
+            with patch('zipfile.time.localtime',return_value=(2020,1,2,3,4,6,0,0,0)):
+                m1,h1=build_bundle(root,out,{'reports/result.md':'# Result 2\n'})
+            with patch('zipfile.time.localtime',return_value=(2025,7,8,9,10,12,0,0,0)):
+                h2=build_bundle(root,out,{'reports/result.md':'# Result 2\n'})[1]
             self.assertEqual(h1,h2); self.assertEqual(m1['count'],2); self.assertEqual(m1['files'][0]['path'],'a.md')
             with zipfile.ZipFile(out/'mria-docs-bundle.zip') as z: self.assertEqual(z.read('_generated/reports/result.md'),b'# Result 2\n')
+    def test_bundle_uses_only_its_generated_manifest(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)/'src'; root.mkdir(); out=Path(t)/'out'
+            (root/'document-manifest.json').write_text('{"local":"separate source"}')
+            (root/'a.md').write_text('# A\n')
+            manifest,_=build_bundle(root,out)
+            with zipfile.ZipFile(out/'mria-docs-bundle.zip') as z:
+                self.assertEqual(z.namelist().count('document-manifest.json'),1)
+                self.assertEqual(z.read('document-manifest.json'),
+                                 (out/'document-manifest.json').read_bytes())
+            self.assertEqual([x['path'] for x in manifest['files']],['a.md'])
+
+    def test_bundle_rejects_conflicting_or_noncanonical_generated_name(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)/'src'; root.mkdir(); out=Path(t)/'out'
+            generated=root/'_generated'; generated.mkdir()
+            (generated/'view.md').write_text('# Source\n')
+            with self.assertRaisesRegex(ValueError,'duplicate bundle member'):
+                build_bundle(root,out,{'view.md':'# Rendered\n'})
+            with self.assertRaisesRegex(ValueError,'invalid generated document path'):
+                build_bundle(root,out,{'reports//view.md':'# Rendered\n'})
+
+    def test_bundle_skips_symbolic_links_to_regular_sources(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)/'src'; root.mkdir(); out=Path(t)/'out'
+            nested=root/'ordinary'; nested.mkdir()
+            target=nested/'source.md'; target.write_text('# A\n')
+            try:
+                (root/'linked.md').symlink_to(target)
+                (root/'linked-dir').symlink_to(nested,target_is_directory=True)
+            except (NotImplementedError,OSError) as ex:
+                self.skipTest(f'symlinks unavailable: {ex}')
+            manifest,_=build_bundle(root,out)
+            self.assertEqual([x['path'] for x in manifest['files']],['ordinary/source.md'])
+            with zipfile.ZipFile(out/'mria-docs-bundle.zip') as z:
+                self.assertEqual(z.namelist(),['document-manifest.json','ordinary/source.md'])
+
+    def test_statistics_ignores_indented_examples_in_detection_and_rendering(self):
+        text='    {{stat:known}}\r\n\n \t{{stat:unknown}}\n\t{{stat:known}}\n'
+        idx={'statistics':[{'name':'known','value':3}]}
+        self.assertFalse(has_stat_placeholders(text))
+        self.assertEqual(render_statistics(text,idx),(text,[]))
+        self.assertIn('must use',' '.join(render_statistics(text,idx,['known'])[1]))
+        self.assertEqual(render_statistics(text+'\nValue {{stat:known}}\n',idx,['known']),
+                         (text+'\nValue 3\n',[]))
+
     def test_traceability_index_emits_machine_graph_and_empty_notice(self):
         idx={'study_id':'s','sources':[{'id':'src','path':'p'}],'evidence':[{'id':'e','source_id':'src'}],'cases':[{'id':'c','evidence_ids':['e']}],'conclusions':[{'id':'claim','text':'x','evidence_ids':['e'],'experiment_case_ids':['c']}] }
         graph=traceability_index([idx]); self.assertTrue(any(x['relation']=='supports_conclusion' for x in graph['edges']))
