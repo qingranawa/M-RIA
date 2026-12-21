@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 from fractions import Fraction
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -84,6 +85,57 @@ class Round4ContractTest(unittest.TestCase):
         self.assertTrue(row['threshold_crossed'])
         self.assertTrue(row['I_changed'])
         self.assertTrue(row['G1_changed'])
+
+    def test_reported_measurements_are_bound_to_replayed_engine_outcomes(self):
+        row = self.results['single_factor_trials'][0]
+        self.assertEqual(row['trial_id'], 'T0001-directional-E03-down')
+        base = self.results['baseline_runs'][row['baseline_key']]
+        report = {'baseline_runs': {row['baseline_key']: base},
+                  'single_factor_trials': [row], 'evidence_link_trials': [],
+                  'G1_controls': [], 'joint_experiments': []}
+        # Read two unchanged, synthetic reference packs; link summaries to the actual
+        # engine outcomes, not to the corresponding values in results.json.
+        replayed = {}
+        with study.r3.frozen_suite() as (m5, m4):
+            for source in (base, row):
+                pack = study.read_pack(ARCHIVE, source)
+                restored = m5.E.restore_archive(pack['archive'], pack['archive_sha256'],
+                                                {**m4.ROLES, 'r3': ['reviewer']}, m4.AUTH)
+                outcome = restored.replay(pack['run_sha256'])
+                replayed[source['pack']['file']] = study.replay_measurements(pack, outcome, m5)
+        study.verify_replayed_measurements(report, replayed)
+
+        def replace_case(report, path, value):
+            leaf = report
+            for key in path[:-1]:
+                leaf = leaf[key]
+            leaf[path[-1]] = value
+
+        trial = ('single_factor_trials', 0)
+        for path, value in (
+            (trial + ('arm_delta', 'B', 'lower'), '999'),
+            (trial + ('arm_delta', 'B', 'upper'), '999'),
+            (trial + ('arm_delta', 'B', 'relative_upper'), '999'),
+            (trial + ('arm_delta', 'B', 'base_distance'), '999'),
+            (trial + ('indicator_delta',), '999'),
+            (trial + ('unknown_width', 'B'), '999'),
+            (trial + ('after_arms', 'B', 'hi'), '999'),
+            (('baseline_runs', row['baseline_key'], 'sqs', row['indicator']), '999'),
+        ):
+            with self.subTest(path=path):
+                damaged = deepcopy(report)
+                replace_case(damaged, path, value)
+                with self.assertRaisesRegex(AssertionError, 'replay'):
+                    study.verify_replayed_measurements(damaged, replayed)
+
+        # Even a mutually consistent change to the reported after-value and its
+        # recomputed delta must not pass if they no longer match the engine.
+        damaged = deepcopy(report)
+        variant = damaged['single_factor_trials'][0]
+        variant['after_arms']['B']['lo'] = variant['after_arms']['B']['hi'] = '999'
+        variant['arm_delta'] = study.arm_delta(base, {'arms': variant['after_arms']})
+        with self.assertRaisesRegex(AssertionError, 'replay'):
+            study.verify_replayed_measurements(damaged, replayed)
 
     def test_only_one_registered_fact_is_changed_per_valid_single_factor_trial(self):
         rows = [r for r in self.results['single_factor_trials'] if r['status'] == 'VALID']
