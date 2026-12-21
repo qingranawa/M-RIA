@@ -13,6 +13,10 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 SERIES = {'CORE','IRRM','JR','RICM','G2','G3','POST','EVD','PART','CFG','SEC','AI','ENG','DEV'}
 MODULES = SERIES - {'JR'}
+CI_MAIN_WORKFLOWS = frozenset({
+    '.github/workflows/docs.yml', '.github/workflows/docs.yaml',
+    '.github/workflows/research.yml', '.github/workflows/research.yaml',
+})
 
 
 def load_registry():
@@ -261,7 +265,27 @@ def check_formal(data, root):
     return errors
 
 
-def valid_branch_path(head, base, *, pr=None, state=None, changed=None, exceptions=None, root=ROOT):
+def same_repository_pr(payload, head, base, repository):
+    """核对 CI 环境标识和事件中的源、目标仓库与引用。"""
+    repo = payload.get('repository') or {}
+    pr_data = payload.get('pull_request') or {}
+    if not repository or repo.get('full_name') != repository:
+        return False
+    repo_id = repo.get('id')
+    if type(repo_id) is not int or repo_id <= 0:
+        return False
+    for side, ref in (('head', head), ('base', base)):
+        info = pr_data.get(side) or {}
+        member = info.get('repo') or {}
+        member_id = member.get('id')
+        if (info.get('ref') != ref or type(member_id) is not int or member_id != repo_id
+                or member.get('full_name') != repository):
+            return False
+    return True
+
+
+def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
+                      exceptions=None, root=ROOT, same_repository=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
     if (head, base) in {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}:
         allowed = {'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
@@ -270,6 +294,12 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None, exceptio
                    'engineering/GOVERNANCE.md', 'engineering/governance_check.py',
                    'engineering/governance_test.py', 'engineering/governance_registry.json'}
         return changed is None or bool(changed) and all(p in allowed for p in changed)
+    if (base == 'main' and re.fullmatch(r'ci/[^/\s]+', head)
+            and same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+            and changed and all(p in CI_MAIN_WORKFLOWS for p in changed)):
+        return True
+    if (head, base) == ('main', 'release/v0.0.1'):
+        return same_repository is True and type(pr) is int and pr > 0 and state == 'open' and bool(changed)
     if re.fullmatch(r'release/v\d+\.\d+\.\d+', head) and base == 'main': return True
     if head == 'main' and base in {s+'/dev' for s in MODULES}: return True
     if re.fullmatch(r'release/v\d+\.\d+\.\d+',base) and head in {s+'/dev' for s in MODULES}: return True
@@ -323,6 +353,7 @@ def main():
     parser.add_argument('--state')
     parser.add_argument('--changed', action='append')
     args = parser.parse_args()
+    same_repository = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -331,7 +362,10 @@ def main():
             payload = json.loads(Path(event).read_text(encoding='utf-8'))
             args.pr = payload.get('number')
             args.state = payload.get('pull_request', {}).get('state')
-            proc = subprocess.run(['git','diff','--name-only','-z', 'origin/'+args.base+'...HEAD'], cwd=ROOT, capture_output=True)
+            same_repository = os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' and same_repository_pr(
+                payload, args.head, args.base, os.environ.get('GITHUB_REPOSITORY'))
+            # 重命名按删除和新增处理，核验原路径和目标路径。
+            proc = subprocess.run(['git','diff','--no-renames','--name-only','-z', 'origin/'+args.base+'...HEAD'], cwd=ROOT, capture_output=True)
             if proc.returncode: print('无法核对 PR 变更范围', file=sys.stderr); return 1
             args.changed = [x.decode('utf-8') for x in proc.stdout.split(b'\0') if x]
     errors = check_registry(load_registry(), ROOT)
@@ -339,7 +373,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', [])): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 

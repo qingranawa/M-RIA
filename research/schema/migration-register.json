@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "policy": "No backfill or inferred historical values. Existing source artifacts stay authoritative.",
+  "out_of_scope_until_structured": [
+    {"scope": "M1-M4 protocol and archive source records", "verification": "existing seven-stage frozen regression replay", "migration": "prospective indexing only"},
+    {"scope": "M5 v0.4 synthetic fixture internals", "verification": "existing frozen M5 validator and regression replay", "migration": "not duplicated in index"},
+    {"scope": "PREP-01/PREP-02 screening CSV and human research documents", "verification": "source existence and CSV/document review only", "migration": "prospective case/evidence IDs; no inferred permissions or outcomes"},
+    {"scope": "Human review and empirical results not yet obtained", "verification": "not asserted", "migration": "record not_obtained or unknown when indexed"}
+  ]
+}
