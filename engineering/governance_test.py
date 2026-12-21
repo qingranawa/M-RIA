@@ -60,12 +60,19 @@ class GovernanceTest(unittest.TestCase):
         good = [('JR01/001-test','IRRM/dev'),
                 ('IRRM/M6','IRRM/dev'), ('IRRM/dev','release/v1.2.3'),
                 ('release/v1.2.3','main'), ('main','IRRM/dev')]
+        good += [('CORE/dev','governance/integration'), ('governance/integration','main')]
         for head, base in good:
             self.assertTrue(g.valid_branch_path(head, base), (head, base))
         self.assertTrue(g.valid_branch_path('CORE/001-governance-and-layout','main', pr=6, state='open', changed=['README.md'], exceptions=self.data['branch_exceptions']))
         for head, base in [('JR01/001-test','main'), ('IRRM/M6','G2/dev'),
                            ('IRRM/dev','main'), ('foo/','IRRM/dev')]:
             self.assertFalse(g.valid_branch_path(head, base), (head, base))
+
+    def test_governance_integration_scope(self):
+        self.assertTrue(g.valid_branch_path('governance/integration','main',changed=['docs/governance.md']))
+        self.assertFalse(g.valid_branch_path('governance/integration','main',changed=['standards/model.md']))
+        self.assertFalse(g.valid_branch_path('CORE/dev','main',changed=['docs/governance.md']))
+        self.assertFalse(g.valid_branch_path('IRRM/dev','governance/integration'))
 
     def test_historical_mapping_must_match(self):
         data = copy.deepcopy(self.data)
