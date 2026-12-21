@@ -74,6 +74,75 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('CORE/dev','main',changed=['docs/governance.md']))
         self.assertFalse(g.valid_branch_path('IRRM/dev','governance/integration'))
 
+    def test_ci_main_direct_workflow_pr(self):
+        for head in ('ci/research-documentation', 'ci/更新文档检查'):
+            with self.subTest(head=head):
+                self.assertTrue(g.valid_branch_path(
+                    head, 'main', pr=27, state='open',
+                    changed=['.github/workflows/docs.yml', '.github/workflows/research.yaml']))
+
+    def test_ci_main_direct_does_not_accept_other_branches_or_pr_states(self):
+        for head, base, pr, state in (
+            ('CI/research', 'main', 27, 'open'), ('ci/research/extra', 'main', 27, 'open'),
+            ('ci/', 'main', 27, 'open'), ('ci/research', 'ENG/dev', 27, 'open'),
+            ('ci/research', 'main', None, 'open'), ('ci/research', 'main', 0, 'open'),
+            ('ci/research', 'main', 27, None), ('ci/research', 'main', 27, 'closed'),
+        ):
+            with self.subTest(head=head, base=base, pr=pr, state=state):
+                self.assertFalse(g.valid_branch_path(
+                    head, base, pr=pr, state=state, changed=['.github/workflows/docs.yml']))
+
+    def test_ci_main_direct_fails_without_complete_allowed_paths(self):
+        for paths in (None, [], ['.github/workflows/other.yml'],
+                      ['.github/workflows/acceptance.yml', '.github/workflows/docs.yml'],
+                      ['.github/workflows/sub/docs.yml'], ['.github/workflows/docs.yaml.disabled'],
+                      ['./.github/workflows/docs.yml'], ['/.github/workflows/docs.yml'],
+                      ['.github/workflows/../workflows/docs.yml'], ['.github\\workflows\\docs.yml'],
+                      ['.github/workflows/docs.yml', 'research/schema/study.schema.json'],
+                      ['.github/workflows/docs.yml', 'standards/model.md'],
+                      ['.github/workflows/docs.yml', 'engineering/engine_input.py'],
+                      ['.github/workflows/docs.yml', 'engineering/governance_check.py'],
+                      ['.github/workflows/docs.yml', 'engineering/governance_registry.json'],
+                      ['.github/workflows/docs.yml', '.github/CODEOWNERS']):
+            with self.subTest(paths=paths):
+                self.assertFalse(g.valid_branch_path(
+                    'ci/research', 'main', pr=27, state='open', changed=paths))
+
+    def test_release_baseline_sync_requires_same_repository_open_pr(self):
+        state = {'pr': 28, 'state': 'open', 'changed': ['docs/ci/checks.md'], 'same_repository': True}
+        self.assertTrue(g.valid_branch_path('main', 'release/v0.0.1', **state))
+        for head, base in [('ci/test', 'release/v0.0.1'), ('main', 'release/v0.0.2'),
+                           ('main', 'release/v1.2.3')]:
+            with self.subTest(head=head, base=base):
+                self.assertFalse(g.valid_branch_path(head, base, **state))
+        for override in ({'same_repository': False}, {'state': 'closed'}, {'pr': None},
+                         {'pr': True}, {'pr': 0}, {'changed': []}, {'changed': None}):
+            with self.subTest(override=override):
+                self.assertFalse(g.valid_branch_path('main', 'release/v0.0.1', **(state | override)))
+        self.assertFalse(g.valid_branch_path('main', 'release/v0.0.1'))
+
+    def test_release_sync_event_matches_repository_and_refs(self):
+        repo = {'id': 1474344477, 'full_name': 'qingranawa/M-RIA'}
+        event = {
+            'repository': repo.copy(),
+            'pull_request': {
+                'head': {'ref': 'main', 'repo': repo.copy()},
+                'base': {'ref': 'release/v0.0.1', 'repo': repo.copy()},
+            },
+        }
+        def is_same(payload, repository=repo['full_name']):
+            return g.same_repository_pr(payload, 'main', 'release/v0.0.1', repository)
+        self.assertTrue(is_same(event))
+        self.assertFalse(is_same(event, repository='someone/M-RIA'))
+        self.assertFalse(is_same(event, repository=None))
+        for side, key, value in [('head', 'repo', {'id': 14, 'full_name': 'someone/M-RIA'}),
+                                 ('base', 'repo', None), ('head', 'ref', 'not-main'),
+                                 ('base', 'ref', 'release/v0.0.2')]:
+            altered = copy.deepcopy(event)
+            altered['pull_request'][side][key] = value
+            with self.subTest(side=side, key=key, value=value):
+                self.assertFalse(is_same(altered))
+
     def test_historical_mapping_must_match(self):
         data = copy.deepcopy(self.data)
         next(p for p in data['proposals'] if p['id'] == 'RP-007')['mapping'] = 'R-JR02-001'
