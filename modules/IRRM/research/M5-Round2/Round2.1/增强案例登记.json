@@ -1,0 +1,329 @@
+{
+  "mode": "PUBLIC_ENRICHED_DOSSIER_ONLY",
+  "rows": [
+    {
+      "id": "N01",
+      "organization": "Hackney 地方图书馆服务",
+      "cluster": "HACKNEY-LIB-HOURS",
+      "channel": "LOCAL_SERVICE",
+      "anchor": "2026-01-27",
+      "disposition": "DIAGNOSTIC_LEAD",
+      "reason": "保留停议的历史案例；只从混合页面提取原征询段落，不用结果、停议理由或事后回顾给提案事实赋值。",
+      "sources": [
+        {
+          "id": "H1",
+          "url": "https://consultation.hackney.gov.uk/libraries-archive-services/libraries-opening-hours-consultation/",
+          "locator": "原征询段 Opened 28 Oct 2025、Overview、提案选项、FAQs 1–9；忽略页首页后结果与后续更新",
+          "role": "SEPARABLE_PREDECISION"
+        }
+      ],
+      "docs": {
+        "decision_action": {
+          "state": "LOCATED",
+          "source": "H1",
+          "note": "选择调整公共图书馆开放时段的方案，八处分馆范围在原提案明示"
+        },
+        "predecision_version": {
+          "state": "LOCATED",
+          "source": "H1",
+          "note": "原咨询文字保留于官方页面，截止 2026-01-27；不是同期文档字节快照"
+        },
+        "impact": {
+          "state": "PARTIAL",
+          "source": "H1",
+          "note": "原稿说明足迹计数和定性／平等评估如何用于备选方案；未独立复取完整同期影响评估"
+        },
+        "consultation": {
+          "state": "LOCATED",
+          "source": "H1",
+          "note": "原咨询有时间、范围和备选方案；不把事后报告纳入"
+        },
+        "budget": {
+          "state": "LOCATED",
+          "source": "H1",
+          "note": "原提案列两年拟节省约 £773,000／15%；不是已经实现的成效、不是各案时段成本"
+        },
+        "proposed_text": {
+          "state": "LOCATED",
+          "source": "H1",
+          "note": "原咨询列出适用备选时段与访问安排；未声称是最终条文"
+        }
+      }
+    },
+    {
+      "id": "N02",
+      "organization": "North Somerset 地方图书馆服务",
+      "cluster": "NSOM-LIB-TRANSFORM",
+      "channel": "LOCAL_SERVICE",
+      "anchor": "2025-10-24",
+      "disposition": "DIAGNOSTIC_LEAD",
+      "reason": "保留预决选项，不引用同一网站的决定或实施段；场所年龄结构、替代方案、财务目标相对丰富，实际去重风险事件仍未证。",
+      "sources": [
+        {
+          "id": "N1",
+          "url": "https://n-somerset.gov.uk/news/help-shape-future-north-somerset-library-services",
+          "locator": "2025-07-31 启动原公告，范围和拟议三条路径",
+          "role": "PREDECISION"
+        },
+        {
+          "id": "N2",
+          "url": "https://n-somerset.gov.uk/sites/default/files/2025-07/FAQs%20for%20libraries%20consultation_31%20July%202025.pdf",
+          "locator": "2025-07-31 原咨询 FAQs，起止、预算背景和各组方案",
+          "role": "PREDECISION"
+        },
+        {
+          "id": "N3",
+          "url": "https://n-somerset.gov.uk/sites/default/files/2025-08/The%20Campus%20-%20equalities%20impact%20assessment.pdf",
+          "locator": "原政策咨询 The Campus 馆 EQIA；只代表该既定场地，不替代其他馆",
+          "role": "PREDECISION"
+        },
+        {
+          "id": "N4",
+          "url": "https://n-somerset.gov.uk/sites/default/files/2025-08/Libraries%20overview%20for%202025%20public%20consultation.pdf",
+          "locator": "原咨询公开演示，拟议选项与整包资源路径",
+          "role": "PREDECISION"
+        }
+      ],
+      "docs": {
+        "decision_action": {
+          "state": "LOCATED",
+          "source": "N1",
+          "note": "拟选择图书馆服务转型（时段、社区运行或替代路径）"
+        },
+        "predecision_version": {
+          "state": "LOCATED",
+          "source": "N2",
+          "note": "题署同期 FAQ；限 2025-10-24 咨询边界之前资料"
+        },
+        "impact": {
+          "state": "LOCATED",
+          "source": "N3",
+          "note": "The Campus 馆有事前影响评估与不同使用群体；全馆不可复制"
+        },
+        "consultation": {
+          "state": "LOCATED",
+          "source": "N1",
+          "note": "原公开征集自 2025-07-31 至 2025-10-24，保留咨询定义"
+        },
+        "budget": {
+          "state": "LOCATED",
+          "source": "N2",
+          "note": "原咨询对本案资源约束：年度节省目标 £433,000、约 19.3%；非实现值"
+        },
+        "proposed_text": {
+          "state": "LOCATED",
+          "source": "N4",
+          "note": "三套方案的政策选项及拟议设施安排可定位"
+        }
+      }
+    },
+    {
+      "id": "N03",
+      "organization": "Ofcom 社区电台监管",
+      "cluster": "OFCOM-CR-KC",
+      "channel": "INDEPENDENT_OR_SECTOR_GOV",
+      "anchor": "2024-06-13",
+      "disposition": "DIAGNOSTIC_LEAD",
+      "reason": "查到监管原咨询文件 A2，没查到按台或案件口径的成本基准。覆盖全监管群体，不能自动等同微型组织独立实证。",
+      "sources": [
+        {
+          "id": "O1",
+          "url": "https://www.ofcom.org.uk/siteassets/resources/documents/consultations/category-1-10-weeks/community-radio---future-approach-to-key-commitments/associated-documents/consultation-community-radio-future-approach-to-key-commitments.pdf?v=356533",
+          "locator": "题署 2024-03-22，原文第 1–2、4–5 节，附录 A1 consultation 与 A2 impact/equalities；对资源减少只给定性预期",
+          "role": "PREDECISION"
+        },
+        {
+          "id": "O2",
+          "url": "https://www.ofcom.org.uk/tv-radio-and-on-demand/community-radio/consultation-greater-flexibility-for-community-radio-stations-to-serve-local-listeners",
+          "locator": "2024-03-22 发文与 2024-06-13 原咨询截止，不用后续获批文件",
+          "role": "PREDECISION"
+        }
+      ],
+      "docs": {
+        "decision_action": {
+          "state": "LOCATED",
+          "source": "O2",
+          "note": "拟调整社区电台执照关键承诺"
+        },
+        "predecision_version": {
+          "state": "LOCATED",
+          "source": "O1",
+          "note": "原咨询完整 PDF 题署 2024-03-22，原决策前"
+        },
+        "impact": {
+          "state": "LOCATED",
+          "source": "O1",
+          "note": "附录 A2 讨论有利、不利路径及平等风险，原文尚不实测"
+        },
+        "consultation": {
+          "state": "LOCATED",
+          "source": "O2",
+          "note": "原始意见征集安排，截止 2024-06-13"
+        },
+        "budget": {
+          "state": "PARTIAL",
+          "source": "O1",
+          "note": "A2.4 定性预期节省监管资源，但无可核案级金额／人时"
+        },
+        "proposed_text": {
+          "state": "LOCATED",
+          "source": "O1",
+          "note": "拟调整的执照条款内容和实施路径"
+        }
+      }
+    },
+    {
+      "id": "N04",
+      "organization": "Stoke-on-Trent 地方图书馆服务",
+      "cluster": "STOKE-STAR2425A",
+      "channel": "LOCAL_SERVICE",
+      "anchor": "2024–25 原预算咨询",
+      "disposition": "DIAGNOSTIC_LEAD",
+      "reason": "保留档案成熟度较低但达诊断阈值的线索。官方咨询册只有该措施的粗粒度影响说明；不假断详细时段、正式咨询截止或原统计日期。",
+      "sources": [
+        {
+          "id": "S1",
+          "url": "https://www.stoke.gov.uk/download/downloads/id/2421/budget_book_202425.pdf#page=24",
+          "locator": "预算原咨询册，PDF 第 24 页 STAR2425-A；同册封面与各分项用于征询，原期为 FY2024–25",
+          "role": "PREDECISION"
+        }
+      ],
+      "docs": {
+        "decision_action": {
+          "state": "LOCATED",
+          "source": "S1",
+          "note": "拟缩短市馆营业时间，备选动作清楚，区分同页其他独立提案"
+        },
+        "predecision_version": {
+          "state": "LOCATED",
+          "source": "S1",
+          "note": "明确标识为待征询的预算提案，财政年可见；版本号和原确切日期本轮未核"
+        },
+        "impact": {
+          "state": "PARTIAL",
+          "source": "S1",
+          "note": "拟保持各馆开门、减少人员背景，尚不足同口径影响评估"
+        },
+        "consultation": {
+          "state": "LOCATED",
+          "source": "S1",
+          "note": "议案列在正式预算征询材料；原截止时分和完整响应未核"
+        },
+        "budget": {
+          "state": "LOCATED",
+          "source": "S1",
+          "note": "STAR2425-A 单列 FY2024/25 起各财年 £184,000 拟节省，不使用同页文化经费"
+        },
+        "proposed_text": {
+          "state": "PARTIAL",
+          "source": "S1",
+          "note": "仅明确拟缩短营业时段，未获原馆别具体时段方案"
+        }
+      }
+    },
+    {
+      "id": "N05",
+      "organization": "Haringey 地方图书馆服务",
+      "cluster": "HARINGEY-LIB-2024",
+      "channel": "LOCAL_SERVICE",
+      "anchor": "2024-12-10 原议程入口",
+      "disposition": "NOT_ENOUGH",
+      "reason": "找到了原会议包入口但当前检索没有取得可用预决正文；2025 年确认资料只作发现线索，不能补回原案。保留在筛查分母，不因结果方向排除。",
+      "sources": [
+        {
+          "id": "Y1",
+          "url": "https://www.minutes.haringey.gov.uk/ieListDocuments.aspx?CId=118&MID=10862",
+          "locator": "2024-12-10 原会议入口，执行时未成功提取所需原议题材料",
+          "role": "PROVENANCE_ONLY"
+        },
+        {
+          "id": "Y2",
+          "url": "https://www.minutes.haringey.gov.uk/ieDecisionDetails.aspx?Id=3335",
+          "locator": "2025 文件回指原会议，仅查线索，不给原证据赋值",
+          "role": "PROVENANCE_ONLY"
+        }
+      ],
+      "docs": {
+        "decision_action": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "predecision_version": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "impact": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "consultation": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "budget": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "proposed_text": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        }
+      }
+    },
+    {
+      "id": "N06",
+      "organization": "Natural England",
+      "cluster": "NE-OPERATING-STATEMENT",
+      "channel": "INDEPENDENT_OR_SECTOR_GOV",
+      "anchor": "发布文件",
+      "disposition": "NOT_DECISION",
+      "reason": "查得机构职责与运行声明，不是具备可定位待决动作的特定预决提案；不以发布现状冒充咨询。",
+      "sources": [
+        {
+          "id": "G1",
+          "url": "https://www.gov.uk/government/publications/natural-england-operational-statement/natural-england-operational-statement",
+          "locator": "机构运行声明；不是可筛的原待决提案",
+          "role": "PROVENANCE_ONLY"
+        }
+      ],
+      "docs": {
+        "decision_action": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "predecision_version": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "impact": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "consultation": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "budget": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        },
+        "proposed_text": {
+          "state": "UNKNOWN",
+          "source": null,
+          "note": "在本轮取得材料中未核实，不作否定或零"
+        }
+      }
+    }
+  ]
+}

@@ -31,9 +31,27 @@ def main():
         if args:
             print('此命令不接受参数', file=sys.stderr)
             return 2
-        obj = {'snapshot_date': '2026-11-27', 'candidate_baselines': BASELINES, 'empirical_validation': 'NOT_COMPLETED',
-               'real_cases': 0, 'independent_human_reviewers': 0,
-               'GJ-1': 'NOT_STARTED', 'M5-E': 'DEFERRED', 'release': 'NOT_AUTHORIZED'}
+        obj = {
+            'snapshot_date': '2026-12-06',
+            'status_basis': '仓库可核验记录；不推断仓库外情况',
+            'candidate_baselines': BASELINES,
+            'PR-13': {
+                'state': 'MERGED_LIMITED_SCOPE',
+                'merge_commit': 'df9a21bced76fc0e14db62b38a7b3465454d2a77',
+            },
+            'JR01_theory_review': 'ACCEPTED_LIMITED_SCOPE',
+            'JR01_formal_ruling': 'SIGNED_2026-12-06',
+            'JR02_proposal': 'R-JR02-001 v0.1',
+            'JR02_approval': 'AMENDMENT_APPROVED_PENDING_PR_MERGE',
+            'JR02_started': False,
+            'empirical_validation': 'NOT_COMPLETED',
+            'real_cases': 0,
+            'independent_human_reviewers': 0,
+            'GJ-1': 'NOT_STARTED',
+            'M5-E': 'DEFERRED',
+            'M6': 'NOT_COMPLETED',
+            'release': 'NOT_AUTHORIZED',
+        }
         print(json.dumps(obj, ensure_ascii=False, indent=2))
         return 0
     if command not in COMMANDS:
