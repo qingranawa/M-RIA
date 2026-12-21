@@ -850,6 +850,68 @@ def verify_result_contract(result):
             raise AssertionError('evidence-only intervention changed a score '+row['trial_id'])
 
 
+def replay_measurements(pack, outcome, m5):
+    """Extract only the fields needed to check a report, from an engine replay."""
+    scores = score_map(outcome)
+    return {'case_id':outcome['case_id'], 'run_sha256':pack['run_sha256'],
+            'archive_sha256':pack['archive_sha256'], 'outcome_sha256':sha(json_bytes(outcome)),
+            'sqs':{k:fraction_text(v) if v is not None else None for k,v in scores.items()},
+            'group_sqs':group_sqs(scores), 'arms':compact_arms(outcome,m5),
+            'gates':{k:outcome['gates'][k] for k in ('H','K','FS')}}
+
+
+def verify_replayed_measurements(result, replayed):
+    """Keep reported inputs to analysis and all paired deltas bound to engine results."""
+    def match(label, key, recorded, expected):
+        if key not in recorded or recorded[key] != expected:
+            raise AssertionError(f'result disagrees with engine replay: {label} / {key}')
+
+    def verify_summary(row, fields, *, id_key='case_id'):
+        label = row[id_key]
+        snapshot = replayed.get(row['pack']['file'])
+        if snapshot is None:
+            raise AssertionError(f'no engine replay for reported result: {label}')
+        match(label, id_key, row, snapshot['case_id'])
+        for key in fields:
+            match(label, key, row, snapshot[key])
+        return snapshot
+
+    summary_fields = ('run_sha256','archive_sha256','outcome_sha256','arms','sqs','group_sqs','gates')
+    baselines = {}
+    for key, row in result['baseline_runs'].items():
+        snapshot = verify_summary(row, summary_fields)
+        match(key, 'case_id', snapshot, 'base-'+key)
+        baselines[key] = snapshot
+    for rows in (result['single_factor_trials'],result['evidence_link_trials']):
+        for row in rows:
+            if row.get('status') != 'VALID':
+                continue
+            ident, label = row['indicator'], row['trial_id']
+            before = baselines[row['baseline_key']]
+            after = verify_summary(row, ('run_sha256','archive_sha256','outcome_sha256'),
+                                   id_key='trial_id')
+            match(label, 'before_sqs', row, before['sqs'][ident])
+            match(label, 'after_sqs', row, after['sqs'][ident])
+            match(label, 'indicator_delta', row, delta(before['sqs'][ident],after['sqs'][ident]))
+            match(label, 'after_arms', row, after['arms'])
+            match(label, 'arm_delta', row, arm_delta(before,after))
+            match(label, 'unknown_width', row,
+                  {a: fraction_text(fraction(v['hi'])-fraction(v['lo']))
+                   for a,v in after['arms'].items() if v['status']=='VALID'})
+    for row in result['joint_experiments']:
+        for slot in ('baseline','A','B','AB'):
+            if slot in row:
+                verify_summary(row[slot], summary_fields)
+        for run in row.get('runs',[]):
+            verify_summary(run, summary_fields)
+        if 'arms' in row:  # Historical unpaired report with one net contrast.
+            verify_summary(row, summary_fields)
+    for row in result['G1_controls']:
+        verify_summary(row, ('archive_sha256','arms','gates'))
+    if 'CONFIG_PENDING_control' in result:
+        verify_summary(result['CONFIG_PENDING_control'], ('archive_sha256','arms'))
+
+
 def check_run(root: Path):
     root=Path(root); result=json.loads((root/'results.json').read_text(encoding='utf-8'))
     protocol=json.loads(PROTOCOL.read_text(encoding='utf-8'))
@@ -876,7 +938,7 @@ def check_run(root: Path):
         elif isinstance(value,list):
             for child in value: collect(child)
     collect(result)
-    files=[]
+    replayed={}
     with r3.frozen_suite() as (m5,m4):
         for relpath,expected_pack_sha in sorted(refs.items()):
             path=root/relpath
@@ -892,9 +954,11 @@ def check_run(root: Path):
                 raise AssertionError('case archive digest mismatch '+relpath)
             restored=m5.E.restore_archive(pack['archive'],pack['archive_sha256'],
                 {**m4.ROLES,'r3':['reviewer']},m4.AUTH)
-            if restored.replay(pack['run_sha256']) != pack['outcome']:
+            outcome=restored.replay(pack['run_sha256'])
+            if outcome != pack['outcome']:
                 raise AssertionError('replay mismatch '+relpath)
-            files.append((relpath,expected_pack_sha))
+            replayed[relpath]=replay_measurements(pack,outcome,m5)
+    verify_replayed_measurements(result,replayed)
     if result['D_status'] != 'UNCALIBRATED_DIAGNOSTIC_ONLY' or result['M5E_started']:
         raise AssertionError('research boundary violation')
     derived=['analysis.json','指标单因素矩阵.csv','Round4主报告与限制.md',
@@ -907,7 +971,7 @@ def check_run(root: Path):
         for relpath in derived:
             if (Path(temp)/relpath).read_bytes() != (root/relpath).read_bytes():
                 raise AssertionError('derived report/chart mismatch: '+relpath)
-    return {'pass':True,'verified_packs':len(files),'referenced_packs':len(refs),'registered_counts':counts,
+    return {'pass':True,'verified_packs':len(replayed),'referenced_packs':len(refs),'registered_counts':counts,
             'derived_files_verified':len(derived),'result_sha256':sha((root/'results.json').read_bytes()),'mode':MODE}
 
 
