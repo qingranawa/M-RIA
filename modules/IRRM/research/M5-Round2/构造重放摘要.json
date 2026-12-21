@@ -1,0 +1,17 @@
+{
+  "enrolled": 10,
+  "formal_decisions": 0,
+  "human_reviews": 0,
+  "manifest_sha256": "d45eb4113ef4767897f3a742a4f49dd8e3d132557e6b2b9a65f6109e286c016f",
+  "matches_frozen_report": true,
+  "mode": "SYNTHETIC_TOOL_TEST",
+  "new_directory_blocked_cases": 1,
+  "processed": 10,
+  "registry_sha256": "31037e21450fd47a0d1413e75b76d0de48e395c7b1552996cecc9f35774e654b",
+  "valid_arms": {
+    "A": 10,
+    "B": 9,
+    "C": 9,
+    "D": 9
+  }
+}
