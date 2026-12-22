@@ -2,6 +2,9 @@
 import copy
 import tempfile
 import hashlib
+import json
+import subprocess
+import sys
 import shutil
 from pathlib import Path
 import unittest
@@ -399,6 +402,59 @@ class DefectReproduction(unittest.TestCase):
         ex[0]['status'] = 'authorized'
         self.assertFalse(run(pr=6,state='open',changed=['README.md']))
 
+
+class EngineeringStatusTest(unittest.TestCase):
+    def run_status(self, command, proposals):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            engineering = root / 'engineering'
+            engineering.mkdir()
+            shutil.copyfile(g.ROOT / 'engineering/__main__.py', engineering / '__main__.py')
+            (engineering / 'governance_registry.json').write_text(
+                json.dumps({'proposals': proposals}), encoding='utf-8')
+            result = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'engineering', command],
+                                    cwd=root, capture_output=True, check=True)
+        return json.loads(result.stdout.decode('utf-8'))
+
+    def test_status_projects_jr02_start_and_preserves_scientific_boundaries(self):
+        entry = {'id': 'R-JR02-001', 'version': 'v0.1', 'status': 'in_research',
+                 'conditional_approval': {'status': 'started_2026-12-06',
+                                          'started_at_utc': '2026-12-06T07:17:33Z',
+                                          'continuation_status': 'pending_resource_reconciliation; not accepted'}}
+        for command in ('status', 'baseline'):
+            with self.subTest(command=command):
+                result = self.run_status(command, [entry])
+                self.assertIs(result['JR02_started'], True)
+                self.assertEqual(result['JR02_approval'], 'STARTED_2026-12-06')
+                self.assertEqual(result['JR02_started_at_utc'], '2026-12-06T07:17:33Z')
+                self.assertEqual(result['JR02_continuation_status'],
+                                 'pending_resource_reconciliation; not accepted')
+                self.assertEqual((result['GJ-1'], result['M5-E'], result['release']),
+                                 ('NOT_STARTED', 'DEFERRED', 'NOT_AUTHORIZED'))
+
+    def test_status_distinguishes_missing_evidence_from_explicit_pending(self):
+        for proposals, expected in (([], None), ([
+                {'id': 'R-JR02-001', 'version': 'v0.1', 'status': 'candidate',
+                 'conditional_approval': {'status': 'amendment_approved_pending_pr_merge'}}
+                ], False), ([
+                {'id': 'R-JR02-001', 'version': 'v0.1', 'status': 'in_research',
+                 'conditional_approval': {'status': 'amendment_approved_pending_pr_merge'}}
+                ], None)):
+            with self.subTest(expected=expected):
+                result = self.run_status('status', proposals)
+                self.assertIs(result['JR02_started'], expected)
+                self.assertIn('JR02_started_at_utc', result)
+                self.assertIsNone(result['JR02_started_at_utc'])
+
+    def test_status_does_not_infer_start_from_missing_or_conflicting_time(self):
+        for when in (None, '2026-12-07T07:17:33Z'):
+            with self.subTest(when=when):
+                result = self.run_status('status', [
+                    {'id': 'R-JR02-001', 'version': 'v0.1', 'status': 'in_research',
+                     'conditional_approval': {'status': 'started_2026-12-06',
+                                              'started_at_utc': when}}])
+                self.assertIsNone(result['JR02_started'])
+                self.assertIsNone(result['JR02_started_at_utc'])
 
 if __name__ == '__main__':
     unittest.main()
