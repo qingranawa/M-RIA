@@ -15,3 +15,7 @@
 2026-11-30 远程 main 传统保护接口显示关闭，详细保护接口返回 403；rulesets 接口提示订阅限制。不得推定保护已启用，权限和保护由仓库管理员核实。
 | ci/research-documentation | PR #20 Research/Documentation CI; 狭窄例外待独立审议，关闭 PR 后失效 |
 | ci/research-schema-v2 | PR #21 M-RIA research index schema; 负责人批准的限范围 main 例外，关闭 PR 后失效 |
+
+## 2026-12-06 JR01/JR02 裁定后的分支记录
+
+[PR #14](https://github.com/qingranawa/M-RIA/pull/14) 于 2026-12-06 07:16:16 UTC 合入 `IRRM/dev`。独立工作分支 `JR02/001-first-phase-research` 从合并后基线建立；纯理论第一阶段于 07:17:33 UTC 登记启动。仅确认历史启动事实；续跑待资源核对，尚未验收。以[主线存档的审议状态](https://github.com/qingranawa/M-RIA/blob/19c021602c8f249a9f0087533fb23d6a4272a416/reviews/STATUS.md)为据，不更改冻结基线或实证授权。
