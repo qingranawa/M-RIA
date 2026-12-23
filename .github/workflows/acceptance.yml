@@ -3,7 +3,7 @@ name: 构造验收
 on:
   pull_request:
   push:
-    branches: [main, 'engineering/**']
+    branches: [main, 'engineering/**', 'IRRM/dev', 'release/v0.0.2']
   workflow_dispatch:
 
 permissions:
@@ -17,12 +17,35 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
+      - name: 核对本次验收的提交与树
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], encoding="ascii", timeout=30).strip()
+
+          sha = git("rev-parse", "--verify", "HEAD^{commit}")
+          if sha != os.environ["GITHUB_SHA"]:
+              raise SystemExit("Checked-out commit does not match GITHUB_SHA")
+          evidence = Path("checkout-evidence")
+          evidence.mkdir()
+          record = {
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "checkout_sha": sha,
+              "checkout_tree": git("rev-parse", "--verify", "HEAD^{tree}"),
+          }
+          (evidence / "checkout.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
       - name: 固定迁移提交独立核验
         shell: pwsh
         run: |
@@ -171,6 +194,86 @@ jobs:
           run("tests", "-m", "unittest", "-v", "engineering.m5_round4_test")
           run("replay", "-m", "engineering.m5_round4", "--check",
               "modules/IRRM/research/M5-Round4/实验归档")
+      - name: M05-E 统计测量专项回归
+        shell: python
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+          PYTHONOPTIMIZE: '0'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          evidence = Path("m5e-statistics-evidence")
+          evidence.mkdir()
+          with (evidence / "stdout.txt").open("wb") as out, (evidence / "stderr.txt").open("wb") as err:
+              status = subprocess.run(
+                  [sys.executable, "engineering/m5e_statistics_audit_test.py", "-v"],
+                  stdout=out, stderr=err, check=False,
+              ).returncode
+          (evidence / "exit-code.txt").write_text(str(status) + "\n", encoding="utf-8")
+          if status != 0:
+              raise SystemExit(f"M05-E statistics tests failed (exit {status}); see run evidence")
+      - name: v0.0.2 模块接口及候选边界回归
+        shell: python
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+          PYTHONOPTIMIZE: '0'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          suites = {
+              "CORE": ("CORE/dev", "engineering.model_contract_test"),
+              "ENG": ("ENG/dev", "engineering.eng_v002_test"),
+              "IRRM": ("IRRM/dev", "engineering.irrm_v002_preflight_test"),
+              "JR02": ("IRRM/dev", "engineering.jr02_resource_reconciliation_test"),
+          }
+          event = os.environ["GITHUB_EVENT_NAME"]
+          ref = os.environ["GITHUB_REF"].removeprefix("refs/heads/")
+          target = os.environ["GITHUB_BASE_REF"] if event == "pull_request" else ref
+          final = event == "workflow_dispatch" and target == "release/v0.0.2"
+
+          evidence = Path("v002-suite-evidence")
+          evidence.mkdir()
+          results = {}
+          for lane, (dev, suite) in suites.items():
+              required = final or target == dev
+              test_path = Path(*suite.split(".")).with_suffix(".py")
+              if not test_path.is_file():
+                  results[lane] = {
+                      "suite": suite, "required": required,
+                      "status": "MISSING_REQUIRED" if required else "NOT_YET_INTEGRATED",
+                  }
+                  continue
+              with (evidence / (lane + ".stdout.txt")).open("wb") as out, \
+                      (evidence / (lane + ".stderr.txt")).open("wb") as err:
+                  code = subprocess.run(
+                      [sys.executable, "-m", "unittest", "-v", suite],
+                      stdout=out, stderr=err, check=False,
+                  ).returncode
+              results[lane] = {
+                  "suite": suite, "required": required,
+                  "status": "FAIL" if code else "PASS", "exit_code": code,
+              }
+          (evidence / "modules.json").write_text(
+              json.dumps({"final_release_run": final, "target": target, "suites": results},
+                         indent=2) + "\n",
+              encoding="utf-8",
+          )
+          for lane, result in results.items():
+              print(lane, result["status"])
+          if any(item["status"] in {"FAIL", "MISSING_REQUIRED"} for item in results.values()):
+              raise SystemExit("Module suites failed or required suites are absent")
       - name: 引擎入口合成归档对照
         shell: pwsh
         run: |
@@ -181,7 +284,7 @@ jobs:
           if ($testExit -ne 0) { exit $testExit }
       - name: 上传运行证据（含失败输出）
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: acceptance-${{ matrix.os }}
           path: |
@@ -194,5 +297,8 @@ jobs:
             m5-round2-test-evidence/
             m5-round3-test-evidence/
             m5-r4-evidence/
+            m5e-statistics-evidence/
+            checkout-evidence/
+            v002-suite-evidence/
           if-no-files-found: warn
           retention-days: 30
