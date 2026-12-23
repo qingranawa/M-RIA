@@ -120,8 +120,11 @@ def reconcile(manifest):
         "as_of_utc": manifest["as_of_utc"],
         "state": state,
         "cap_seconds": CAP_SECONDS,
-        "workflow_subtotals_seconds": subtotals,
-        "recorded_subtotal_seconds": subtotal,
+        "workflow_subtotals_seconds": {
+            workflow: None if workflow in uncovered and charge == 0 else charge
+            for workflow, charge in subtotals.items()
+        },
+        "recorded_subtotal_seconds": None if uncovered and subtotal == 0 else subtotal,
         "uncovered_workflows": uncovered,
         "claimed_total_seconds": None if uncovered else subtotal,
         "balance_candidate_seconds": None if uncovered else CAP_SECONDS - subtotal,

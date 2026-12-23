@@ -59,6 +59,16 @@ class ResourceReconciliationTest(unittest.TestCase):
         self.assertIsNone(out["balance_candidate_seconds"])
         self.assertEqual(out["manifest_sha256"], hashlib.sha256(json.dumps(data).encode()).hexdigest())
 
+    def test_empty_uncovered_receipts_are_unknown_not_zero(self):
+        data = manifest()
+        out = self.output(data)
+        self.assertIsNone(out["recorded_subtotal_seconds"])
+        self.assertEqual(out["workflow_subtotals_seconds"], dict.fromkeys(LANES))
+        data["coverage_evidence"]["dot_review"] = "synthetic-confirmed-zero"
+        out = self.output(data)
+        self.assertEqual(out["workflow_subtotals_seconds"]["dot_review"], 0)
+        self.assertIsNone(out["claimed_total_seconds"])
+
     def test_four_lanes_and_parallel_time_are_summed(self):
         data = manifest(True)
         data["activities"] = [entry(lane, i, (i+1)*20) for i, lane in enumerate(LANES)]
