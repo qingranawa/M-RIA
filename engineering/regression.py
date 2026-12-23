@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -62,6 +63,36 @@ def probe(env, directory):
     return results
 
 
+def actions_provenance(env):
+    """Bind a CI evidence record to the checkout, not to an assumed PR head."""
+    if env.get('GITHUB_ACTIONS') != 'true':
+        return None
+
+    metadata = {}
+    for key, variable, pattern in (
+        ('repository', 'GITHUB_REPOSITORY', r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'),
+        ('run_id', 'GITHUB_RUN_ID', r'[1-9][0-9]*'),
+        ('run_attempt', 'GITHUB_RUN_ATTEMPT', r'[1-9][0-9]*'),
+        ('event', 'GITHUB_EVENT_NAME', r'[a-z][a-z0-9_]*'),
+        ('checkout_sha', 'GITHUB_SHA', r'[0-9a-f]{40}'),
+    ):
+        value = env.get(variable, '')
+        if not re.fullmatch(pattern, value):
+            raise RuntimeError('Invalid or missing Actions provenance field: ' + variable)
+        metadata[key] = value
+
+    try:
+        actual = subprocess.check_output(
+            ['git', 'rev-parse', '--verify', 'HEAD^{commit}'],
+            cwd=ROOT, stderr=subprocess.DEVNULL, encoding='ascii', timeout=15,
+        ).strip()
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        raise RuntimeError('Could not verify Actions checkout commit') from None
+    if actual != metadata['checkout_sha']:
+        raise RuntimeError('Actions checkout HEAD does not match GITHUB_SHA')
+    return metadata
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('milestone', choices=['all', *ORDER])
@@ -79,6 +110,9 @@ def main():
               'launcher_optimization': sys.flags.optimize, 'inherited_PYTHONOPTIMIZE': os.environ.get('PYTHONOPTIMIZE'),
               'validation_PYTHONOPTIMIZE': env['PYTHONOPTIMIZE'], 'results': {}}
     try:
+        provenance = actions_provenance(os.environ)
+        if provenance is not None:
+            report['actions_provenance'] = provenance
         before = snapshot()
         write_json(out / 'files-before.json', before)
         cp, integrity = execute('integrity-before', [sys.executable, str(ROOT / 'engineering/baseline_check.py')], ROOT, env, out)

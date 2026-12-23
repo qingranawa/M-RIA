@@ -5,6 +5,7 @@ from pathlib import Path
 import ast
 from research.validation.check_index import check, _unique_json_pairs
 from research.validation.adapters import adapt_prep_csv
+from research.validation.historical_docs import historical_reading_editions
 from research.validation.docs_check import links, markdown_lint, terminology, cited_evidence_ids, citation_errors, document_completeness, missing_sections, build_bundle, external_link_report, traceability_index, version_consistency, render_statistics, has_stat_placeholders
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -176,14 +177,20 @@ def research_report(out:Path):
 
 def docs_report(out:Path,base=None):
     files,changed_errors=changed_markdown(base); term_w=[]; lint_w=[]; link_err=[]; lint_err=[]
-    citations=[]; index_errors=[]; completeness=[]; document_errors=[]; report_errors=[]; index_objects=[]; rendered_documents={}
+    paired_files, historical, document_errors = historical_reading_editions(ROOT)
+    files=sorted(set(files) | paired_files)
+    citations=[]; index_errors=[]; completeness=[]; report_errors=[]; index_objects=[]; rendered_documents={}
     for p in files:
         text=p.read_text(encoding='utf8',errors='replace')
-        lint,warn=markdown_lint(text,p.relative_to(ROOT).as_posix()); lint_err+=lint; lint_w+=warn
-        term_w+=terminology(text,p.relative_to(ROOT).as_posix()); link_err+=links(text,p,ROOT)
-        rel=p.relative_to(ROOT).as_posix()
+        rel=p.relative_to(ROOT).as_posix(); pair=historical.get(rel,{})
+        lint,warn=markdown_lint(text,rel); lint_w+=warn
+        if pair.get('gate')!='DCI-01' or lint!=pair.get('verified_legacy_diagnostics'):
+            lint_err+=lint
+        term_w+=terminology(text,rel); link_err+=links(text,p,ROOT)
         if '/research/' in rel and p.name.lower().startswith(('readme','report')):
-            completeness+=document_completeness('research_report',text)
+            sections=document_completeness('research_report',text)
+            if pair.get('gate')!='DCI-08' or sections!=pair.get('verified_legacy_diagnostics'):
+                completeness+=sections
     indices=sorted(p for p in (ROOT/'research/indexes').rglob('*.json') if p.name!='migration-register.json') if (ROOT/'research/indexes').exists() else []
     index_docs={}
     for ip in indices:
@@ -245,11 +252,11 @@ def docs_report(out:Path,base=None):
       {'id':'DCI-05','name':'Local and external links','status':'ERROR' if link_err else 'PASS','errors':link_err,'external':'Scheduled advisory-only probe; temporary network failure does not block PR.'},
       {'id':'DCI-06','name':'Version and freeze consistency','status':'ERROR' if version_errors else 'PASS','errors':version_errors,'detail':'Baseline hashes protect frozen M1-M5 source; metadata versions are checked when indexed.'},
       {'id':'DCI-07','name':'Report number consistency','status':'ERROR' if index_errors or report_errors else ('PASS' if indices else 'NOTICE'),'errors':index_errors+report_errors,'detail':'Unique report_numbers and {{stat:name}} references compare to structured values when migrated indexes exist.'},
-      {'id':'DCI-08','name':'Document completeness and deliverables','status':'ERROR' if completeness or document_errors or migration_errors else ('PASS' if indices else 'NOTICE'),'errors':completeness+document_errors+migration_errors,'detail':'Typed section rules and a checked legacy migration register apply; unstructured history is explicitly listed.'},
+      {'id':'DCI-08','name':'Document completeness and deliverables','status':'ERROR' if completeness or document_errors or migration_errors else ('PASS' if indices or historical else 'NOTICE'),'errors':completeness+document_errors+migration_errors,'detail':'Typed section rules and a checked legacy migration register apply; unstructured history is explicitly listed.'},
       {'id':'DCI-09','name':'Research traceability','status':'ERROR' if index_errors else ('PASS' if indices else 'NOTICE'),'errors':index_errors,'detail':'Conclusion-to-evidence/case/result/statistic references are semantically checked.'},
       {'id':'DCI-10','name':'Deterministic Markdown bundle build','status':'ERROR' if build_errors else 'PASS','errors':build_errors}
     ]
-    return {'checks':checks,'files_checked':[p.relative_to(ROOT).as_posix() for p in files],'terms_warnings':term_w,'legacy_scope':'M1-M5 source documents stay unchanged; no retrospective data is invented.','traceability_index':'research-traceability-index.json','build':{'count':manifest['count'],'sha256':digest,'manifest':str(out/'document-manifest.json')}}
+    return {'checks':checks,'files_checked':[p.relative_to(ROOT).as_posix() for p in files],'terms_warnings':term_w,'historical_reading_editions':list(historical.values()),'legacy_scope':'M1-M5 source documents stay unchanged; no retrospective data is invented.','traceability_index':'research-traceability-index.json','build':{'count':manifest['count'],'sha256':digest,'manifest':str(out/'document-manifest.json')}}
 
 
 def main():

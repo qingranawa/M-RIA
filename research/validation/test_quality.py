@@ -169,4 +169,166 @@ class DocumentationOwnershipTests(unittest.TestCase):
         self.assertEqual(findings['DCI-08']['status'],'ERROR')
         self.assertEqual(findings['DCI-08']['errors'],["research/indexes/study-a.json -> a.md: missing required section '限定范围'"])
 
+
+import re
+import subprocess
+from urllib.parse import unquote, urlsplit
+
+
+class HistoricalReadingPairTests(unittest.TestCase):
+    originals = (
+        'modules/IRRM/research/M5-Round2/README.md',
+        'modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md',
+    )
+    editions = (
+        'modules/IRRM/research/M5-Round2/report-release-reading.md',
+        'modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md',
+    )
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name) / 'output'
+        self.root = Path(temp.name) / 'repository'
+        self.root.mkdir()
+        # Use the repository's real Git objects and anchor; mutations stay in the temp worktree.
+        gitdir = subprocess.check_output(['git', 'rev-parse', '--absolute-git-dir'], cwd=ROOT, text=True).strip()
+        self.gitdir = Path(gitdir)
+        (self.root / '.git').write_text(f'gitdir: {gitdir}\n', encoding='utf8')
+        for rel in self.originals + self.editions:
+            dest = self.root / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((ROOT / rel).read_bytes())
+        # Bring in only the existing relative-link targets from these four documents.
+        # The real link validator then runs against the isolated filesystem, unmocked.
+        for rel in self.originals + self.editions:
+            source = ROOT / rel
+            for match in re.finditer(r'\]\(([^)]+)\)', source.read_text(encoding='utf8')):
+                parsed = urlsplit(match[1].split()[0].strip('<>'))
+                if parsed.scheme or parsed.netloc or not parsed.path:
+                    continue
+                original = (source.parent / unquote(parsed.path)).resolve()
+                if not original.is_relative_to(ROOT.resolve()) or not original.exists():
+                    continue
+                dest = self.root / original.relative_to(ROOT.resolve())
+                if original.is_dir():
+                    dest.mkdir(parents=True, exist_ok=True)
+                elif not dest.exists():
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(original.read_bytes())
+        (self.root / 'research/indexes').mkdir(parents=True, exist_ok=True)
+        (self.root / 'research/indexes/migration-register.json').write_bytes(
+            (ROOT / 'research/indexes/migration-register.json').read_bytes())
+        # This unit fixture deliberately contains no full research checkout/migration roots.
+        migration = patch('research.validation.quality.migration_register_errors', return_value=[])
+        migration.start()
+        self.addCleanup(migration.stop)
+
+    def report(self, paths=None):
+        chosen = self.originals + self.editions if paths is None else paths
+        with patch('research.validation.quality.ROOT', self.root), patch(
+                'research.validation.quality.changed_markdown',
+                return_value=([self.root / rel for rel in chosen if (self.root / rel).exists()], [])):
+            return docs_report(self.out)
+
+    @staticmethod
+    def errors(report, check):
+        return next(item['errors'] for item in report['checks'] if item['id'] == check)
+
+    def replace(self, rel, old, new):
+        path = self.root / rel
+        text = path.read_text(encoding='utf8')
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1), encoding='utf8', newline='\n')
+
+    def test_exact_two_pairs_give_auditable_coverage_without_original_false_failures(self):
+        report = self.report()
+        self.assertFalse(self.errors(report, 'DCI-01'), report)
+        self.assertFalse(self.errors(report, 'DCI-08'), report)
+        self.assertFalse(self.errors(report, 'DCI-05'), report)
+        pairs = report['historical_reading_editions']
+        self.assertEqual({entry['source'] for entry in pairs}, set(self.originals))
+        self.assertEqual({entry['reading_edition'] for entry in pairs}, set(self.editions))
+        self.assertEqual(sorted(len(entry['verified_legacy_diagnostics']) for entry in pairs), [2, 3])
+
+    def test_original_changed_outside_diff_fails_anchored_digest(self):
+        path = self.root / self.originals[0]
+        path.write_bytes(path.read_bytes() + b'\n')
+        error = self.errors(self.report(paths=('README.md',)), 'DCI-08')
+        self.assertIn('SHA-256', '\n'.join(error))
+
+    def test_existing_pair_without_the_anchored_ancestor_fails(self):
+        (self.root / '.git').unlink()
+        subprocess.run(['git', 'init', '-q'], cwd=self.root, check=True)
+        # The historical object really exists here, but is not a parent of this branch.
+        alternates = self.root / '.git/objects/info/alternates'
+        alternates.write_text((self.gitdir / 'objects').as_posix() + '\n', encoding='utf8')
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                        'commit', '--allow-empty', '--no-gpg-sign', '-qm', 'fixture'], cwd=self.root, check=True)
+        error = self.errors(self.report(), 'DCI-08')
+        self.assertIn('ancestor', '\n'.join(error))
+
+    def test_missing_reading_edition_fails_outside_changed_markdown(self):
+        (self.root / self.editions[0]).unlink()
+        error = self.errors(self.report(paths=()), 'DCI-08')
+        self.assertIn('missing reading edition', '\n'.join(error))
+
+    def test_duplicate_pair_declaration_fails(self):
+        duplicate = self.root / 'alternate.md'
+        duplicate.write_bytes((self.root / self.editions[0]).read_bytes())
+        error = self.errors(self.report(), 'DCI-08')
+        self.assertIn('one canonical declaration', '\n'.join(error))
+
+    def test_unknown_declaration_cannot_create_a_new_exception(self):
+        extra = self.root / 'alternate.md'
+        extra.write_text('<!-- mria-historical-reading: unauthorized -->\n', encoding='utf8')
+        error = self.errors(self.report(), 'DCI-08')
+        self.assertIn('unknown historical reading declaration', '\n'.join(error))
+
+    def test_round2_reading_edition_cannot_link_a_different_report(self):
+        self.replace(self.editions[0], '](README.md)', '](Round2.1/README.md)')
+        error = self.errors(self.report(), 'DCI-08')
+        self.assertIn('link its exact original', '\n'.join(error))
+
+    def test_original_links_still_run_outside_diff_even_with_a_valid_reading_edition(self):
+        target = self.root / 'modules/IRRM/research/M5-Round2/研究方案及统计计划.md'
+        target.unlink()
+        report = self.report(paths=())
+        errors = self.errors(report, 'DCI-05')
+        self.assertIn(self.originals[0] + ':', '\n'.join(errors))
+        self.assertIn('研究方案及统计计划.md', '\n'.join(errors))
+
+    def test_removing_both_files_cannot_hide_the_pair_on_a_descendant(self):
+        for rel in self.originals + self.editions:
+            (self.root / rel).unlink()
+        report = self.report(paths=())
+        errors = '\n'.join(self.errors(report, 'DCI-08'))
+        self.assertIn('missing reading edition', errors)
+        for rel in self.originals:
+            self.assertIn(rel, errors)
+
+    def test_round2_required_section_is_not_satisfied_by_a_token_or_empty_heading(self):
+        self.replace(self.editions[0], '## 方法', '【方法】')
+        error = self.errors(self.report(), 'DCI-08')
+        self.assertIn('missing required section marker 方法', '\n'.join(error))
+
+    def test_jr01_reading_must_retain_every_line_outside_the_exact_pipe_layout(self):
+        self.replace(self.editions[1], '集合增大本身不蕴含分数提高', '集合增大表示分数提高')
+        error = self.errors(self.report(), 'DCI-08')
+        self.assertIn('canonical original body', '\n'.join(error))
+
+    def test_jr01_other_lint_failures_in_reading_copy_still_block(self):
+        self.replace(self.editions[1], '## 方法与复核索引', '## 方法与复核索引  ')
+        error = self.errors(self.report(), 'DCI-01')
+        self.assertIn('trailing whitespace', '\n'.join(error))
+
+    def test_ordinary_documents_retain_the_original_format_and_section_checks(self):
+        plain = 'modules/unrelated/research/README.md'
+        path = self.root / plain
+        path.parent.mkdir(parents=True)
+        path.write_text('# 普通报告\n\n| 左 | 右 |\n|---|---|\n| 三 | 四 | 五 |\n', encoding='utf8')
+        report = self.report(paths=(plain,))
+        self.assertIn(plain, '\n'.join(self.errors(report, 'DCI-01')))
+        self.assertIn('missing required section marker', '\n'.join(self.errors(report, 'DCI-08')))
+
 if __name__=='__main__': unittest.main()

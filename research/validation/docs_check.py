@@ -2,7 +2,7 @@
 from __future__ import annotations
 import hashlib, json, os, re, stat, urllib.error, urllib.request, zipfile
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 TERM_FILE=Path(__file__).resolve().parents[2]/'docs/ci/terms-v1.json'
 
@@ -307,43 +307,48 @@ def external_link_report(root: Path, timeout=5):
 
 
 def traceability_index(indexes):
-    """Generate a stable graph using only IDs supplied by migrated indexes."""
+    """Generate a stable graph scoped to the study and index stage."""
     nodes={}; edges=set()
-    def ref(study,kind,ident):
-        return f'study:{study}/{kind}:{ident}' if study and ident else None
-    def node(study,kind,ident,label=None):
-        ident_ref=ref(study,kind,ident)
+    def ref(study,stage,kind,ident):
+        if not study or not ident: return None
+        if kind=='study' or not isinstance(stage,str) or not stage:
+            return f'study:{study}/{kind}:{ident}'
+        # A disjoint prefix prevents raw legacy study IDs from mimicking stage scopes.
+        scope=f'stage:{quote(stage,safe="")}/study:{quote(str(study),safe="")}'
+        return f'{scope}/{kind}:{quote(str(ident),safe=":")}'
+    def node(study,stage,kind,ident,label=None):
+        ident_ref=ref(study,stage,kind,ident)
         if ident_ref: nodes[ident_ref]={'id':ident_ref,'type':kind,'study_id':study,'label':label or ident}
         return ident_ref
     def edge(a,b,relation):
         if a and b: edges.add((a,b,relation))
     for ix in indexes:
-        sid=ix.get('study_id'); study=node(sid,'study',sid,sid)
-        for s in ix.get('sources',[]): source=node(sid,'source',s.get('id'),s.get('path')); edge(study,source,'has_source')
+        sid=ix.get('study_id'); stage=ix.get('stage'); study=node(sid,None,'study',sid,sid)
+        for s in ix.get('sources',[]): source=node(sid,stage,'source',s.get('id'),s.get('path')); edge(study,source,'has_source')
         for e in ix.get('evidence',[]):
-            evidence=node(sid,'evidence',e.get('id')); edge(ref(sid,'source',e.get('source_id')),evidence,'documents')
+            evidence=node(sid,stage,'evidence',e.get('id')); edge(ref(sid,stage,'source',e.get('source_id')),evidence,'documents')
         for c in ix.get('cases',[]):
-            case=node(sid,'case',c.get('id'))
-            for eid in c.get('evidence_ids',[]): edge(ref(sid,'evidence',eid),case,'supports_case')
+            case=node(sid,stage,'case',c.get('id'))
+            for eid in c.get('evidence_ids',[]): edge(ref(sid,stage,'evidence',eid),case,'supports_case')
         for m in ix.get('metrics',[]):
-            metric=node(sid,'metric',f'{m.get("case_id")}:{m.get("metric")}'); edge(ref(sid,'case',m.get('case_id')),metric,'measured_as')
-            for eid in m.get('evidence_ids',[]): edge(ref(sid,'evidence',eid),metric,'supports_measurement')
+            metric=node(sid,stage,'metric',f'{m.get("case_id")}:{m.get("metric")}'); edge(ref(sid,stage,'case',m.get('case_id')),metric,'measured_as')
+            for eid in m.get('evidence_ids',[]): edge(ref(sid,stage,'evidence',eid),metric,'supports_measurement')
         for r in (ix.get('experiment') or {}).get('records',[]):
-            experiment=node(sid,'experiment',f'{r.get("case_id")}:{r.get("arm")}:{r.get("reviewer_id","")}'); edge(ref(sid,'case',r.get('case_id')),experiment,'scored_in')
+            experiment=node(sid,stage,'experiment',f'{r.get("case_id")}:{r.get("arm")}:{r.get("reviewer_id","")}'); edge(ref(sid,stage,'case',r.get('case_id')),experiment,'scored_in')
         for s in ix.get('statistics',[]):
-            statistic=node(sid,'statistic',s.get('name'))
-            for cid in s.get('case_ids',[]): edge(ref(sid,'case',cid),statistic,'input_to')
+            statistic=node(sid,stage,'statistic',s.get('name'))
+            for cid in s.get('case_ids',[]): edge(ref(sid,stage,'case',cid),statistic,'input_to')
         for r in ix.get('results',[]):
-            result=node(sid,'result',r.get('id'))
-            for sn in r.get('statistic_names',[]): edge(ref(sid,'statistic',sn),result,'computed_into')
-            for cid in r.get('case_ids',[]): edge(ref(sid,'case',cid),result,'input_to')
+            result=node(sid,stage,'result',r.get('id'))
+            for sn in r.get('statistic_names',[]): edge(ref(sid,stage,'statistic',sn),result,'computed_into')
+            for cid in r.get('case_ids',[]): edge(ref(sid,stage,'case',cid),result,'input_to')
         for c in ix.get('conclusions',[]):
-            conclusion=node(sid,'conclusion',c.get('id'),c.get('text'))
-            for eid in c.get('evidence_ids',[]): edge(ref(sid,'evidence',eid),conclusion,'supports_conclusion')
-            for cid in c.get('experiment_case_ids',[]): edge(ref(sid,'case',cid),conclusion,'interprets_case')
-            for rid in c.get('result_ids',[]): edge(ref(sid,'result',rid),conclusion,'based_on')
-            for sn in c.get('statistic_names',[]): edge(ref(sid,'statistic',sn),conclusion,'based_on')
+            conclusion=node(sid,stage,'conclusion',c.get('id'),c.get('text'))
+            for eid in c.get('evidence_ids',[]): edge(ref(sid,stage,'evidence',eid),conclusion,'supports_conclusion')
+            for cid in c.get('experiment_case_ids',[]): edge(ref(sid,stage,'case',cid),conclusion,'interprets_case')
+            for rid in c.get('result_ids',[]): edge(ref(sid,stage,'result',rid),conclusion,'based_on')
+            for sn in c.get('statistic_names',[]): edge(ref(sid,stage,'statistic',sn),conclusion,'based_on')
         for d in ix.get('documents',[]):
-            document=node(sid,'document',d.get('id'),d.get('path'))
-            for cid in d.get('claim_ids',[]): edge(ref(sid,'conclusion',cid),document,'reported_in')
-    return {'format':'mria-research-traceability/1.0.0','index_count':len(indexes),'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':[{'from':a,'to':b,'relation':r} for a,b,r in sorted(edges)],'academic_validity_assessed':False}
+            document=node(sid,stage,'document',d.get('id'),d.get('path'))
+            for cid in d.get('claim_ids',[]): edge(ref(sid,stage,'conclusion',cid),document,'reported_in')
+    return {'format':'mria-research-traceability/1.0.0','index_count':len(indexes),'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':[{'from':a,'to':b,'relation':r} for a,b,r in sorted(edges) if a in nodes and b in nodes],'academic_validity_assessed':False}
