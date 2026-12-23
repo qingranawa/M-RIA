@@ -16,6 +16,7 @@ MODULES = SERIES - {'JR'}
 CI_MAIN_WORKFLOWS = frozenset({
     '.github/workflows/docs.yml', '.github/workflows/docs.yaml',
     '.github/workflows/research.yml', '.github/workflows/research.yaml',
+    '.github/workflows/governance-documentation.yml',
 })
 
 
@@ -345,14 +346,355 @@ def check_markdown_text(text, source, root):
     return errors
 
 
+# A document path allowlist never changes the separate branch-admission policy.
+GOVERNANCE_DOCUMENTATION_FILES = frozenset({
+    'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
+    'docs/governance/development.md', 'docs/governance/review-management.md',
+    'docs/governance/proposal-management.md', 'engineering/GOVERNANCE.md',
+})
+# Only the already-admitted integration branch can enter this lane today.
+GOVERNANCE_DOCUMENTATION_HEAD = 'governance/integration'
+DOCUMENTATION_COMMIT_LIMIT = 100
+
+
+def _gate_git(root, *args):
+    return subprocess.run(['git', *args], cwd=root, check=True, capture_output=True, timeout=30).stdout
+
+
+def _gate_git_list(root, *args):
+    raw = _gate_git(root, *args)
+    if raw and not raw.endswith(b'\0'):
+        raise ValueError('Git 路径响应未完整结束')
+    return [item.decode('utf-8') for item in raw.split(b'\0')[:-1]]
+
+
+def _gate_tree(root, sha):
+    result = {}
+    for entry in _gate_git_list(root, 'ls-tree', '-r', '-t', '-z', '--full-tree', sha):
+        header, path = entry.split('\t', 1)
+        mode, kind, oid = header.split()
+        if path in result or not re.fullmatch(r'[0-9a-f]{40}', oid):
+            raise ValueError('Git 树响应不一致')
+        result[path] = (mode, kind, oid)
+    return result
+
+
+def _document_numbering(lines):
+    # Numbered sections must be sequential per parent. Unnumbered headings are permitted.
+    sections = set()
+    next_section = {}
+    errors = []
+    for line in lines:
+        heading = re.match(r'^ {0,3}#{2,6}[ \t]+([0-9]+(?:\.[0-9]+)*)(?:[.、])?[ \t]+', line)
+        if not heading:
+            continue
+        number = tuple(map(int, heading[1].split('.')))
+        parent = number[:-1]
+        if number[-1] != next_section.get(parent, 1) or (parent and parent not in sections):
+            errors.append('章节编号缺号、重复或缺少父节: ' + heading[1])
+        sections.add(number)
+        next_section[parent] = number[-1] + 1
+    return errors
+
+
+def _document_anchors(lines):
+    from collections import Counter
+    anchors = set()
+    duplicates = Counter()
+    for line in lines:
+        heading = re.match(r'^ {0,3}#{1,6}[ \t]+(.+?)\s*#*$', line)
+        if heading:
+            title = re.sub(r'<[^>]*>', '', heading[1]).lower().replace('\u3000', '')
+            slug = re.sub(r'[^\w\- ]', '', title).replace(' ', '-')
+            count = duplicates[slug]
+            anchors.add(slug if count == 0 else f'{slug}-{count}')
+            duplicates[slug] += 1
+        anchors.update(re.findall(r'''(?:id|name)=["']([^"']+)''', line))
+    return anchors
+
+
+_MARKDOWN_CONTAINER = re.compile(r'^ {0,3}(?:>[ \t]?|(?:[-+*]|[0-9]{1,9}[.)])[ \t]+)')
+
+
+def _without_markdown_containers(line):
+    while (match := _MARKDOWN_CONTAINER.match(line)) is not None:
+        line = line[match.end():]
+    return line
+
+
+def _document_destinations(lines):
+    # Permit folded inline destinations, angle-bracket paths and balanced parentheses.
+    # Ignore literal code; then validate both inline links/images and reference definitions.
+    text = '\n'.join(_without_markdown_containers(line) for line in lines)
+    tick = chr(96)
+    text = re.sub(f'({tick}+).*?\\1', '', text)
+    for link in re.finditer(r'\]\([ \t\n]*|^ {0,3}\[[^\]\n]+\]:[ \t\n]*', text, re.M):
+        start = link.end()
+        if start >= len(text):
+            continue
+        if text[start] == '<':
+            end = text.find('>', start + 1)
+            if end > start and '\n' not in text[start:end]:
+                yield text[start+1:end]
+            continue
+        depth, end = 0, start
+        while end < len(text):
+            token = text[end]
+            if token == '\\' and end+1 < len(text):
+                end += 2
+                continue
+            if token == '(':
+                depth += 1
+            elif token == ')':
+                if not depth:
+                    break
+                depth -= 1
+            elif token.isspace() or token in '<>':
+                break
+            end += 1
+        if end > start and not depth:
+            yield re.sub(r'\\([()])', r'\1', text[start:end])
+
+
+def _check_governance_markdown(root, baseline, candidate, changed):
+    from collections import Counter
+    import posixpath
+    from research.validation.docs_check import _markdown_body_lines, markdown_lint
+
+    cache = {}
+
+    def read(path):
+        if path not in cache:
+            cache[path] = _gate_git(root, 'cat-file', 'blob', candidate[path][2]).decode('utf-8')
+        return cache[path]
+
+    def resolve(source, target):
+        url = urlsplit(target)
+        if url.scheme or url.netloc:
+            return None, ''
+        relative = unquote(url.path)
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(source), relative)) if relative else source
+        if path.startswith('/'):
+            path = path.lstrip('/')
+        return path, unquote(url.fragment)
+
+    errors = []
+    for path in sorted(changed & candidate.keys()):
+        value = read(path)
+        formatting, notices = markdown_lint(value, path)
+        errors.extend(formatting + notices)
+        lines = list(_markdown_body_lines(value))
+        if not lines or not lines[0].startswith('# ') or sum(line.startswith('# ') for line in lines) != 1:
+            errors.append(f'{path}: 文档必须以唯一一级标题开始')
+        old = (_gate_git(root, 'cat-file', 'blob', baseline[path][2]).decode('utf-8')
+               if path in baseline else '')
+        existing = Counter(_document_numbering(_markdown_body_lines(old)))
+        added = Counter(_document_numbering(lines)) - existing
+        errors.extend(f'{path}: {msg}' for msg in added.elements())
+
+    # Recheck existing incoming hyperlinks to affected documents, including anchors after edits.
+    from html.parser import HTMLParser
+
+    class HTMLDestinations(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.targets = []
+
+        def handle_starttag(self, tag, attrs):
+            attr = {'a': 'href', 'img': 'src'}.get(tag)
+            if attr:
+                self.targets.extend(value for key, value in attrs if key == attr and value)
+
+    for source, (mode, _, _) in candidate.items():
+        if not source.endswith('.md') or mode != '100644':
+            continue
+        content = read(source)
+        if not any(token in content.lower() for token in ('](', ']:', '<a', '<img')):
+            continue
+        lines = list(_markdown_body_lines(content))
+        for i, raw in enumerate(content.splitlines()):
+            previous = _without_markdown_containers(lines[i-1]) if i else ''
+            if i and not lines[i] and re.search(r'\]\([ \t]*$|^ {0,3}\[[^\]]+\]:[ \t]*$', previous):
+                # An indented link destination is continuation syntax, not a standalone code block.
+                lines[i] = raw
+            elif not lines[i] and re.match(r'^\[[^\]]+\]:', _without_markdown_containers(raw.lstrip())):
+                # Ambiguous nested/list indentation is not evidence of a safe reference.
+                if source in changed:
+                    errors.append(f'{source}: 复杂缩进引用无法可靠核验')
+        html = HTMLDestinations()
+        html.feed('\n'.join(lines))
+        for target in [*_document_destinations(lines), *html.targets]:
+            path, anchor = resolve(source, target)
+            if path is None or (source not in changed and path not in changed):
+                continue
+            if (path != '.' and path not in candidate) or path == '..' or path.startswith('../') or '\\' in path:
+                errors.append(f'{source}: 目标不存在或越界: {target}')
+            elif anchor and path.endswith('.md') and (candidate[path][0] != '100644'
+                    or anchor not in _document_anchors(_markdown_body_lines(read(path)))):
+                errors.append(f'{source}: 锚点不存在: {target}')
+    return errors
+
+
+def evaluate_governance_documentation(*, root, event, repository, event_name,
+                                      trusted_base, merge, read_pr, read_commit,
+                                      original=None, frozen_count=331):
+    """Verify a trusted, exact PR test merge from Git objects; never run PR content."""
+    from engineering.baseline_anchor import PREFIXES, SOURCE
+
+    result = dict(lane='full', number=None, head=None, base=None, merge=None, verified_commits=0)
+    try:
+        pr = event.get('pull_request') or {}
+        head, base = (pr.get(side) or {} for side in ('head', 'base'))
+        if event_name != 'pull_request_target' or (head.get('ref'), base.get('ref')) != (
+                GOVERNANCE_DOCUMENTATION_HEAD, 'main'):
+            return result
+        if not same_repository_pr(event, head['ref'], base['ref'], repository):
+            return result
+        if pr.get('draft') is not False or pr.get('state') != 'open':
+            return result
+        number = event.get('number')
+        if type(number) is not int or number <= 0 or pr.get('number') != number:
+            raise ValueError('PR 编号缺失或不一致')
+        head_sha, base_sha = head.get('sha'), base.get('sha')
+        if not all(isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha)
+                   for sha in (head_sha, base_sha, merge, trusted_base)):
+            raise ValueError('PR 缺少固定提交 ID')
+        result.update(number=number, head=head_sha, base=base_sha, merge=merge)
+        if trusted_base != base_sha:
+            raise ValueError('实际可信运行基线与事件基线不同')
+
+        def check_live():
+            live = read_pr(number)
+            if (live.get('number') != number or live.get('state') != 'open'
+                    or live.get('draft') is not False or live.get('mergeable') is not True
+                    or live.get('merge_commit_sha') != merge
+                    or not same_repository_pr({'repository': event['repository'], 'pull_request': live},
+                                              head['ref'], base['ref'], repository)
+                    or live['head'].get('sha') != head_sha or live['base'].get('sha') != base_sha):
+                raise ValueError('实时 PR 的源、目标或试合并已变化或无法核对')
+
+        check_live()
+        if _gate_git(root, 'rev-list', '--parents', '-n', '1', merge).decode('ascii').split() != [
+                merge, base_sha, head_sha]:
+            raise ValueError('试合并提交不是准确基线与 PR head 的双亲')
+        common = _gate_git(root, 'merge-base', '--all', base_sha, head_sha).decode('ascii').splitlines()
+        if len(common) != 1:
+            raise ValueError('PR 没有唯一可核验的共同基线')
+        declared = set(_gate_git_list(root, 'diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z',
+                                      common[0], head_sha))
+        applied = set(_gate_git_list(root, 'diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z',
+                                     base_sha, merge))
+        modified = declared | applied
+        if (not applied or not modified <= GOVERNANCE_DOCUMENTATION_FILES
+                or not valid_branch_path(head['ref'], base['ref'], pr=number, state='open',
+                                         changed=modified, same_repository=True)):
+            return result
+        old, new = _gate_tree(root, base_sha), _gate_tree(root, merge)
+        head_tree = _gate_tree(root, head_sha)
+        common_tree = _gate_tree(root, common[0])
+        if any(path in tree and tree[path][:2] != ('100644', 'blob')
+               for path in modified for tree in (old, new, common_tree, head_tree)):
+            return result  # Mode changes, symlinks and submodules are not plain documents.
+
+        commits = _gate_git(root, 'rev-list', '--parents',
+                            '--max-count=' + str(DOCUMENTATION_COMMIT_LIMIT + 1),
+                            f'{base_sha}..{head_sha}').decode('ascii').splitlines()
+        if not commits or len(commits) > DOCUMENTATION_COMMIT_LIMIT:
+            raise ValueError('提交清单为空或超出受核验上限')
+        for edge in commits:
+            fields = edge.split()
+            if len(fields) != 2:
+                return result  # Nonlinear or unresolved history keeps the full controls.
+            sha, parent = fields
+            entries = _gate_git_list(root, 'diff', '--raw', '--no-ext-diff', '--no-renames',
+                                     '--ignore-submodules=none', '-z', parent, sha)
+            if len(entries) % 2:
+                raise ValueError('提交范围的 Git 原始变更清单不完整')
+            for metadata, path in zip(entries[::2], entries[1::2]):
+                old_mode, new_mode, _, _, status = metadata.removeprefix(':').split()
+                if (path not in GOVERNANCE_DOCUMENTATION_FILES or status not in {'A', 'M'}
+                        or not {old_mode, new_mode} <= {'000000', '100644'}):
+                    return result
+            item = read_commit(sha)
+            verification = (item.get('commit') or {}).get('verification') or {}
+            if (item.get('sha') != sha or verification.get('verified') is not True
+                    or verification.get('reason') != 'valid'):
+                raise ValueError('缺少 GitHub Verified 提交签名: ' + sha)
+
+        frozen = {path: entry for path, entry in _gate_tree(root, original or SOURCE).items()
+                  if path.startswith(PREFIXES) and entry[1] != 'tree'}
+        if len(frozen) != frozen_count or any(
+                old.get(path) != entry or new.get(path) != entry for path, entry in frozen.items()):
+            raise ValueError('固定迁移提交的历史原件缺失、对象或模式改变')
+        registry = 'engineering/baseline_registry.json'
+        if old.get(registry) != new.get(registry) or (original is None and registry not in new):
+            raise ValueError('冻结登记与基线不一致')
+
+        issues = _check_governance_markdown(root, old, new, applied)
+        if issues:
+            return result | {'lane': 'blocked', 'reason': '治理文档检查失败', 'issues': issues}
+        check_live()
+        return result | {'lane': 'documentation', 'verified_commits': len(commits),
+                         'frozen_paths': len(frozen), 'files': sorted(modified)}
+    except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError) as exc:
+        # Do not dump headers, PR content or environment values into logs.
+        if not isinstance(exc, ValueError) or isinstance(exc, UnicodeError):
+            return result | {'lane': 'blocked', 'reason': '门禁输入或 GitHub/Git 核验失败'}
+        return result | {'lane': 'blocked', 'reason': str(exc)}
+
+
+def _run_documentation_shadow():
+    from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, request, fp, code, msg, headers, newurl):
+            return None
+
+    try:
+        repository = os.environ['GITHUB_REPOSITORY']
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository):
+            raise ValueError('仓库身份无效')
+        event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
+        base = os.environ.get('GITHUB_SHA')
+        if base != os.environ.get('GITHUB_WORKFLOW_SHA') or base != _gate_git(
+                ROOT, 'rev-parse', 'HEAD^{commit}').decode('ascii').strip():
+            raise ValueError('工作流、工作树或可信基线不一致')
+
+        opener = build_opener(NoRedirect)
+
+        def get(path):
+            request = Request(f'https://api.github.com/repos/{repository}/{path}',
+                              headers={'Accept': 'application/vnd.github+json',
+                                       'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'],
+                                       'X-GitHub-Api-Version': '2022-11-28'})
+            with opener.open(request, timeout=20) as response:
+                data = response.read(4 * 1024 * 1024 + 1)
+                if len(data) > 4 * 1024 * 1024:
+                    raise ValueError('GitHub 元数据超出限制')
+                return json.loads(data)
+
+        result = evaluate_governance_documentation(
+            root=ROOT, event=event, repository=repository,
+            event_name=os.environ.get('GITHUB_EVENT_NAME'), trusted_base=base,
+            merge=os.environ.get('MRIA_MERGE_SHA'), read_pr=lambda n: get(f'pulls/{n}'),
+            read_commit=lambda sha: get(f'commits/{sha}'))
+    except (KeyError, OSError, ValueError, subprocess.SubprocessError):
+        result = {'lane': 'blocked', 'reason': '无法从可信运行基线读取 PR 与 Git 对象'}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return int(result['lane'] == 'blocked')
+
+
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument('--documentation-shadow', action='store_true')
     parser.add_argument('--head')
     parser.add_argument('--base')
     parser.add_argument('--pr', type=int)
     parser.add_argument('--state')
     parser.add_argument('--changed', action='append')
     args = parser.parse_args()
+    if args.documentation_shadow:
+        return _run_documentation_shadow()
     same_repository = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
