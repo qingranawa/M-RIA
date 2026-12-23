@@ -1,5 +1,6 @@
 import copy, hashlib, subprocess, sys, tempfile, unittest
 from pathlib import Path
+from unittest.mock import patch
 from research.validation.check_index import check, schema_errors, schema_definition_errors, SCHEMA_PATH
 import json
 
@@ -121,6 +122,51 @@ class IndexTests(unittest.TestCase):
         broken=copy.deepcopy(schema); broken['properties']['metadata']['properties']['title']['format']='date-time'
         self.assertIn('unsupported schema keywords', '\n'.join(schema_definition_errors(broken)))
         self.assertEqual(schema_errors({},schema)[:1],['$: missing required field schema_version'])
+    def test_invalid_schema_declarations_report_nested_paths(self):
+        cases = (
+            ({'type': {}}, '.type'),
+            ({'type': []}, '.type'),
+            ({'type': ['string', 'string']}, '.type'),
+            ({'type': None}, '.type'),
+            ({'required': [[]], 'properties': {}}, '.required'),
+            ({'items': False}, '.items'),
+            ({'items': [{'type': 'string'}]}, '.items'),
+            ({'anyOf': []}, '.anyOf'),
+            ({'enum': []}, '.enum'),
+            ({'uniqueItems': 'false'}, '.uniqueItems'),
+            ({'minimum': float('inf')}, '.minimum'),
+        )
+        for declaration, location in cases:
+            with self.subTest(declaration=declaration):
+                schema = {'properties': {'nested': declaration}}
+                errors = schema_definition_errors(schema)
+                self.assertTrue(any(f'$schema.properties.nested{location}' in error
+                                    for error in errors), errors)
+
+    def test_schema_pattern_compilation_limits_report_nested_path(self):
+        schema = {'properties': {'nested': {'pattern': 'fixture'}}}
+        for error in (OverflowError('pattern limit'), RecursionError('pattern depth')):
+            with self.subTest(error=type(error).__name__):
+                with patch('research.validation.check_index.re.compile', side_effect=error):
+                    errors = schema_definition_errors(schema)
+                self.assertEqual(
+                    errors, [f'$schema.properties.nested.pattern: invalid regular expression: {error}'])
+
+    def test_check_rejects_schema_that_cannot_be_read_unambiguously(self):
+        fixtures = (
+            (b'{"type":"array","type":"object"}', 'duplicate JSON property'),
+            (b'{"minimum":NaN}', 'non-finite JSON number'),
+            (b'{"minimum":1e999}', 'finite number'),
+            (bytes([255]), 'schema cannot load'),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            schema_path = Path(tmp) / 'schema.json'
+            with patch('research.validation.check_index.SCHEMA_PATH', schema_path):
+                for raw, expected in fixtures:
+                    with self.subTest(raw=raw):
+                        schema_path.write_bytes(raw)
+                        self.assertIn(expected, '\n'.join(check(BASE, self.root)))
+
     def test_positive_draft_and_boundary_zero_n(self):
         d=copy.deepcopy(BASE); d['analysis_plan'].update(status='draft',minimum_n=0); d['analysis_plan'].pop('source_id'); d['statistics'][0]['n']=0
         self.assertEqual(check(d,Path(__file__).resolve().parents[2]),[])

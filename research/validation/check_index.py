@@ -77,20 +77,32 @@ def schema_definition_errors(schema: Any, where='$schema') -> list[str]:
     if not isinstance(schema,dict): return [f'{where}: schema node must be an object']
     out=[]; unsupported=set(schema)-SCHEMA_KEYS
     if unsupported: out.append(f'{where}: unsupported schema keywords {sorted(unsupported)}')
-    typ=schema.get('type')
-    types=typ if isinstance(typ,list) else [typ] if typ is not None else []
-    allowed={'object','array','string','boolean','integer','number','null'}
-    if any(t not in allowed for t in types): out.append(f'{where}.type: unsupported type declaration {typ!r}')
-    for key in ('pattern',):
-        if key in schema:
-            try: re.compile(schema[key])
-            except (TypeError,re.error) as ex: out.append(f'{where}.{key}: invalid regular expression: {ex}')
-    for key in ('required',):
-        if key in schema and (not isinstance(schema[key],list) or any(not isinstance(x,str) for x in schema[key])):
-            out.append(f'{where}.{key}: expected an array of property names')
-    if 'enum' in schema and not isinstance(schema['enum'],list): out.append(f'{where}.enum: expected array')
+    if 'type' in schema:
+        typ=schema['type']
+        types=typ if isinstance(typ,list) else [typ]
+        allowed={'object','array','string','boolean','integer','number','null'}
+        if (not types or any(not isinstance(t,str) or t not in allowed for t in types)
+                or len(types)!=len(set(types))):
+            out.append(f'{where}.type: unsupported type declaration {typ!r}')
+    if 'pattern' in schema:
+        try: re.compile(schema['pattern'])
+        except (TypeError,re.error,OverflowError,RecursionError) as ex:
+            out.append(f'{where}.pattern: invalid regular expression: {ex}')
+    required=schema.get('required',[])
+    required_valid=(isinstance(required,list) and all(isinstance(x,str) for x in required)
+                    and len(required)==len(set(required)))
+    if not required_valid:
+        out.append(f'{where}.required: expected an array of unique property names')
+    if 'enum' in schema and (not isinstance(schema['enum'],list) or not schema['enum']):
+        out.append(f'{where}.enum: expected non-empty array')
+    if 'uniqueItems' in schema and not isinstance(schema['uniqueItems'],bool):
+        out.append(f'{where}.uniqueItems: expected boolean')
     for key in ('minimum','maximum'):
-        if key in schema and (isinstance(schema[key],bool) or not isinstance(schema[key],(int,float))): out.append(f'{where}.{key}: expected number')
+        if key in schema:
+            limit=schema[key]
+            if (isinstance(limit,bool) or not isinstance(limit,(int,float))
+                    or (isinstance(limit,float) and not math.isfinite(limit))):
+                out.append(f'{where}.{key}: expected finite number')
     for key in ('minLength','maxLength','minItems','maxItems'):
         if key in schema and (isinstance(schema[key],bool) or not isinstance(schema[key],int) or schema[key]<0): out.append(f'{where}.{key}: expected non-negative integer')
     if 'additionalProperties' in schema and not isinstance(schema['additionalProperties'],(bool,dict)):
@@ -99,14 +111,17 @@ def schema_definition_errors(schema: Any, where='$schema') -> list[str]:
         if not isinstance(schema['properties'],dict): out.append(f'{where}.properties: expected object')
         else:
             for name,child in schema['properties'].items(): out.extend(schema_definition_errors(child,f'{where}.properties.{name}'))
-    if isinstance(schema.get('items'),dict): out.extend(schema_definition_errors(schema['items'],f'{where}.items'))
+    if 'items' in schema:
+        out.extend(schema_definition_errors(schema['items'],f'{where}.items'))
     if isinstance(schema.get('additionalProperties'),dict): out.extend(schema_definition_errors(schema['additionalProperties'],f'{where}.additionalProperties'))
     if 'anyOf' in schema:
-        if not isinstance(schema['anyOf'],list) or any(not isinstance(x,dict) for x in schema['anyOf']): out.append(f'{where}.anyOf: expected array of schema objects')
+        branches=schema['anyOf']
+        if not isinstance(branches,list) or not branches:
+            out.append(f'{where}.anyOf: expected non-empty array of schema objects')
         else:
-            for i,child in enumerate(schema['anyOf']): out.extend(schema_definition_errors(child,f'{where}.anyOf[{i}]'))
-    if isinstance(schema.get('required'),list) and isinstance(schema.get('properties'),dict):
-        for name in schema['required']:
+            for i,child in enumerate(branches): out.extend(schema_definition_errors(child,f'{where}.anyOf[{i}]'))
+    if required_valid and isinstance(schema.get('properties'),dict):
+        for name in required:
             if name not in schema['properties']: out.append(f'{where}.required: {name!r} is not declared in properties')
     return out
 
@@ -463,8 +478,10 @@ def check(data: Any, root: Path|str=Path.cwd()) -> list[str]:
     if not isinstance(data,dict): return ['$: expected object']
     number_errors=list(_nonfinite_errors(data))
     if number_errors: return number_errors
-    try: schema=json.loads(SCHEMA_PATH.read_text(encoding='utf8'))
-    except (OSError,json.JSONDecodeError) as ex: return [f'{SCHEMA_PATH}: schema cannot load: {ex}']
+    try:
+        schema=json.loads(SCHEMA_PATH.read_text(encoding='utf8'),
+                          object_pairs_hook=_unique_json_pairs,parse_constant=_reject_nonfinite_literal)
+    except (OSError,ValueError) as ex: return [f'{SCHEMA_PATH}: schema cannot load: {ex}']
     definition_errors=schema_definition_errors(schema)
     if definition_errors: return [f'{SCHEMA_PATH}: {x}' for x in definition_errors]
     errors=schema_errors(data,schema)
