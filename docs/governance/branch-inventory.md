@@ -18,4 +18,4 @@
 
 ## 2026-12-06 JR01/JR02 裁定后的分支记录
 
-正式签发记录、R-JR02-001 v0.1 提案和状态索引更新置于 `JR01/005-formal-ruling-jr02`，以 `IRRM/dev` 为基线并通过 PR #14 提交。清然于 2026-12-06 正式批准启动条件修订、锁定 v0.1 内容，并授权 PR #14 合并后立即启动。合并后从最新 `IRRM/dev` 建立独立 JR02 工作分支 `JR02/001-first-phase-research`；第一阶段限纯理论研究，不改变冻结基线或实证授权。
+[PR #14](https://github.com/qingranawa/M-RIA/pull/14) 于 2026-12-06 07:16:16 UTC 合入 `IRRM/dev`。独立工作分支 `JR02/001-first-phase-research` 从合并后基线建立；纯理论第一阶段于 07:17:33 UTC 登记启动。仅确认历史启动事实；续跑待资源核对，尚未验收。以[主线存档的审议状态](https://github.com/qingranawa/M-RIA/blob/19c021602c8f249a9f0087533fb23d6a4272a416/reviews/STATUS.md)为据，不更改冻结基线或实证授权。
