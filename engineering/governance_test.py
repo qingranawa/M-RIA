@@ -78,6 +78,9 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('IRRM/dev','governance/integration'))
 
     def test_ci_main_direct_workflow_pr(self):
+        self.assertTrue(g.valid_branch_path(
+            'ci/governance-documentation', 'main', pr=27, state='open', same_repository=True,
+            changed=['.github/workflows/governance-documentation.yml']))
         for head in ('ci/research-documentation', 'ci/更新文档检查'):
             with self.subTest(head=head):
                 self.assertTrue(g.valid_branch_path(
@@ -139,7 +142,10 @@ class GovernanceTest(unittest.TestCase):
 
     def test_ci_main_direct_fails_without_complete_allowed_paths(self):
         for paths in (None, [], ['.github/workflows/other.yml'],
+                      ['.github/workflows/governance-documentation.yaml'],
                       ['.github/workflows/acceptance.yml', '.github/workflows/docs.yml'],
+                      ['.github/workflows/governance-documentation.yml', 'engineering/governance_check.py'],
+                      ['.github/workflows/governance-documentation.yml', 'docs/governance/branch-management.md'],
                       ['.github/workflows/sub/docs.yml'], ['.github/workflows/docs.yaml.disabled'],
                       ['./.github/workflows/docs.yml'], ['/.github/workflows/docs.yml'],
                       ['.github/workflows/../workflows/docs.yml'], ['.github\\workflows\\docs.yml'],
@@ -455,6 +461,247 @@ class EngineeringStatusTest(unittest.TestCase):
                                               'started_at_utc': when}}])
                 self.assertIsNone(result['JR02_started'])
                 self.assertIsNone(result['JR02_started_at_utc'])
+
+
+
+class GovernanceDocumentationGateTest(unittest.TestCase):
+    DOC = 'docs/governance.md'
+    OTHER = 'docs/governance/development.md'
+    FROZEN = 'standards/example.md'
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.write(self.DOC, '# 治理\n\n## 1. 通则\n')
+        self.write(self.OTHER, '# 研发\n\n[正文](../governance.md#1-通则)\n')
+        self.write(self.FROZEN, '# Frozen\n')
+        self.base = self.commit()
+        self.git('switch', '-qc', 'governance/integration')
+        self.repo = {'id': 7, 'full_name': 'fixture/project'}
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root, encoding='utf-8').strip()
+
+    def write(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(exist_ok=True, parents=True)
+        target.write_text(text, encoding='utf-8')
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('commit', '-qm', 'fixture update')
+        return self.git('rev-parse', 'HEAD')
+
+    def bind(self):
+        self.head = self.git('rev-parse', 'HEAD')
+        self.git('switch', '-q', 'main')
+        self.git('merge', '--no-ff', '-m', 'fixture test merge', self.head)
+        self.merge = self.git('rev-parse', 'HEAD')
+        self.git('switch', '-q', 'governance/integration')
+        self.event = {
+            'number': 83,
+            'repository': self.repo.copy(),
+            'pull_request': {
+                'number': 83, 'state': 'open', 'draft': False,
+                'head': {'ref': 'governance/integration', 'sha': self.head, 'repo': self.repo.copy()},
+                'base': {'ref': 'main', 'sha': self.base, 'repo': self.repo.copy()},
+            },
+        }
+        self.live = self.event['pull_request'].copy() | {'merge_commit_sha': self.merge, 'mergeable': True}
+        self.confirmed = self.git('rev-list', f'{self.base}..{self.head}').splitlines()
+
+    def read_pr(self, number):
+        self.assertEqual(number, 83)
+        return self.live
+
+    def read_commit(self, sha):
+        self.assertIn(sha, self.confirmed)
+        return {'sha': sha, 'commit': {'verification': {'verified': True, 'reason': 'valid'}}}
+
+    def evaluate(self, **overrides):
+        inputs = dict(root=self.root, event=self.event, repository=self.repo['full_name'],
+                      event_name='pull_request_target', trusted_base=self.base, merge=self.merge,
+                      original=self.base, frozen_count=1, read_pr=self.read_pr, read_commit=self.read_commit)
+        return g.evaluate_governance_documentation(**(inputs | overrides))
+
+    def make_document_update(self, text=None):
+        self.write(self.DOC, text or '# 治理\n\n## 1. 通则\n\n[研发](governance/development.md)\n')
+        self.commit()
+        self.bind()
+
+    def test_trusted_exact_pure_documentation(self):
+        self.make_document_update()
+        result = self.evaluate()
+        self.assertEqual(result['lane'], 'documentation', result)
+        self.assertEqual(result['verified_commits'], 1)
+        self.assertEqual(result['frozen_paths'], 1)
+        self.assertEqual(result['files'], [self.DOC])
+
+    def test_governance_source_does_not_authorize_new_merge_path(self):
+        self.make_document_update()
+        self.event['pull_request']['head']['ref'] = 'governance/alternate'
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_code_mixed_with_documentation_keeps_full_checks(self):
+        self.write(self.DOC, '# 新治理\n')
+        self.write('.github/workflows/docs.yml', 'name: unrelated workflow change\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_frozen_file_change_never_qualifies(self):
+        self.write(self.DOC, '# 新治理\n')
+        self.write(self.FROZEN, '# Changed frozen material\n')
+        self.commit()
+        self.bind()
+        self.assertNotEqual(self.evaluate()['lane'], 'documentation')
+
+    def test_rename_observes_unapproved_old_path(self):
+        self.git('mv', self.FROZEN, 'docs/governance/branch-inventory.md')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_deletion_with_incoming_link_keeps_full_controls(self):
+        self.git('rm', self.DOC)
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_unreferenced_document_removal_keeps_full_controls(self):
+        self.git('rm', self.OTHER)
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_allowed_to_allowed_rename_keeps_full_controls(self):
+        self.git('mv', self.OTHER, 'docs/governance/branch-inventory.md')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_fork_does_not_qualify(self):
+        self.make_document_update()
+        self.event['pull_request']['head']['repo'] = {'id': 8, 'full_name': 'other/project'}
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_missing_live_pr_snapshot_blocks(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(read_pr=lambda _: {})['lane'], 'blocked')
+
+    def test_stale_base_blocks(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(trusted_base=self.head)['lane'], 'blocked')
+
+    def test_stale_head_blocks(self):
+        self.make_document_update()
+        self.live = self.live | {'head': self.live['head'] | {'sha': self.base}}
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_non_merge_or_wrong_parent_blocks(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(merge=self.head)['lane'], 'blocked')
+
+    def test_unsigned_commit_blocks(self):
+        self.make_document_update()
+        def unsigned(sha):
+            return {'sha': sha, 'commit': {'verification': {'verified': False, 'reason': 'unsigned'}}}
+        self.assertEqual(self.evaluate(read_commit=unsigned)['lane'], 'blocked')
+
+    def test_missing_signature_on_earlier_commit_blocks(self):
+        self.write(self.DOC, '# 治理\n\n## 1. 通则\n\n第一项\n')
+        bad = self.commit()
+        self.make_document_update()
+        def one_unsigned(sha):
+            if sha == bad:
+                return {'sha': sha}
+            return self.read_commit(sha)
+        self.assertEqual(self.evaluate(read_commit=one_unsigned)['lane'], 'blocked')
+
+    def test_frozen_original_count_mismatch_blocks_pure_path(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(frozen_count=2)['lane'], 'blocked')
+
+    def test_bad_numbering_blocks_pure_path(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n## 3. 协作\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_bad_markdown_blocks_pure_path(self):
+        self.make_document_update('# 治理\n\n### 1. 通则\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_missing_internal_anchor_blocks_pure_path(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[研发](governance/development.md#缺失)\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+
+    def test_preserves_existing_legacy_numbering_in_trusted_base(self):
+        self.write(self.DOC, '# 治理\n\n## 1. 通则\n\n### 3.1 旧规划\n')
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n### 3.1 旧规划\n\n补充说明。\n')
+        self.assertEqual(self.evaluate()['lane'], 'documentation', self.evaluate())
+
+    def test_folded_missing_internal_link_blocks(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](\n    governance/missing.md\n)\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_raw_html_internal_link_is_checked(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n<a href="governance/missing.md">缺失</a>\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_parenthesized_and_angle_space_links_are_checked(self):
+        self.write('docs/governance/example (copy).txt', 'fixture\n')
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[甲](governance/example%20(copy).txt)\n[乙](<governance/example (copy).txt>)\n')
+        self.assertEqual(self.evaluate()['lane'], 'documentation', self.evaluate())
+
+
+    def test_missing_link_with_balanced_parentheses_blocks(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](governance/(missing).md)\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_intermediate_frozen_move_and_restore_are_not_pure(self):
+        self.git('mv', self.FROZEN, 'docs/governance/branch-inventory.md')
+        self.commit()
+        self.git('mv', 'docs/governance/branch-inventory.md', self.FROZEN)
+        self.commit()
+        self.make_document_update()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_intermediate_non_regular_document_mode_is_not_pure(self):
+        self.write('docs/governance/branch-inventory.md', '# 基线\n')
+        self.git('add', 'docs/governance/branch-inventory.md')
+        self.git('update-index', '--chmod=+x', 'docs/governance/branch-inventory.md')
+        self.git('commit', '-qm', 'fixture mode change')
+        self.git('rm', '--cached', 'docs/governance/branch-inventory.md')
+        (self.root / 'docs/governance/branch-inventory.md').unlink()
+        self.commit()
+        self.make_document_update()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+
+    def test_missing_container_reference_cannot_qualify(self):
+        for prefix in ('> ', '> - ', '1. ', '    > '):
+            with self.subTest(prefix=prefix):
+                self.assertNotIn('documentation', self.reference_result(prefix))
+
+    def reference_result(self, prefix):
+        # Each case must use its own Git graph.
+        fixture = GovernanceDocumentationGateTest()
+        fixture.setUp()
+        try:
+            fixture.make_document_update('# 治理\n\n## 1. 通则\n\n[名字][x]\n\n'+prefix+'[x]: missing.md\n')
+            return fixture.evaluate()['lane']
+        finally:
+            fixture.doCleanups()
+
 
 if __name__ == '__main__':
     unittest.main()
