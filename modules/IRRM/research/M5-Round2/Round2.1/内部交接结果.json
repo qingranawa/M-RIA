@@ -1,0 +1,19 @@
+{
+  "external_unresolved": [
+    "case_lock_and_p01_configuration",
+    "gj1_launch",
+    "independent_custody_and_actual_access",
+    "site_and_object_permission",
+    "two_independent_reviewer_panels",
+    "windows_native_and_independent_record"
+  ],
+  "internal_pending": [],
+  "internal_prepared": [
+    "anonymous_packet_and_qc",
+    "scope_sheet",
+    "synthetic_order_and_ingest",
+    "windows_constructed_evidence"
+  ],
+  "mode": "UNAUTHORIZED_HANDOFF_READINESS_ONLY",
+  "release_for_human_trial": false
+}
