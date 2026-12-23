@@ -3,7 +3,7 @@ name: 构造验收
 on:
   pull_request:
   push:
-    branches: [main, 'engineering/**', 'IRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3']
+    branches: [main, 'engineering/**', 'CORE/dev', 'IRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3']
   workflow_dispatch:
 
 permissions:
@@ -303,6 +303,11 @@ jobs:
           suites = {
               "IRRM": ("IRRM/dev", "engineering.irrm_windows_evidence_test"),
               "ENG": ("ENG/dev", "engineering.v003_platform_test"),
+              "CORE": ("CORE/dev", "engineering.v003_registry_test"),
+              "ENG_WORKBENCH": ("ENG/dev", "engineering.v003_workbench_test"),
+              "IRRM_APPLICATION": ("IRRM/dev", "engineering.v003_irrm_test"),
+              "JR02_EVIDENCE": ("IRRM/dev", "engineering.v003_jr02_evidence_import_test"),
+              "RICM_READINESS": ("ENG/dev", "engineering.v003_ricm_readiness_test"),
           }
           evidence = Path("v003-suite-evidence")
           evidence.mkdir()
