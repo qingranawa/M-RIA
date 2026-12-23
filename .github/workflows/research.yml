@@ -3,7 +3,7 @@ name: Research CI
 on:
   pull_request:
   push:
-    branches: [main, '**/dev']
+    branches: [main, '**/dev', 'release/v0.0.2']
   workflow_dispatch:
 
 permissions:
