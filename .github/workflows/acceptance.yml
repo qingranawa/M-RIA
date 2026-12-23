@@ -3,7 +3,7 @@ name: 构造验收
 on:
   pull_request:
   push:
-    branches: [main, 'engineering/**', 'IRRM/dev', 'release/v0.0.2']
+    branches: [main, 'engineering/**', 'CORE/dev', 'IRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3']
   workflow_dispatch:
 
 permissions:
@@ -282,6 +282,56 @@ jobs:
           $testExit = $LASTEXITCODE
           Set-Content -Path engine-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
+      - name: v0.0.3 构造模块回归（仅托管测试，不代替本机或实证验收）
+        shell: python
+        working-directory: ${{ github.workspace }}
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+          PYTHONOPTIMIZE: '0'
+        run: |
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          event = os.environ["GITHUB_EVENT_NAME"]
+          ref = os.environ["GITHUB_REF"].removeprefix("refs/heads/")
+          target = os.environ["GITHUB_BASE_REF"] if event == "pull_request" else ref
+          final = event == "workflow_dispatch" and target == "release/v0.0.3"
+          suites = {
+              "IRRM": ("IRRM/dev", "engineering.irrm_windows_evidence_test"),
+              "ENG": ("ENG/dev", "engineering.v003_platform_test"),
+              "CORE": ("CORE/dev", "engineering.v003_registry_test"),
+              "ENG_WORKBENCH": ("ENG/dev", "engineering.v003_workbench_test"),
+              "IRRM_APPLICATION": ("IRRM/dev", "engineering.v003_irrm_test"),
+              "JR02_EVIDENCE": ("IRRM/dev", "engineering.v003_jr02_evidence_import_test"),
+              "RICM_READINESS": ("ENG/dev", "engineering.v003_ricm_readiness_test"),
+          }
+          evidence = Path("v003-suite-evidence")
+          evidence.mkdir()
+          results = {}
+          for lane, (dev, suite) in suites.items():
+              required = final or target == dev
+              result = {"suite": suite, "required": required}
+              if Path(*suite.split(".")).with_suffix(".py").is_file():
+                  with (evidence / f"{lane}.stdout.txt").open("wb") as out, (
+                          evidence / f"{lane}.stderr.txt").open("wb") as err:
+                      code = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", suite],
+                                            stdout=out, stderr=err, check=False).returncode
+                  result.update(status="FAIL" if code else "PASS", exit_code=code)
+              else:
+                  result["status"] = "MISSING_REQUIRED" if required else "NOT_YET_INTEGRATED"
+              results[lane] = result
+              print(lane, result["status"])
+          (evidence / "modules.json").write_text(json.dumps({
+              "scope": "HOSTED_PORTABLE_ONLY", "local_windows_verified": False,
+              "gj1_passed": False, "real_trial_authorized": False,
+              "target": target, "final_release_run": final, "suites": results,
+          }, indent=2) + "\n", encoding="utf-8")
+          if any(x["status"] in {"FAIL", "MISSING_REQUIRED"} for x in results.values()):
+              raise SystemExit("v0.0.3 module suites failed or required suites are absent")
       - name: 上传运行证据（含失败输出）
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -300,5 +350,6 @@ jobs:
             m5e-statistics-evidence/
             checkout-evidence/
             v002-suite-evidence/
+            v003-suite-evidence/
           if-no-files-found: warn
           retention-days: 30
