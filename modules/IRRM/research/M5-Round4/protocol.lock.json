@@ -1,0 +1,32 @@
+{
+  "schema": "mria-m5-r4-preregistration-lock-v1",
+  "study_id": "M5-R4-PR-1.0",
+  "version": "1.0",
+  "locked_utc": "2026-12-21T04:45:06Z",
+  "document": "预登记方案.md",
+  "dependency_pr": 22,
+  "dependency_commit": "0af40aaee0331eae11a476d436b50812f5a8a9cf",
+  "target_branch": "IRRM/dev",
+  "arm_threshold": "70",
+  "D_threshold_status": "UNCALIBRATED_DIAGNOSTIC_ONLY",
+  "rng_seed": 40404,
+  "planned_baselines": 13,
+  "maximum_registered_primary_runs": 773,
+  "random_sampling": false,
+  "real_cases": 0,
+  "human_reviewers": 0,
+  "formal_decisions": 0,
+  "freeze_refs_sha256": {
+    "M1_RP001_Rev3": "4dcb0e2445bfbc8e1bb5555a2ca7bae1974b7c6b00e9b40d11dc345c5d88abe3",
+    "M2_RP002_v0.2": "0e758cfb24a33f703bf49d1a5b1ec31ae6957f784a7121419a0c288449241a5e",
+    "M3_RP003_v0.2": "359f207ea3120b8f1bbd802467b665bb2fb2624cef1dfe403c4e0476c9069b03",
+    "M4_RP004_v0.3": "b79da145a9304d131d0d8fef9f03e575a0a115021ff116685efaee0b6b14bbd2",
+    "M5_RP005_v0.4": "2176983cc52cf05edb576e4279f70259d5570c86dc04e2bb8327f082814fc5bc",
+    "M4_engine": "6fa24f416d9498a28130f3817e0a036cfc63a6b1402630140e10f048cd481d24",
+    "M4_constructed_fixture": "989f5e1f921864c40b82d42e746161b472393832063fb9fa7ceae974800652da",
+    "M2_frozen_reference": "57d5c87fbd5d356b38b3cb49cdf135a0a6a60335b8e8623bbcf00c1c354df31a",
+    "M5_validator": "72b0085f387a645b4705b6f5c1cb8ecf73af9efd7797583e41f84d9f10476f3f"
+  },
+  "lock_rule": "This record and the protocol document are committed and pushed before any Round 4 study runs. Any later change is post hoc and must not replace these bytes.",
+  "document_sha256": "d8dc7d33925ec5fe70da8b72b5800555be90bd72b3286bd09bc1415e31215a0c"
+}

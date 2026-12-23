@@ -1,0 +1,841 @@
+{
+  "formal_decisions": 0,
+  "human_reviews": 0,
+  "interval_width_factorial": [
+    {
+      "arm": "A",
+      "exposure_delta": "15/4",
+      "joint_interaction": "0",
+      "pending_configuration": false,
+      "population_delta": "15/4",
+      "widths_complete_population_exposure_both": [
+        "0",
+        "15/4",
+        "15/4",
+        "15/2"
+      ]
+    },
+    {
+      "arm": "B",
+      "exposure_delta": "15/4",
+      "joint_interaction": "0",
+      "pending_configuration": false,
+      "population_delta": "15/4",
+      "widths_complete_population_exposure_both": [
+        "0",
+        "15/4",
+        "15/4",
+        "15/2"
+      ]
+    },
+    {
+      "arm": "C",
+      "exposure_delta": "75/16",
+      "joint_interaction": "0",
+      "pending_configuration": false,
+      "population_delta": "75/16",
+      "widths_complete_population_exposure_both": [
+        "0",
+        "75/16",
+        "75/16",
+        "75/8"
+      ]
+    },
+    {
+      "arm": "D",
+      "exposure_delta": "75/16",
+      "joint_interaction": "0",
+      "pending_configuration": false,
+      "population_delta": "75/16",
+      "widths_complete_population_exposure_both": [
+        "0",
+        "75/16",
+        "75/16",
+        "75/8"
+      ]
+    },
+    {
+      "arm": "A",
+      "exposure_delta": "15/4",
+      "joint_interaction": "0",
+      "pending_configuration": true,
+      "population_delta": "15/4",
+      "widths_complete_population_exposure_both": [
+        "0",
+        "15/4",
+        "15/4",
+        "15/2"
+      ]
+    },
+    {
+      "arm": "B",
+      "exposure_delta": null,
+      "joint_interaction": null,
+      "pending_configuration": true,
+      "population_delta": null,
+      "widths_complete_population_exposure_both": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "arm": "C",
+      "exposure_delta": null,
+      "joint_interaction": null,
+      "pending_configuration": true,
+      "population_delta": null,
+      "widths_complete_population_exposure_both": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "arm": "D",
+      "exposure_delta": null,
+      "joint_interaction": null,
+      "pending_configuration": true,
+      "population_delta": null,
+      "widths_complete_population_exposure_both": [
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "mode": "SYNTHETIC_R3_NOT_EMPIRICAL",
+  "negative_controls": {
+    "known_fact_without_evidence_rejected": true,
+    "out_of_pack_reference_rejected": true,
+    "tampered_archive_rejected": true,
+    "trial_issuance_rejected": true
+  },
+  "positive_evidence_manifest_sha256": "f6409068c602c0fc07622ba6b550e98df3a1dccad93428134cc8ca81db00c173",
+  "positive_original_count": 122,
+  "real_enrollments": 0,
+  "synthetic_m5": {
+    "D_status": "UNCALIBRATED_SENSITIVITY_ONLY",
+    "complete_case_count": 1,
+    "eligibility": {
+      "A": true,
+      "B": true,
+      "C": true,
+      "D": true
+    },
+    "manifest_sha256": "a658cd66e6d6188a694bcdc0669f1fb422e734066cc7174768d338e503378266",
+    "normal_order_status": {
+      "r1": "CONFIRMED",
+      "r2": "CONFIRMED",
+      "r3": "CONFIRMED"
+    },
+    "recorded_reversal_count": 1,
+    "registry_sha256": "5171d5975a3e4101792251def7af8945856b156c12cc4608aab53ece3079f126"
+  },
+  "variants": [
+    {
+      "FS": 1,
+      "H": 1,
+      "K": 1,
+      "archive_replay": true,
+      "archive_sha256": "49cdf2e77f5aef7b792116da0be45d8d47f2339c38bab7940e75f7cb0b8dab8b",
+      "arms": {
+        "A": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "75",
+          "lo": "75",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "B": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "1175/16",
+          "lo": "1175/16",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "C": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "2275/32",
+          "lo": "2275/32",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "D": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "2275/32",
+          "lo": "2275/32",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        }
+      },
+      "evidence_document_count": 122,
+      "evidence_manifest_sha256": "f6409068c602c0fc07622ba6b550e98df3a1dccad93428134cc8ca81db00c173",
+      "id": "p0-x0-c0",
+      "kind": "factorial",
+      "missing_source_ids": [],
+      "new_missing": [],
+      "new_scores": {
+        "C01": "3",
+        "C02": "4",
+        "E01": "4",
+        "E02": "3",
+        "E03": "3",
+        "E04": "3",
+        "F01": "3",
+        "F02": "4",
+        "F03": "4",
+        "F04": "3",
+        "N01": "3",
+        "N02": "3",
+        "P01": "3",
+        "R01": "2",
+        "R02": "2",
+        "S01": "3",
+        "S02": "2",
+        "S03": "2",
+        "S04": "3"
+      },
+      "pending_configuration": false,
+      "run_sha256": "0f3c529b65359272063caf0a0e77baf5d920a6c4023b5b3a831fa7e895bbab1e"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": 1,
+      "archive_replay": true,
+      "archive_sha256": "685a65cc8b70f478b1ef3037e133b8b8ed3a57a6a43c79a9b34dfcd15a47febc",
+      "arms": {
+        "A": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "75",
+          "lo": "75",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "B": {
+          "status": "CONFIG_PENDING"
+        },
+        "C": {
+          "status": "CONFIG_PENDING"
+        },
+        "D": {
+          "status": "CONFIG_PENDING"
+        }
+      },
+      "evidence_document_count": 122,
+      "evidence_manifest_sha256": "f6409068c602c0fc07622ba6b550e98df3a1dccad93428134cc8ca81db00c173",
+      "id": "p0-x0-c1",
+      "kind": "factorial",
+      "missing_source_ids": [],
+      "new_missing": null,
+      "new_scores": null,
+      "pending_configuration": true,
+      "run_sha256": "d93bf03749adf262fcf6e8a4d8280b8506da43d93b8ed8cda192fbdf3b04321c"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": -1,
+      "archive_replay": true,
+      "archive_sha256": "ea8ce89ce34f0e9ebbb2d77ce6e1199b92ebe43c910f044460c9322754ec2c00",
+      "arms": {
+        "A": {
+          "G1": "D",
+          "I": 1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1215/16",
+          "lo": "1155/16",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "B": {
+          "G1": "D",
+          "I": 1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1205/16",
+          "lo": "1145/16",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "C": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1175/16",
+          "lo": "275/4",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "D": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1175/16",
+          "lo": "275/4",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        }
+      },
+      "evidence_document_count": 121,
+      "evidence_manifest_sha256": "efa0568935d0f957d904c4ab4d11e01b4e2b272ee14c187b0b90f8724033a45e",
+      "id": "p0-x1-c0",
+      "kind": "factorial",
+      "missing_source_ids": [
+        "EV-exposure"
+      ],
+      "new_missing": [
+        "S02"
+      ],
+      "new_scores": {
+        "C01": "3",
+        "C02": "4",
+        "E01": "4",
+        "E02": "3",
+        "E03": "3",
+        "E04": "3",
+        "F01": "3",
+        "F02": "4",
+        "F03": "4",
+        "F04": "3",
+        "N01": "3",
+        "N02": "3",
+        "P01": "3",
+        "R01": "2",
+        "R02": "2",
+        "S01": "3",
+        "S02": null,
+        "S03": "2",
+        "S04": "3"
+      },
+      "pending_configuration": false,
+      "run_sha256": "7582ecdf21f8ff83cf19ff83d9489094c288778c879e778feb295624b9456a97"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": -1,
+      "archive_replay": true,
+      "archive_sha256": "761b859a9cfcee22cb9e7e121ef2cc2e40bf6fdd6ed8bee74495eca7dd4e4fe3",
+      "arms": {
+        "A": {
+          "G1": "D",
+          "I": 1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1215/16",
+          "lo": "1155/16",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "B": {
+          "status": "CONFIG_PENDING"
+        },
+        "C": {
+          "status": "CONFIG_PENDING"
+        },
+        "D": {
+          "status": "CONFIG_PENDING"
+        }
+      },
+      "evidence_document_count": 121,
+      "evidence_manifest_sha256": "efa0568935d0f957d904c4ab4d11e01b4e2b272ee14c187b0b90f8724033a45e",
+      "id": "p0-x1-c1",
+      "kind": "factorial",
+      "missing_source_ids": [
+        "EV-exposure"
+      ],
+      "new_missing": null,
+      "new_scores": null,
+      "pending_configuration": true,
+      "run_sha256": "e2a3ed923c0f5be322819a107a85116053477ccd1d84f235873c081a4c7e94bd"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": -1,
+      "archive_replay": true,
+      "archive_sha256": "e7a883b586ad7c812e2036d15b98e4ca7a3ddfe09119984598a160e960306d0f",
+      "arms": {
+        "A": {
+          "G1": "D",
+          "I": 1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1215/16",
+          "lo": "1155/16",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "B": {
+          "G1": "D",
+          "I": 1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "595/8",
+          "lo": "565/8",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "C": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "4625/64",
+          "lo": "4325/64",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "D": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "4625/64",
+          "lo": "4325/64",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        }
+      },
+      "evidence_document_count": 121,
+      "evidence_manifest_sha256": "9580ab9af756febc571286979294d4b9a8e11bc21c9f1be42ce6c7d11d6a68ed",
+      "id": "p1-x0-c0",
+      "kind": "factorial",
+      "missing_source_ids": [
+        "EV-population"
+      ],
+      "new_missing": [
+        "S01"
+      ],
+      "new_scores": {
+        "C01": "3",
+        "C02": "4",
+        "E01": "4",
+        "E02": "3",
+        "E03": "3",
+        "E04": "3",
+        "F01": "3",
+        "F02": "4",
+        "F03": "4",
+        "F04": "3",
+        "N01": "3",
+        "N02": "3",
+        "P01": "3",
+        "R01": "2",
+        "R02": "2",
+        "S01": null,
+        "S02": "2",
+        "S03": "2",
+        "S04": "3"
+      },
+      "pending_configuration": false,
+      "run_sha256": "896f1df5c5d6552f1b2c87a1c5cb5d332e4ed9a35b1ad2729d927d81b7e40169"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": -1,
+      "archive_replay": true,
+      "archive_sha256": "6b2e818a71542cdb5a3e49d07c6113c35e44ffc482270dbc76211035458007a0",
+      "arms": {
+        "A": {
+          "G1": "D",
+          "I": 1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "1215/16",
+          "lo": "1155/16",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "B": {
+          "status": "CONFIG_PENDING"
+        },
+        "C": {
+          "status": "CONFIG_PENDING"
+        },
+        "D": {
+          "status": "CONFIG_PENDING"
+        }
+      },
+      "evidence_document_count": 121,
+      "evidence_manifest_sha256": "9580ab9af756febc571286979294d4b9a8e11bc21c9f1be42ce6c7d11d6a68ed",
+      "id": "p1-x0-c1",
+      "kind": "factorial",
+      "missing_source_ids": [
+        "EV-population"
+      ],
+      "new_missing": null,
+      "new_scores": null,
+      "pending_configuration": true,
+      "run_sha256": "10e0a2cde3ce7af8ae02a0185480e69d6d939b6d7ae936c3af0255e373f97834"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": -1,
+      "archive_replay": true,
+      "archive_sha256": "967426d7dfd5099a9d102c71193739123359cd2e83536aa08087111178d8e3d1",
+      "arms": {
+        "A": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "615/8",
+          "lo": "555/8",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "B": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "305/4",
+          "lo": "275/4",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "C": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "4775/64",
+          "lo": "4175/64",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "D": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "4775/64",
+          "lo": "4175/64",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        }
+      },
+      "evidence_document_count": 120,
+      "evidence_manifest_sha256": "4e985cf6395a8fec8c862c0b0915771ba942c92f2f882ef65be7d9c576a9376e",
+      "id": "p1-x1-c0",
+      "kind": "factorial",
+      "missing_source_ids": [
+        "EV-exposure",
+        "EV-population"
+      ],
+      "new_missing": [
+        "S01",
+        "S02"
+      ],
+      "new_scores": {
+        "C01": "3",
+        "C02": "4",
+        "E01": "4",
+        "E02": "3",
+        "E03": "3",
+        "E04": "3",
+        "F01": "3",
+        "F02": "4",
+        "F03": "4",
+        "F04": "3",
+        "N01": "3",
+        "N02": "3",
+        "P01": "3",
+        "R01": "2",
+        "R02": "2",
+        "S01": null,
+        "S02": null,
+        "S03": "2",
+        "S04": "3"
+      },
+      "pending_configuration": false,
+      "run_sha256": "6377c310e49e33f0c2e595622df439aabaf0e0e2cb63fd2b6e140da1fd83ce06"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": -1,
+      "archive_replay": true,
+      "archive_sha256": "0bf6e7fd122058e9237d48e3fcda1c4d824c71730355f424a7ad93f6e728939a",
+      "arms": {
+        "A": {
+          "G1": "D",
+          "I": -1,
+          "T": "70",
+          "V": 1,
+          "V08": 1,
+          "hi": "615/8",
+          "lo": "555/8",
+          "proposed_only": true,
+          "rule": "DR03",
+          "status": "VALID"
+        },
+        "B": {
+          "status": "CONFIG_PENDING"
+        },
+        "C": {
+          "status": "CONFIG_PENDING"
+        },
+        "D": {
+          "status": "CONFIG_PENDING"
+        }
+      },
+      "evidence_document_count": 120,
+      "evidence_manifest_sha256": "4e985cf6395a8fec8c862c0b0915771ba942c92f2f882ef65be7d9c576a9376e",
+      "id": "p1-x1-c1",
+      "kind": "factorial",
+      "missing_source_ids": [
+        "EV-exposure",
+        "EV-population"
+      ],
+      "new_missing": null,
+      "new_scores": null,
+      "pending_configuration": true,
+      "run_sha256": "d758f700df7b36e377b820f467a17298d54b4bcab6fc1f130e0b0507ea0cc0f4"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": 1,
+      "archive_replay": true,
+      "archive_sha256": "04bfe68e4907dc3f64967da47705fa59978e995010e186109a57666bc29166ed",
+      "arms": {
+        "A": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "75",
+          "lo": "75",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "B": {
+          "G1": "C",
+          "I": -1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "1275/16",
+          "lo": "875/16",
+          "proposed_only": true,
+          "rule": "DR07",
+          "status": "VALID"
+        },
+        "C": {
+          "G1": "C",
+          "I": -1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "2525/32",
+          "lo": "1525/32",
+          "proposed_only": true,
+          "rule": "DR07",
+          "status": "VALID"
+        },
+        "D": {
+          "G1": "C",
+          "I": -1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "2525/32",
+          "lo": "1525/32",
+          "proposed_only": true,
+          "rule": "DR07",
+          "status": "VALID"
+        }
+      },
+      "evidence_document_count": 121,
+      "evidence_manifest_sha256": "12b1933039fe08e0a9982c1a69d4fae9d0da9fa75376c9b52efd2228ea5b7127",
+      "id": "withheld-p01-fact",
+      "kind": "specific evidence",
+      "missing_source_ids": [
+        "EV-p-Q3"
+      ],
+      "new_missing": [
+        "P01"
+      ],
+      "new_scores": {
+        "C01": "3",
+        "C02": "4",
+        "E01": "4",
+        "E02": "3",
+        "E03": "3",
+        "E04": "3",
+        "F01": "3",
+        "F02": "4",
+        "F03": "4",
+        "F04": "3",
+        "N01": "3",
+        "N02": "3",
+        "P01": null,
+        "R01": "2",
+        "R02": "2",
+        "S01": "3",
+        "S02": "2",
+        "S03": "2",
+        "S04": "3"
+      },
+      "pending_configuration": false,
+      "run_sha256": "83f3ffeeb3459b11c1f0809048421c77e0955edf0c76b5393456fd669a6db319"
+    },
+    {
+      "FS": 1,
+      "H": 1,
+      "K": 1,
+      "archive_replay": true,
+      "archive_sha256": "b17ed382f2c0ff81c17d24dc01f4ee0c3755b8901407bd158a5662a2827a3cc6",
+      "arms": {
+        "A": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "75",
+          "lo": "75",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "B": {
+          "G1": "C",
+          "I": -1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "1175/16",
+          "lo": "1115/16",
+          "proposed_only": true,
+          "rule": "DR07",
+          "status": "VALID"
+        },
+        "C": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "2275/32",
+          "lo": "2275/32",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        },
+        "D": {
+          "G1": "A",
+          "I": 1,
+          "T": "70",
+          "V": 0,
+          "V08": 1,
+          "hi": "2275/32",
+          "lo": "2275/32",
+          "proposed_only": true,
+          "rule": "DR09",
+          "status": "VALID"
+        }
+      },
+      "evidence_document_count": 121,
+      "evidence_manifest_sha256": "b3dc39ec60b814da9b9a26c9767d206312ea31d0d5c5e499db265e4cb7688deb",
+      "id": "withheld-e01-fact",
+      "kind": "specific evidence",
+      "missing_source_ids": [
+        "EV-E01-0"
+      ],
+      "new_missing": [
+        "E01"
+      ],
+      "new_scores": {
+        "C01": "3",
+        "C02": "4",
+        "E01": null,
+        "E02": "3",
+        "E03": "3",
+        "E04": "3",
+        "F01": "3",
+        "F02": "4",
+        "F03": "4",
+        "F04": "3",
+        "N01": "3",
+        "N02": "3",
+        "P01": "3",
+        "R01": "2",
+        "R02": "2",
+        "S01": "3",
+        "S02": "2",
+        "S03": "2",
+        "S04": "3"
+      },
+      "pending_configuration": false,
+      "run_sha256": "df22987b32c51a92616cc3fda889d262925bc1af01f77ba935f910923c08549f"
+    }
+  ]
+}

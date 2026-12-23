@@ -1,0 +1,10 @@
+{
+  "mode": "SYNTHETIC_TRAINING_ONLY",
+  "seed": 42,
+  "cases": [
+    {"case_id": "SYN-01", "kind": "CONSTRUCTED", "stratum": "binary", "cluster_id": "SYN-c1"},
+    {"case_id": "SYN-02", "kind": "CONSTRUCTED", "stratum": "nested", "cluster_id": "SYN-c2"}
+  ],
+  "model_reviewers": ["SYN-m1", "SYN-m2", "SYN-m3"],
+  "reference_reviewers": ["SYN-r1", "SYN-r2", "SYN-r3"]
+}

@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="590" viewBox="0 0 970 590">
+<rect width="100%" height="100%" fill="white"/>
+<text x="485.0" y="28" font-size="16" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">19项候选指标：构造有效单因素误差下四臂最大 |ΔIRI|</text>
+<text x="485.0" y="50" font-size="11" fill="#5f6368" text-anchor="middle" font-family="Arial, sans-serif">按预登记误差幅度与13个基线；不是现实风险概率</text>
+<text x="193.5" y="58" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">A</text>
+<text x="348.5" y="58" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">B</text>
+<text x="503.5" y="58" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">C</text>
+<text x="658.5" y="58" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">D</text>
+<text x="104" y="86" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">P01</text>
+<rect x="116" y="70" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="85" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="70" width="151" height="22" fill="rgb(177,125,91)" stroke="#fff"/>
+<text x="346.5" y="85" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/4</text>
+<rect x="426" y="70" width="151" height="22" fill="rgb(160,94,50)" stroke="#fff"/>
+<text x="501.5" y="85" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">125/16</text>
+<rect x="581" y="70" width="151" height="22" fill="rgb(160,94,50)" stroke="#fff"/>
+<text x="656.5" y="85" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">125/16</text>
+<text x="104" y="110" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">S01</text>
+<rect x="116" y="94" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="109" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="94" width="151" height="22" fill="rgb(244,248,254)" stroke="#fff"/>
+<text x="346.5" y="109" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/404</text>
+<rect x="426" y="94" width="151" height="22" fill="rgb(244,248,253)" stroke="#fff"/>
+<text x="501.5" y="109" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/1616</text>
+<rect x="581" y="94" width="151" height="22" fill="rgb(244,248,253)" stroke="#fff"/>
+<text x="656.5" y="109" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/1616</text>
+<text x="104" y="134" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">S02</text>
+<rect x="116" y="118" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="133" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="118" width="151" height="22" fill="rgb(241,242,246)" stroke="#fff"/>
+<text x="346.5" y="133" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/44</text>
+<rect x="426" y="118" width="151" height="22" fill="rgb(240,240,243)" stroke="#fff"/>
+<text x="501.5" y="133" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/176</text>
+<rect x="581" y="118" width="151" height="22" fill="rgb(240,240,243)" stroke="#fff"/>
+<text x="656.5" y="133" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/176</text>
+<text x="104" y="158" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">S03</text>
+<rect x="116" y="142" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="157" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="142" width="151" height="22" fill="rgb(234,230,230)" stroke="#fff"/>
+<text x="346.5" y="157" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/16</text>
+<rect x="426" y="142" width="151" height="22" fill="rgb(232,225,224)" stroke="#fff"/>
+<text x="501.5" y="157" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/64</text>
+<rect x="581" y="142" width="151" height="22" fill="rgb(232,225,224)" stroke="#fff"/>
+<text x="656.5" y="157" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/64</text>
+<text x="104" y="182" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">S04</text>
+<rect x="116" y="166" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="181" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="166" width="151" height="22" fill="rgb(242,244,248)" stroke="#fff"/>
+<text x="346.5" y="181" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/64</text>
+<rect x="426" y="166" width="151" height="22" fill="rgb(241,243,247)" stroke="#fff"/>
+<text x="501.5" y="181" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/256</text>
+<rect x="581" y="166" width="151" height="22" fill="rgb(241,243,247)" stroke="#fff"/>
+<text x="656.5" y="181" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">75/256</text>
+<text x="104" y="206" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">N01</text>
+<rect x="116" y="190" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="205" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="190" width="151" height="22" fill="rgb(217,199,189)" stroke="#fff"/>
+<text x="346.5" y="205" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/2</text>
+<rect x="426" y="190" width="151" height="22" fill="rgb(211,187,173)" stroke="#fff"/>
+<text x="501.5" y="205" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/8</text>
+<rect x="581" y="190" width="151" height="22" fill="rgb(211,187,173)" stroke="#fff"/>
+<text x="656.5" y="205" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/8</text>
+<text x="104" y="230" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">N02</text>
+<rect x="116" y="214" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="229" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="214" width="151" height="22" fill="rgb(217,199,189)" stroke="#fff"/>
+<text x="346.5" y="229" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/2</text>
+<rect x="426" y="214" width="151" height="22" fill="rgb(211,187,173)" stroke="#fff"/>
+<text x="501.5" y="229" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/8</text>
+<rect x="581" y="214" width="151" height="22" fill="rgb(211,187,173)" stroke="#fff"/>
+<text x="656.5" y="229" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/8</text>
+<text x="104" y="254" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">C01</text>
+<rect x="116" y="238" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="253" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="238" width="151" height="22" fill="rgb(231,224,222)" stroke="#fff"/>
+<text x="346.5" y="253" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/4</text>
+<rect x="426" y="238" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="501.5" y="253" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<rect x="581" y="238" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="656.5" y="253" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<text x="104" y="278" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">C02</text>
+<rect x="116" y="262" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="277" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="262" width="151" height="22" fill="rgb(231,224,222)" stroke="#fff"/>
+<text x="346.5" y="277" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/4</text>
+<rect x="426" y="262" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="501.5" y="277" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<rect x="581" y="262" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="656.5" y="277" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<text x="104" y="302" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">R01</text>
+<rect x="116" y="286" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="301" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="286" width="151" height="22" fill="rgb(231,224,222)" stroke="#fff"/>
+<text x="346.5" y="301" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/4</text>
+<rect x="426" y="286" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="501.5" y="301" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<rect x="581" y="286" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="656.5" y="301" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<text x="104" y="326" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">R02</text>
+<rect x="116" y="310" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="325" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="310" width="151" height="22" fill="rgb(231,224,222)" stroke="#fff"/>
+<text x="346.5" y="325" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/4</text>
+<rect x="426" y="310" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="501.5" y="325" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<rect x="581" y="310" width="151" height="22" fill="rgb(228,218,214)" stroke="#fff"/>
+<text x="656.5" y="325" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">25/16</text>
+<text x="104" y="350" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E01</text>
+<rect x="116" y="334" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="349" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="334" width="151" height="22" fill="rgb(234,230,230)" stroke="#fff"/>
+<text x="346.5" y="349" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/16</text>
+<rect x="426" y="334" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="349" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="334" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="349" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="374" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E02</text>
+<rect x="116" y="358" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="373" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="358" width="151" height="22" fill="rgb(234,230,230)" stroke="#fff"/>
+<text x="346.5" y="373" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/16</text>
+<rect x="426" y="358" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="373" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="358" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="373" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="398" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E03</text>
+<rect x="116" y="382" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="397" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="382" width="151" height="22" fill="rgb(234,230,230)" stroke="#fff"/>
+<text x="346.5" y="397" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/16</text>
+<rect x="426" y="382" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="397" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="382" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="397" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="422" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E04</text>
+<rect x="116" y="406" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="421" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="406" width="151" height="22" fill="rgb(234,230,230)" stroke="#fff"/>
+<text x="346.5" y="421" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">15/16</text>
+<rect x="426" y="406" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="421" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="406" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="421" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="446" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">F01</text>
+<rect x="116" y="430" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="445" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="430" width="151" height="22" fill="rgb(241,242,246)" stroke="#fff"/>
+<text x="346.5" y="445" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/16</text>
+<rect x="426" y="430" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="445" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="430" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="445" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="470" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">F02</text>
+<rect x="116" y="454" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="469" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="454" width="151" height="22" fill="rgb(241,242,246)" stroke="#fff"/>
+<text x="346.5" y="469" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/16</text>
+<rect x="426" y="454" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="469" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="454" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="469" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="494" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">F03</text>
+<rect x="116" y="478" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="493" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="478" width="151" height="22" fill="rgb(241,242,246)" stroke="#fff"/>
+<text x="346.5" y="493" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/16</text>
+<rect x="426" y="478" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="493" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="478" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="493" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="104" y="518" font-size="11" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">F04</text>
+<rect x="116" y="502" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="191.5" y="517" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="271" y="502" width="151" height="22" fill="rgb(241,242,246)" stroke="#fff"/>
+<text x="346.5" y="517" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">5/16</text>
+<rect x="426" y="502" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="501.5" y="517" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<rect x="581" y="502" width="151" height="22" fill="rgb(245,249,255)" stroke="#fff"/>
+<text x="656.5" y="517" font-size="10" fill="#111" text-anchor="middle" font-family="Arial, sans-serif">0</text>
+<text x="485.0" y="578" font-size="10" fill="#5f6368" text-anchor="middle" font-family="Arial, sans-serif">颜色/格内为该构造网格的最大绝对下界或上界变化；A对新目录变体预计为0</text>
+</svg>

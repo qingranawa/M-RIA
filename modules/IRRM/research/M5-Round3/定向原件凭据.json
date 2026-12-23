@@ -1,0 +1,65 @@
+{
+  "mode": "PUBLIC_TRANSPORT_PROVENANCE_ONLY",
+  "time_basis": "执行机时钟与服务器响应头；均非历史封卷或独立试评登记；未保存原文及个人记录",
+  "receipts": [
+    {
+      "label": "N02-Campus馆信息包",
+      "request_url": "https://n-somerset.gov.uk/sites/default/files/2025-07/Campus%20Library%20info%20pack.pdf",
+      "executor_acquired_at": "2026-12-20T17:00:18+00:00",
+      "http": 200,
+      "content_type": "application/pdf",
+      "server_date": "Sun, 20 Dec 2026 17:00:24 GMT",
+      "final_url": "https://n-somerset.gov.uk/sites/default/files/2025-07/Campus%20Library%20info%20pack.pdf",
+      "status": "TRANSPORT_BYTES_CAPTURED_NO_SOURCE_CONTENT_STORED",
+      "bytes": 161583,
+      "sha256": "35dbc2f609ac3ffabc170ae51d2beb514e2010514633a3091b897299bdfe19b9",
+      "pdf_header": true
+    },
+    {
+      "label": "N02-Campus馆原平等影响评估",
+      "request_url": "https://n-somerset.gov.uk/sites/default/files/2025-08/The%20Campus%20-%20equalities%20impact%20assessment.pdf",
+      "executor_acquired_at": "2026-12-20T17:00:18+00:00",
+      "http": 200,
+      "content_type": "application/pdf",
+      "server_date": "Sun, 20 Dec 2026 17:00:24 GMT",
+      "final_url": "https://n-somerset.gov.uk/sites/default/files/2025-08/The%20Campus%20-%20equalities%20impact%20assessment.pdf",
+      "status": "TRANSPORT_BYTES_CAPTURED_NO_SOURCE_CONTENT_STORED",
+      "bytes": 162158,
+      "sha256": "a67653a442de6ccf7d45ee422b726362a26a3e486102c4a65ce05d7c29dd0522",
+      "pdf_header": true
+    },
+    {
+      "label": "N02-原调查隐私说明",
+      "request_url": "https://n-somerset.gov.uk/council-and-democracy/privacy-and-cookies/privacy-notices-corporate-services/privacy-notice-libraries-equalities-survey",
+      "executor_acquired_at": "2026-12-20T17:00:18+00:00",
+      "http": 200,
+      "content_type": "text/html; charset=utf-8",
+      "server_date": "Sun, 20 Dec 2026 10:43:53 GMT",
+      "final_url": "https://n-somerset.gov.uk/council-and-democracy/privacy-and-cookies/privacy-notices-corporate-services/privacy-notice-libraries-equalities-survey",
+      "status": "TRANSPORT_BYTES_CAPTURED_NO_SOURCE_CONTENT_STORED",
+      "bytes": 79668,
+      "sha256": "645d25c250315d56d4f1753006ca26e1dfe665fc1d58c2cd921776798e23ddda",
+      "pdf_header": false
+    },
+    {
+      "label": "N03-Ofcom事前咨询",
+      "request_url": "https://www.ofcom.org.uk/siteassets/resources/documents/consultations/category-1-10-weeks/community-radio---future-approach-to-key-commitments/associated-documents/consultation-community-radio-future-approach-to-key-commitments.pdf?v=356533",
+      "executor_acquired_at": "2026-12-20T17:00:18+00:00",
+      "http": 403,
+      "status": "HTTP_REFUSED_NO_DIGEST"
+    },
+    {
+      "label": "X01-Highland原议程",
+      "request_url": "https://www.utah.gov/pmn/files/689877.pdf",
+      "executor_acquired_at": "2026-12-20T17:00:24+00:00",
+      "http": 200,
+      "content_type": "application/pdf",
+      "server_date": "Sun, 20 Dec 2026 17:00:39 GMT",
+      "final_url": "https://www.utah.gov/pmn/files/689877.pdf",
+      "status": "TRANSPORT_BYTES_CAPTURED_NO_SOURCE_CONTENT_STORED",
+      "bytes": 5044788,
+      "sha256": "7a2ed3600294a7e74913ed3104b5a3a1549c91073bb7e229b94ccc2e84e4b596",
+      "pdf_header": true
+    }
+  ]
+}

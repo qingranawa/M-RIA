@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500">
+<rect width="100%" height="100%" fill="white"/>
+<text x="480.0" y="28" font-size="16" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">单因素误差后的 G1 拟建议转移矩阵</text>
+<text x="480.0" y="49" font-size="11" fill="#5f6368" text-anchor="middle" font-family="Arial, sans-serif">分母为每臂有效完整数值误差配对；构造样本描述</text>
+<text x="125" y="74" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">臂 A</text>
+<rect x="45" y="86" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="62.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">332</text>
+<rect x="80" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="115" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="150" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="185" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="41" y="107" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">A</text>
+<rect x="45" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="80" y="121" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="115" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="150" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="185" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="41" y="142" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">B</text>
+<rect x="45" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="80" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="115" y="156" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="150" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="185" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="41" y="177" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">C</text>
+<rect x="45" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="80" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="115" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="150" y="191" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="185" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="41" y="212" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">D</text>
+<rect x="45" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="80" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="115" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="150" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="185" y="226" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="202.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">110</text>
+<text x="41" y="247" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E</text>
+<text x="62.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">A</text>
+<text x="97.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">B</text>
+<text x="132.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">C</text>
+<text x="167.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">D</text>
+<text x="202.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">E</text>
+<text x="350" y="74" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">臂 B</text>
+<rect x="270" y="86" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="287.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">289</text>
+<rect x="305" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="340" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="375" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="410" y="86" width="34" height="34" fill="#fce8e6" stroke="#fff"/>
+<text x="427.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">43</text>
+<text x="266" y="107" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">A</text>
+<rect x="270" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="305" y="121" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="340" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="375" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="410" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="266" y="142" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">B</text>
+<rect x="270" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="305" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="340" y="156" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="375" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="410" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="266" y="177" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">C</text>
+<rect x="270" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="305" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="340" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="375" y="191" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="410" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="266" y="212" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">D</text>
+<rect x="270" y="226" width="34" height="34" fill="#fce8e6" stroke="#fff"/>
+<text x="287.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">14</text>
+<rect x="305" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="340" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="375" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="410" y="226" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="427.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">96</text>
+<text x="266" y="247" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E</text>
+<text x="287.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">A</text>
+<text x="322.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">B</text>
+<text x="357.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">C</text>
+<text x="392.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">D</text>
+<text x="427.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">E</text>
+<text x="575" y="74" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">臂 C</text>
+<rect x="495" y="86" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="512.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">186</text>
+<rect x="530" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="565" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="600" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="635" y="86" width="34" height="34" fill="#fce8e6" stroke="#fff"/>
+<text x="652.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">44</text>
+<text x="491" y="107" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">A</text>
+<rect x="495" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="530" y="121" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="565" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="600" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="635" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="491" y="142" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">B</text>
+<rect x="495" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="530" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="565" y="156" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="600" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="635" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="491" y="177" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">C</text>
+<rect x="495" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="530" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="565" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="600" y="191" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="635" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="491" y="212" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">D</text>
+<rect x="495" y="226" width="34" height="34" fill="#fce8e6" stroke="#fff"/>
+<text x="512.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">13</text>
+<rect x="530" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="565" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="600" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="635" y="226" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="652.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">199</text>
+<text x="491" y="247" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E</text>
+<text x="512.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">A</text>
+<text x="547.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">B</text>
+<text x="582.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">C</text>
+<text x="617.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">D</text>
+<text x="652.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">E</text>
+<text x="800" y="74" font-size="13" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">臂 D</text>
+<rect x="720" y="86" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="737.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">186</text>
+<rect x="755" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="790" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="825" y="86" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="860" y="86" width="34" height="34" fill="#fce8e6" stroke="#fff"/>
+<text x="877.5" y="108" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">44</text>
+<text x="716" y="107" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">A</text>
+<rect x="720" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="755" y="121" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="790" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="825" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="860" y="121" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="716" y="142" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">B</text>
+<rect x="720" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="755" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="790" y="156" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="825" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="860" y="156" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="716" y="177" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">C</text>
+<rect x="720" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="755" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="790" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="825" y="191" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<rect x="860" y="191" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<text x="716" y="212" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">D</text>
+<rect x="720" y="226" width="34" height="34" fill="#fce8e6" stroke="#fff"/>
+<text x="737.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">13</text>
+<rect x="755" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="790" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="825" y="226" width="34" height="34" fill="#fafafa" stroke="#fff"/>
+<rect x="860" y="226" width="34" height="34" fill="#d8e8ff" stroke="#fff"/>
+<text x="877.5" y="248" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">199</text>
+<text x="716" y="247" font-size="10" fill="#202124" text-anchor="end" font-family="Arial, sans-serif">E</text>
+<text x="737.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">A</text>
+<text x="772.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">B</text>
+<text x="807.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">C</text>
+<text x="842.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">D</text>
+<text x="877.5" y="84" font-size="10" fill="#202124" text-anchor="middle" font-family="Arial, sans-serif">E</text>
+<text x="500" y="464" font-size="11" fill="#5f6368" text-anchor="middle" font-family="Arial, sans-serif">行：基线 G1；列：受控误差后的 G1。A 对新目录误差的独立输入不变。</text>
+</svg>
