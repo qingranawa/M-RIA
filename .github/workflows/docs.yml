@@ -3,7 +3,7 @@ name: Documentation CI
 on:
   pull_request:
   push:
-    branches: [main, '**/dev']
+    branches: [main, '**/dev', 'release/v0.0.2']
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
