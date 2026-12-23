@@ -97,12 +97,12 @@ def _rehearse(payload):
     }
 
 
-def run_fixture(fixture):
-    """Call the checked CORE interface with one fixed ENG operation. No payload API."""
+def run_fixture(fixture, *, registry_factory=ModelRegistry):
+    """Call a fixed ENG operation through a trusted in-process CORE registry factory."""
     if type(fixture) is not str or fixture not in _FIXTURES:
         raise ValueError("unknown built-in fixture")
     label, pin = _FIXTURES[fixture]
-    registry = ModelRegistry()
+    registry = registry_factory()
     registry.register(ModelDescriptor(_REPLAY), _replay)
     registry.register(ModelDescriptor(_REHEARSAL), _rehearse)
     request = RunRequest.from_dict({

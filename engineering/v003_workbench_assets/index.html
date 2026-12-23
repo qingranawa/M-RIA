@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'sha256-@@STYLE_HASH@@'; img-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>M-RIA 合成证据工作台</title>
+<style>@@INLINE_STYLE@@</style>
+</head>
+<body>
+<a class="skip" href="#workbench">跳到工作台</a>
+<main id="workbench">
+<header class="hero">
+  <p class="eyebrow">M-RIA <span aria-hidden="true">/</span> ENG v0.0.3</p>
+  <h1>合成证据工作台</h1>
+  <p class="lede">用三个内置示例重放构造证据，在同一视图比较冻结区间、检查收件进度并下载结果。</p>
+  <p class="scope"><strong>仅合成候选</strong>。无真实案例、人员或授权，不联网；结果不是新 G1 裁定、科学验收或真实评审隔离。</p>
+</header>
+<noscript><p class="card">交互需要启用本地脚本。仍可用同包 <a href="report.json" download>report.json</a> 查看证据。</p></noscript>
+<section class="card" aria-labelledby="explore-title">
+  <div class="heading"><div><p class="eyebrow">01 <span aria-hidden="true">/</span> 证据目录</p><h2 id="explore-title">选择一个固定示例</h2></div>
+    <div class="actions"><button id="export-selection" type="button" disabled>下载当前证据</button><a class="secondary" href="report.json" download>下载全包结果</a></div>
+  </div>
+  <label for="fixture">合成示例</label>
+  <select id="fixture" disabled></select>
+  <p id="active-caption" class="help" aria-live="polite">正在准备本地证据。</p>
+  <section id="replay" hidden aria-labelledby="replay-title">
+    <h3 id="replay-title">原冻结区间</h3>
+    <p class="help">图用于定位，表保留精确分数。规则与例中 G1 均来自冻结归档。</p>
+    <div class="chart" id="range-chart"></div>
+    <div class="table-wrap" role="region" aria-label="四臂精确区间表" tabindex="0"><table>
+      <caption>冻结重放结果</caption>
+      <thead><tr><th scope="col">臂</th><th scope="col">下界</th><th scope="col">上界</th><th scope="col">例中 G1</th><th scope="col">规则</th></tr></thead>
+      <tbody id="range-rows"></tbody>
+    </table></div>
+  </section>
+  <section id="rehearsal" hidden aria-labelledby="rehearsal-title">
+    <h3 id="rehearsal-title">合成收件进度</h3>
+    <p id="receipt-progress"></p>
+    <progress id="receipt-meter" aria-label="合成收件进度" max="1" value="0"></progress>
+    <p class="help">收件事件不等于案例数或真人数；三个模拟视图可并列查看。</p>
+    <div id="views"></div>
+  </section>
+</section>
+<section class="card" id="compare" hidden aria-labelledby="compare-title">
+  <div class="heading"><div><p class="eyebrow">02 <span aria-hidden="true">/</span> 精确差分</p><h2 id="compare-title">比较两臂区间</h2></div></div>
+  <p class="help">选择被比较臂和参照臂。差分仅描述区间端点，不推断差异是否显著，也不重新计算 G1。</p>
+  <div class="selectors">
+    <div><label for="left-arm">被比较臂</label><select id="left-arm"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+    <div><label for="right-arm">参照臂</label><select id="right-arm"><option>A</option><option>B</option><option selected>C</option><option>D</option></select></div>
+  </div>
+  <dl class="metrics" id="comparison" aria-live="polite">
+    <div><dt>下界差</dt><dd id="lower-delta"></dd></div>
+    <div><dt>上界差</dt><dd id="upper-delta"></dd></div>
+    <div><dt>差值外包区间</dt><dd id="enclosure"></dd></div>
+  </dl>
+  <p class="help">外包区间没有考虑两臂之间的依赖，并非已证明可达到的差值或置信区间。</p>
+</section>
+<section class="card" aria-labelledby="evidence-title">
+  <p class="eyebrow">来源与取证</p>
+  <h2 id="evidence-title">证据摘要</h2>
+  <dl class="provenance" id="evidence"></dl>
+  <p class="help">同包 <a href="manifest.json" download>manifest.json</a> 可用 CLI 核对文件完整性。摘要不证明数字签名、授权或来源真实性；“当前证据”下载仅是本地摘录。</p>
+  <p class="help" id="export-state" role="status"></p>
+</section>
+</main>
+<script type="application/json" id="workbench-data">@@FIXTURE_DATA@@</script>
+<script>@@INLINE_SCRIPT@@</script>
+</body>
+</html>
