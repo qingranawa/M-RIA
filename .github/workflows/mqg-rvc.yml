@@ -29,6 +29,7 @@ on:
       - 'proposals/RP-005/v0.4/baseline/baseline/*validation.py'
       - 'docs/research-validation-infrastructure.md'
       - '.github/workflows/mqg-rvc.yml'
+      - '.github/workflows/research-validation.yml'
 
 permissions:
   contents: read
@@ -74,6 +75,7 @@ jobs:
                                                 "--name-only", "-z", delta).split(b"\0") if path)
           exact = {b"docs/research-validation-infrastructure.md",
                    b".github/workflows/mqg-rvc.yml",
+                   b".github/workflows/research-validation.yml",
                    b"engineering/__init__.py", b"engineering/model_contract.py",
                    b"engineering/v003_registry.py", b"engineering/v003_platform.py",
                    b"engineering/model_contract_test.py", b"engineering/v003_registry_test.py",

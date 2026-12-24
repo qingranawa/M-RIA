@@ -527,7 +527,7 @@ class WorkflowContractTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[3]
-        cls.workflow = (root / ".github/workflows/research-validation.yml").read_text(encoding="utf-8")
+        cls.workflow = (root / ".github/workflows/mqg-rvc.yml").read_text(encoding="utf-8")
 
     @staticmethod
     def _evaluate(expression, values):
@@ -567,6 +567,9 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("'research-validation/dev'", trigger)
         self.assertIn("'release/**'", trigger)
         self.assertIn("edited", trigger)
+        push = self.workflow.split("  push:\n", 1)[1].split("\npermissions:", 1)[0]
+        for path in (".github/workflows/mqg-rvc.yml", ".github/workflows/research-validation.yml"):
+            self.assertIn(f"      - '{path}'", push)
         self.assertIn('test "$FIXTURE_RESULT" = success', self.workflow)
 
         def route(event, target, source, scope, relevant):
@@ -607,6 +610,9 @@ class WorkflowContractTest(unittest.TestCase):
             ("engineering/research_validation/fixture.py", "modify", True),
             ("engineering/research_validation/fixture.py", "rename", True),
             (".github/workflows/research-validation.yml", "modify", True),
+            (".github/workflows/mqg-rvc.yml", "modify", True),
+            (".github/workflows/research-validation.yml", "rename", True),
+            (".github/workflows/mqg-rvc.yml", "rename", True),
             ("docs/research-validation-infrastructure.md", "modify", True),
             ("engineering/__init__.py", "modify", True),
             ("engineering/eng_v002.py", "modify", True),

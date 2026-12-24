@@ -4,7 +4,7 @@
 
 基础设施管理实验定义、合成夹具执行、检查点和核验报告，可为 IRRM、JIRRM、RICM 提供统一接入。当前仅开放离线工程夹具，不改变模型、参数、判据、冻结规范或既有研究协议。试验运行结果仅用于工程验收。
 
-公共实现位于 `engineering/research_validation/`，测试位于其 `tests/`。独立 GitHub Actions 工作流 `.github/workflows/research-validation.yml` 在 Ubuntu 和 Windows 检验工程夹具，统一状态为 `Research Validation Gate`，不替代既有 CI。验证研发分支全部拉取请求（包括公共基线同步）完整执行该门禁；发行集成按来源或实际相关文件变更执行独立检查，其他发行改动仅核查范围。其余分支治理及长期规划由公共治理机制登记。
+公共实现位于 `engineering/research_validation/`，测试位于其 `tests/`。独立 GitHub Actions 工作流 `.github/workflows/mqg-rvc.yml`（MQG/RVC）在 Ubuntu 和 Windows 检验工程夹具，规范聚合状态为 `MQG / RVC / Required Fixture Results`，不替代既有 CI。名称迁移期间保留 `Research Validation Gate` 以兼容原必需状态。验证研发分支全部拉取请求（包括公共基线同步）完整执行该门禁；发行集成按来源或实际相关文件变更执行独立检查，其他发行改动仅核查范围。其余分支治理及长期规划由公共治理机制登记。
 
 ## 2. 本机演示
 
