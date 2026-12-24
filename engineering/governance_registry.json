@@ -174,7 +174,7 @@
       "series": "RICM",
       "version": "v0.1",
       "path": "modules/RICM/research/proposals/R-RICM-001/v0.1",
-      "status": "candidate",
+      "status": "in_research",
       "versions": [
         "v0.1"
       ],
@@ -195,7 +195,7 @@
         "activation_status": "not_started"
       },
       "activation_preparation": {
-        "status": "approved_pending_registration_and_actual_start",
+        "status": "approved_registered_and_started",
         "record": "modules/RICM/reviews/ricm-1-activation-readiness-2026-12-24.md",
         "authorization_utc": "2026-12-24T14:35:03Z",
         "actor": "清然",
@@ -220,11 +220,19 @@
           "seconds_per_ai_equivalent_hour": 3600,
           "parallel_workflow_sum": true,
           "unverified_activity": "pause_no_zero_imputation",
-          "resource_balance_status": "not_started_not_settled"
+          "resource_balance_status": "active_waiting_for_verified_batch_receipts",
+          "accounting_start_utc": "2026-12-24T14:48:47Z",
+          "first_batch_route_ceiling_seconds": 2400,
+          "first_batch_route_sum_ceiling_seconds": 14400,
+          "coordination_integration_ceiling_seconds": 3600,
+          "execution_buffer_ceiling_seconds": 3600
         },
         "evidence_scope": "历史冻结原件、可公开访问且许可适合的规范和学术文献、非真实假设例示及协议设计",
-        "activation_status": "not_started",
-        "actual_start_utc": null
+        "activation_status": "started",
+        "actual_start_utc": "2026-12-24T14:48:47Z",
+        "start_record": "modules/RICM/reviews/ricm-1-start-record-2026-12-24.md",
+        "initial_dev_commit": "e03b3ad5ce48d36ae7e93b1170c0c36ebeec640e",
+        "start_receipt_sha256": "47c8619edef51dad2d7c2ecf7c1030dbe2c38256efffad732f76dbcf58f95004"
       }
     }
   ],
