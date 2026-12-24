@@ -123,7 +123,8 @@ class GovernanceTest(unittest.TestCase):
         }
         proof = dict(pr=97, state='open', same_repository=True, reviewed_entries_verified=True)
         for pair in (('CORE/dev', 'governance/integration'), ('governance/integration', 'main')):
-            self.assertTrue(g.valid_branch_path(*pair, changed=paths, **proof))
+            self.assertEqual(g.valid_branch_path(*pair, changed=paths, **proof),
+                             pair == ('governance/integration', 'main'))
             for bad in (paths - {'engineering/governance_registry.json'},
                         paths | {'engineering/governance_check.py'},
                         paths | {'standards/model.md'},
@@ -790,6 +791,146 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
                 self.assertTrue(g._verified_full_only_entry_merge(self.root, self.event, scope))
             with patch.dict('os.environ', {'GITHUB_SHA': self.head}):
                 self.assertFalse(g._verified_full_only_entry_merge(self.root, self.event, scope))
+
+    def test_ricm_record_full_history_refuses_direct_route_and_drafts(self):
+        from unittest.mock import patch
+        scope = self._ricm_record_fixture('exact')
+        self.git('switch', '-q', 'main')
+        with patch.object(g, 'REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS', scope), \
+                patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+            for head, base in (('CORE/dev', 'governance/integration'),
+                               ('governance/integration', 'main')):
+                self.event['pull_request']['head']['ref'] = head
+                self.event['pull_request']['base']['ref'] = base
+                self.assertEqual(g._verified_full_only_entry_merge(self.root, self.event, scope),
+                                 (head, base) == ('governance/integration', 'main'))
+            self.event['pull_request']['draft'] = True
+            self.assertFalse(g._verified_full_only_entry_merge(self.root, self.event, scope))
+
+    def _run_ricm_full_cli(self, route):
+        import contextlib
+        import io
+        import os
+        from unittest.mock import patch
+        head, base = route
+        self.event['pull_request']['head']['ref'] = head
+        self.event['pull_request']['base']['ref'] = base
+        self.git('switch', '-q', 'main')
+        self.git('update-ref', 'refs/remotes/origin/' + base, self.base)
+        event_path = Path(self.temp.name) / 'event.json'
+        event_path.write_text(json.dumps(self.event), encoding='utf-8')
+        env = dict(GITHUB_EVENT_NAME='pull_request', GITHUB_REPOSITORY=self.repo['full_name'],
+                   GITHUB_HEAD_REF=head, GITHUB_BASE_REF=base, GITHUB_EVENT_PATH=str(event_path),
+                   GITHUB_SHA=self.merge)
+        def unexpected(*args, **kwargs):
+            self.fail('candidate full checker must not receive signature API token')
+        with patch.object(sys, 'argv', ['governance_check']), patch.dict(os.environ, env), \
+                patch.object(g, 'ROOT', self.root), patch.object(g, 'load_registry', return_value={}), \
+                patch.object(g, 'check_registry', return_value=[]), \
+                patch.object(g, 'check_markdown_text', return_value=[]), \
+                patch.object(g, '_github_get', side_effect=unexpected), contextlib.redirect_stdout(io.StringIO()):
+            return g.main()
+
+    def test_ricm_full_cli_object_proof_only_uses_final_governance_replay(self):
+        from unittest.mock import patch
+        scope = self._ricm_record_fixture('exact')
+        with patch.object(g, 'REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS', scope):
+            self.assertEqual(self._run_ricm_full_cli(('CORE/dev', 'governance/integration')), 1)
+            self.assertEqual(self._run_ricm_full_cli(('governance/integration', 'main')), 0)
+            self.event['pull_request']['draft'] = True
+            self.assertEqual(self._run_ricm_full_cli(('governance/integration', 'main')), 1)
+
+    def test_ricm_trusted_gate_both_modes_verify_signatures_without_light_lane(self):
+        import contextlib
+        import io
+        import os
+        from unittest.mock import patch
+        scope = self._ricm_record_fixture('exact')
+        self.git('checkout', '-q', '--detach', self.base)
+        event_path = Path(self.temp.name) / 'trusted-event.json'
+        event_path.write_text(json.dumps(self.event), encoding='utf-8')
+        lane_path = Path(self.temp.name) / 'lane-output'
+        env = dict(GITHUB_EVENT_NAME='pull_request', GITHUB_REPOSITORY=self.repo['full_name'],
+                   GITHUB_EVENT_PATH=str(event_path), GITHUB_SHA=self.merge,
+                   MRIA_MERGE_SHA=self.merge, GITHUB_WORKFLOW_SHA=self.base,
+                   GITHUB_OUTPUT=str(lane_path), GITHUB_TOKEN='fixture-only')
+        def run(acceptance, status):
+            def api(repository, path, **kw):
+                self.assertEqual(repository, self.repo['full_name'])
+                if path == 'pulls/83':
+                    return self.live
+                self.assertEqual(path, 'commits/' + self.head)
+                if status == 'unavailable':
+                    raise OSError('fixture 403')
+                if status == 'unsigned':
+                    return {'sha': self.head, 'commit': {'verification': {'verified': False, 'reason': 'unsigned'}}}
+                return self.read_commit(self.head)
+            out = io.StringIO()
+            with patch.dict(os.environ, env), patch.object(g, 'ROOT', self.root), \
+                    patch.object(g, 'REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS', scope), \
+                    patch.object(g, '_github_get', side_effect=api), contextlib.redirect_stdout(out):
+                rc = g._run_documentation_shadow(acceptance=acceptance)
+            return rc, json.loads(out.getvalue())
+        for acceptance in (False, True):
+            rc, result = run(acceptance, 'valid')
+            self.assertEqual((rc, result['lane'], result['verified_commits']), (0, 'full', 1))
+            for status in ('unsigned', 'unavailable'):
+                rc, result = run(acceptance, status)
+                self.assertEqual((rc, result['lane']), (1, 'blocked'))
+            self.assertFalse(lane_path.exists())
+        with patch.dict(os.environ, {'GITHUB_TOKEN': ''}):
+            with self.assertRaises(ValueError):
+                g._github_get(self.repo['full_name'], 'commits/' + self.head)
+
+    def test_ricm_record_consumption_on_all_reachable_trusted_target_history(self):
+        from unittest.mock import patch
+        scope = self._ricm_record_fixture('exact')
+        old_tree = self.git('rev-parse', self.base + '^{tree}')
+        new_tree = self.git('rev-parse', self.head + '^{tree}')
+        def local_commit(tree, *parents):
+            parent_args = [word for parent in parents for word in ('-p', parent)]
+            return self.git('commit-tree', tree, *parent_args, '-m', 'fixture history')
+        def verify(target):
+            fresh_head = local_commit(new_tree, target)
+            trial = local_commit(new_tree, target, fresh_head)
+            common, declared, applied = g._trial_merge_changes(self.root, target, fresh_head, trial)
+            return g._matches_full_only_governance_entries(
+                self.root, target, fresh_head, trial, common, declared, applied)
+        with patch.object(g, 'REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS', scope):
+            # Previous admission is on target's first-parent chain and was
+            # reverted; equal current old objects cannot make it reusable.
+            reverted = local_commit(old_tree, self.merge)
+            self.assertFalse(verify(reverted))
+            # A non-destructive fast-forward with the consumed history
+            # behind its second parent cannot undo the one-use protection.
+            rewired = local_commit(old_tree, self.base, reverted)
+            self.assertFalse(verify(rewired))
+            # A complete exact group already reachable through a side
+            # parent is conservatively non-reusable, even if omitted in
+            # the resulting target tree. Source-only candidate is fine.
+            unadopted = local_commit(old_tree, self.base, self.head)
+            self.assertFalse(verify(unadopted))
+            self.assertTrue(verify(self.base))
+
+    def test_ricm_hidden_record_history_cannot_fall_back_to_ordinary_governance(self):
+        from unittest.mock import patch
+        scope = self._ricm_record_fixture('exact')
+        # HEAD retains the complete source record; clear its worktree/index
+        # back to the original bytes, then keep only an ordinary doc edit.
+        self.git('read-tree', '--reset', '-u', self.base)
+        self.write(self.DOC, '# 普通治理修订\n')
+        self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        self.bind()
+        with patch.object(g, 'REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS', scope):
+            common, declared, applied = g._trial_merge_changes(
+                self.root, self.base, self.head, self.merge)
+            self.assertEqual(declared, {self.DOC})
+            self.assertEqual(applied, {self.DOC})
+            self.assertEqual(self.evaluate()['lane'], 'blocked')
+            self.assertTrue(g._source_history_touches_ricm(self.root, common, self.head))
+            for route in (('CORE/dev', 'governance/integration'), ('governance/integration', 'main')):
+                self.assertEqual(self._run_ricm_full_cli(route), 1)
 
     def test_ricm_record_requires_actual_source_and_applied_paths_and_valid_signatures(self):
         from unittest.mock import patch
