@@ -77,6 +77,72 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('CORE/dev','main',changed=['docs/governance.md']))
         self.assertFalse(g.valid_branch_path('IRRM/dev','governance/integration'))
 
+    def test_reviewed_governance_admission_separates_exact_group_and_documents(self):
+        doc = 'docs/governance/mae.md'
+        entries = sorted(g.REVIEWED_GOVERNANCE_CONTENT_BLOBS)
+        for head, base in (('CORE/dev', 'governance/integration'), ('governance/integration', 'main')):
+            with self.subTest(head=head, base=base):
+                document_proof = dict(pr=201, state='open', same_repository=True,
+                                      new_governance_documents_verified=True)
+                for name in (doc, 'docs/governance/research-validation.md'):
+                    self.assertTrue(g.valid_branch_path(head, base, changed=[name], **document_proof))
+                    self.assertFalse(g.valid_branch_path(head, base, changed=[name]))
+                    self.assertFalse(g.valid_branch_path(head, base, changed=[name],
+                                                       **(document_proof | {'same_repository': False})))
+                    self.assertFalse(g.valid_branch_path(head, base, changed=[name],
+                                                       **(document_proof | {'new_governance_documents_verified': False})))
+                self.assertTrue(g.valid_branch_path(head, base, changed=['CONTRIBUTING.md']))
+                self.assertFalse(g.valid_branch_path(head, base, changed=[doc + '.bak']))
+                self.assertFalse(g.valid_branch_path(head, base, changed=['docs/.mailmap']))
+                self.assertFalse(g.valid_branch_path(head, base, changed=['.mailmap']))
+                self.assertFalse(g.valid_branch_path(head, base, changed=entries))
+                proof = dict(pr=201, state='open', same_repository=True, reviewed_entries_verified=True)
+                self.assertTrue(g.valid_branch_path(head, base, changed=entries, **proof))
+                for bad in ([x for x in entries if x != '.mailmap'],
+                            [x for x in entries if x != 'docs/governance/series.md'],
+                            ['docs/strategy.md'], ['docs/architecture.md'],
+                            ['.mailmap', 'CONTRIBUTING.md'], ['docs/governance/series.md'],
+                            entries + [doc], [doc, entries[0]],
+                            [entries[0], 'docs/strategy-copy.md'], entries + ['standards/model.md']):
+                    self.assertFalse(g.valid_branch_path(head, base, changed=bad, **proof))
+                for wrong in (dict(pr=0), dict(state='closed'), dict(same_repository=False),
+                              dict(reviewed_entries_verified=False)):
+                    self.assertFalse(g.valid_branch_path(head, base, changed=entries, **(proof | wrong)))
+        self.assertFalse(g.valid_branch_path('governance/mae', 'main', changed=[doc]))
+        self.assertFalse(g.valid_branch_path('CORE/dev', 'main', changed=entries))
+        self.assertFalse(g.valid_branch_path('ci/identity', 'main', pr=901, state='open',
+                                             same_repository=True, changed=['.mailmap']))
+
+    def test_research_validation_branch_admission_requires_exact_routes_and_scope(self):
+        dev, head, release = 'research-validation/dev', 'research-validation/验证框架', 'release/v0.0.4'
+        files = ['engineering/research_validation/__main__.py',
+                 'engineering/research_validation/tests/test_runner.py',
+                 'docs/research-validation-infrastructure.md', '.github/workflows/research-validation.yml']
+        proof = dict(pr=221, state='open', same_repository=True)
+        for source, target in ((head, dev), (dev, release)):
+            self.assertTrue(g.valid_branch_path(source, target, changed=files, **proof))
+            for extra in ('engineering/governance_check.py', 'engineering/research_validation_fake/a.py',
+                          'engineering/research_validation/../governance_check.py',
+                          'engineering/research_validation//a.py', 'proposals/RP-006/v0.2/README.md',
+                          'docs/strategy.md', '.github/workflows/acceptance.yml', 'README.md'):
+                with self.subTest(source=source, extra=extra):
+                    self.assertFalse(g.valid_branch_path(source, target, changed=files + [extra], **proof))
+            for rejected in (dict(pr=True), dict(pr=0), dict(state='closed'), dict(same_repository=False)):
+                self.assertFalse(g.valid_branch_path(source, target, changed=files, **(proof | rejected)))
+            self.assertFalse(g.valid_branch_path(source, target, changed=[], **proof))
+        for source, target in ((dev, 'main'), (head, 'main'), (head, release), ('IRRM/other', dev),
+                               (dev, dev), ('research-validation/extra/path', dev), (dev, 'release/latest')):
+            self.assertFalse(g.valid_branch_path(source, target, changed=files, **proof))
+
+    def test_research_validation_baseline_sync_requires_actual_main_and_same_repo(self):
+        dev = 'research-validation/dev'
+        proof = dict(pr=222, state='open', same_repository=True)
+        files = ['README.md', 'docs/governance.md']
+        self.assertTrue(g.valid_branch_path('main', dev, changed=files, **proof))
+        self.assertFalse(g.valid_branch_path('main', dev, changed=files, **(proof | {'same_repository': False})))
+        self.assertFalse(g.valid_branch_path('main', dev, changed=[], **proof))
+        self.assertFalse(g.valid_branch_path('main-draft', dev, changed=files, **proof))
+
     def test_ci_main_direct_workflow_pr(self):
         self.assertTrue(g.valid_branch_path(
             'ci/governance-documentation', 'main', pr=27, state='open', same_repository=True,
@@ -543,6 +609,331 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
         self.assertEqual(result['verified_commits'], 1)
         self.assertEqual(result['frozen_paths'], 1)
         self.assertEqual(result['files'], [self.DOC])
+
+    def test_mae_document_exact_filename_uses_existing_gate(self):
+        doc = 'docs/governance/mae.md'
+        self.write(doc, '# 应用生态\n\n## 1. 定位\n\n[研发治理](development.md)\n')
+        self.commit()
+        self.bind()
+        result = self.evaluate()
+        self.assertEqual((result['lane'], result['files']), ('documentation', [doc]), result)
+        self.event['pull_request']['head']['ref'] = 'governance/mae'
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_mae_lookalike_document_does_not_enter_lighter_gate(self):
+        self.write('docs/governance/mae-draft.md', '# 未登记的应用生态草案\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def _reviewed_content_fixture(self, variant):
+        old = {
+            'docs/strategy.md': '# 长期战略\n\n## 2. 科学定义\n\n规则原文。\n',
+            'docs/architecture.md': '# 架构\n\n引擎说明。\n',
+            'CONTRIBUTING.md': '# 贡献指南\n',
+            'docs/governance/series.md': '# 研发系列\n\n历史状态。\n',
+        }
+        for path, value in old.items():
+            self.write(path, value)
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        edited = {path: value + '\n## 治理入口\n\n规划引用。\n' for path, value in old.items()}
+        edited['.mailmap'] = 'Fixture <fixture@example.invalid> Legacy <legacy@example.invalid>\n'
+        scope = {}
+        for path, value in edited.items():
+            self.write(path, value)
+            scope[path] = (self.git('rev-parse', self.base + ':' + path) if path in old else None,
+                           self.git('hash-object', path))
+        if variant == 'only-strategy' or variant == 'only-architecture':
+            selected = 'docs/strategy.md' if variant == 'only-strategy' else 'docs/architecture.md'
+            for path, value in old.items():
+                if path != selected:
+                    self.write(path, value)
+            (self.root / '.mailmap').unlink()
+        elif variant == 'mixed':
+            self.write(self.DOC, '# 混合内容\n')
+        elif variant == 'altered-science':
+            path = 'docs/strategy.md'
+            self.write(path, edited[path].replace('规则原文', '未经登记的规则'))
+        elif variant == 'altered-mailmap':
+            self.write('.mailmap', edited['.mailmap'].replace('Legacy', 'Unreviewed'))
+        elif variant == 'reverted-history':
+            self.write(self.FROZEN, '# 曾被修改的冻结原件\n')
+            self.commit()
+            self.write(self.FROZEN, '# Frozen\n')
+        elif variant == 'already-used':
+            self.base = self.commit()
+            self.git('branch', '-f', 'main', self.base)
+            self.write('docs/strategy.md', edited['docs/strategy.md'] + '再修改。\n')
+        if variant == 'changed-mode':
+            self.git('config', 'core.filemode', 'false')
+            self.git('add', '.')
+            self.git('update-index', '--chmod=+x', 'docs/strategy.md')
+            self.git('commit', '-qm', 'fixture entry mode change')
+        else:
+            self.commit()
+        self.bind()
+        return scope
+
+    def test_exact_reviewed_content_still_runs_full_checks(self):
+        from unittest.mock import patch
+        scope = self._reviewed_content_fixture('exact')
+        with patch.object(g, 'REVIEWED_GOVERNANCE_CONTENT_BLOBS', scope):
+            result = self.evaluate()
+            self.assertEqual(result['lane'], 'full', result)
+            self.assertIn('执行完整验收', result['reason'])
+            self.git('switch', '-q', 'main')
+            with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+                self.assertTrue(g._verified_full_only_entry_merge(self.root, self.event, scope))
+            with patch.dict('os.environ', {'GITHUB_SHA': self.head}):
+                self.assertFalse(g._verified_full_only_entry_merge(self.root, self.event, scope))
+
+    def test_reviewed_content_with_deviation_or_reuse_does_not_admit(self):
+        from unittest.mock import patch
+        for variant in ('only-strategy', 'only-architecture', 'mixed', 'altered-science',
+                        'altered-mailmap', 'reverted-history', 'already-used', 'changed-mode'):
+            with self.subTest(variant=variant):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                scope = fixture._reviewed_content_fixture(variant)
+                with patch.object(g, 'REVIEWED_GOVERNANCE_CONTENT_BLOBS', scope):
+                    self.assertEqual(fixture.evaluate()['lane'], 'blocked')
+                    fixture.git('switch', '-q', 'main')
+                    with patch.dict('os.environ', {'GITHUB_SHA': fixture.merge}):
+                        self.assertFalse(g._verified_full_only_entry_merge(fixture.root, fixture.event, scope))
+
+    def test_contributing_alone_keeps_already_admitted_documentation_path(self):
+        self.write('CONTRIBUTING.md', '# 贡献指南\n\n公开文档。\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'documentation')
+
+    def test_unregistered_mailmap_mixed_with_documentation_blocks(self):
+        self.write(self.DOC, '# 不相关治理\n')
+        self.write('.mailmap', 'Fixture <fixture@example.invalid> Legacy <legacy@example.invalid>\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_research_validation_strategy_document_is_exact_and_gate_eligible(self):
+        doc = 'docs/governance/research-validation.md'
+        self.write(doc, '# 科学验证战略\n\n## 1. 职责\n\n[研发治理](development.md)\n')
+        self.commit()
+        self.bind()
+        actual = self.evaluate()
+        self.assertEqual((actual['lane'], actual['files']), ('documentation', [doc]))
+
+    def test_research_validation_lookalike_is_not_gate_eligible(self):
+        self.write('docs/governance/research-validation-draft.md', '# 草稿\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_new_governance_documents_must_be_same_plain_source_and_merge_objects(self):
+        from unittest.mock import patch
+        path = 'docs/governance/mae.md'
+        plain = ('100644', 'blob', 'a' * 40)
+        trees = {'common': {}, 'base': {}, 'head': {path: plain}, 'merge': {path: plain}}
+        def result():
+            with patch.object(g, '_gate_tree', side_effect=lambda root, sha: trees[sha]):
+                return g._new_governance_documents_match(
+                    self.root, 'base', 'head', 'merge', 'common', {path}, {path})
+        self.assertTrue(result())
+        trees['base'][path] = plain
+        with patch.object(g, '_gate_tree', side_effect=lambda root, sha: trees[sha]):
+            self.assertTrue(g._new_governance_documents_match(
+                self.root, 'base', 'head', 'merge', 'common', {path}, set()))
+            self.assertFalse(g._new_governance_documents_match(
+                self.root, 'base', 'head', 'merge', 'common', set(), {path}))
+        trees['base'].pop(path)
+        for item in (('120000', 'blob', 'a' * 40), ('160000', 'commit', 'a' * 40),
+                     ('100755', 'blob', 'a' * 40), ('100644', 'blob', 'b' * 40)):
+            with self.subTest(item=item):
+                trees['merge'][path] = item
+                self.assertFalse(result())
+        trees['merge'][path] = plain
+        for path_tree in ('common', 'base'):
+            trees[path_tree][path] = ('120000', 'blob', 'a' * 40)
+            self.assertFalse(result())
+            trees[path_tree].pop(path)
+        trees['head'].pop(path)
+        self.assertFalse(result())
+
+    def test_new_governance_actual_nonplain_document_blocks_instead_of_falling_back(self):
+        doc = 'docs/governance/research-validation.md'
+        self.write(doc, '# 新规划\n')
+        self.git('config', 'core.filemode', 'false')
+        self.git('add', doc)
+        self.git('update-index', '--chmod=+x', doc)
+        self.git('commit', '-qm', 'fixture nonplain document')
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_new_governance_documents_reject_reverted_frozen_or_nonplain_history(self):
+        for bad in ('frozen', 'mode'):
+            with self.subTest(bad=bad):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                doc = 'docs/governance/mae.md'
+                if bad == 'frozen':
+                    fixture.write(fixture.FROZEN, '# 暂改冻结\n')
+                    fixture.commit()
+                    fixture.write(fixture.FROZEN, '# Frozen\n')
+                    fixture.write(doc, '# 新规划\n')
+                else:
+                    fixture.write(doc, '# 新规划\n')
+                    fixture.git('config', 'core.filemode', 'false')
+                    fixture.git('add', doc)
+                    fixture.git('update-index', '--chmod=+x', doc)
+                    fixture.git('commit', '-qm', 'historical nonplain fixture')
+                    fixture.git('update-index', '--chmod=-x', doc)
+                fixture.commit()
+                fixture.bind()
+                self.assertEqual(fixture.evaluate()['lane'], 'blocked')
+
+    def test_research_validation_real_trial_merge_scope_and_modes(self):
+        from unittest.mock import patch
+        path = 'engineering/research_validation/fixture.py'
+        self.write(path, '# local synthetic fixture\n')
+        self.commit()
+        self.bind()
+        self.event['pull_request']['head']['ref'] = 'research-validation/task'
+        self.event['pull_request']['base']['ref'] = 'research-validation/dev'
+        self.git('switch', '-q', 'main')
+        with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+            self.assertEqual(g._research_validation_pr_paths(self.root, self.event), [path])
+        with patch.dict('os.environ', {'GITHUB_SHA': self.head}):
+            with self.assertRaises(ValueError):
+                g._research_validation_pr_paths(self.root, self.event)
+        self.event['pull_request']['head']['ref'] = 'research-validation/dev'
+        self.event['pull_request']['base']['ref'] = 'release/v0.0.4'
+        with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+            self.assertEqual(g._research_validation_pr_paths(self.root, self.event), [path])
+
+    def test_research_validation_actual_rename_from_unapproved_path_is_rejected(self):
+        from unittest.mock import patch
+        self.write('engineering/unrelated.py', '# unrelated\n')
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        target = 'engineering/research_validation'
+        (self.root / target).mkdir(parents=True)
+        self.git('mv', 'engineering/unrelated.py', target + '/fixture.py')
+        self.commit()
+        self.bind()
+        self.event['pull_request']['head']['ref'] = 'research-validation/task'
+        self.event['pull_request']['base']['ref'] = 'research-validation/dev'
+        self.git('switch', '-q', 'main')
+        with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+            self.assertEqual(g._research_validation_pr_paths(self.root, self.event), [])
+        self.event['pull_request']['head']['ref'] = 'main'
+        with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+            self.assertEqual(g._research_validation_pr_paths(self.root, self.event),
+                             [target + '/fixture.py', 'engineering/unrelated.py'])
+
+    def test_research_validation_shared_baseline_and_reverted_forbidden_history(self):
+        from unittest.mock import patch
+        for forbidden_history in (False, True):
+            with self.subTest(forbidden_history=forbidden_history):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                # Both sides already share this approved public baseline.
+                fixture.write('docs/already-approved.md', '# 已有公共基线\n')
+                fixture.base = fixture.commit()
+                fixture.git('branch', '-f', 'main', fixture.base)
+                if forbidden_history:
+                    fixture.write(fixture.FROZEN, '# 暂改冻结\n')
+                    fixture.commit()
+                    fixture.write(fixture.FROZEN, '# Frozen\n')
+                path = 'engineering/research_validation/runner.py'
+                fixture.write(path, '# synthetic runner\n')
+                fixture.commit()
+                fixture.bind()
+                fixture.event['pull_request']['head']['ref'] = 'research-validation/task'
+                fixture.event['pull_request']['base']['ref'] = 'research-validation/dev'
+                fixture.git('switch', '-q', 'main')
+                with patch.dict('os.environ', {'GITHUB_SHA': fixture.merge}):
+                    self.assertEqual(g._research_validation_pr_paths(fixture.root, fixture.event),
+                                     [] if forbidden_history else [path])
+                fixture.event['pull_request']['head']['ref'] = 'research-validation/dev'
+                fixture.event['pull_request']['base']['ref'] = 'release/v0.0.4'
+                with patch.dict('os.environ', {'GITHUB_SHA': fixture.merge}):
+                    self.assertEqual(g._research_validation_pr_paths(fixture.root, fixture.event),
+                                     [] if forbidden_history else [path])
+
+    def _main_validation_sync_fixture(self):
+        self.write('docs/approved.md', '# 原始批准资料\n')
+        self.write('docs/retired.md', '# 可删除资料\n')
+        self.write('docs/unchanged.md', '# 不相关资料\n')
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        self.write('docs/approved.md', '# 已批准源修订\n')
+        self.write('docs/added.md', '# 已批准新增资料\n')
+        self.git('rm', 'docs/retired.md')
+        self.commit()
+        self.bind()
+        self.event['pull_request']['head']['ref'] = 'main'
+        self.event['pull_request']['base']['ref'] = 'research-validation/dev'
+        self.git('switch', '-q', 'main')
+
+    def test_research_validation_main_sync_uses_exact_source_objects_and_deletions(self):
+        from unittest.mock import patch
+        self._main_validation_sync_fixture()
+        with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+            self.assertEqual(g._research_validation_pr_paths(self.root, self.event),
+                             ['docs/added.md', 'docs/approved.md', 'docs/retired.md'])
+
+    def test_research_validation_main_sync_rejects_fabricated_trial_merge_tree(self):
+        from unittest.mock import patch
+        for variant in ('undeclared-science', 'changed-blob', 'changed-mode', 'fabricated-deletion',
+                        'undeclared-deletion', 'ignore-approved-deletion'):
+            with self.subTest(variant=variant):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                fixture._main_validation_sync_fixture()
+                if variant == 'undeclared-science':
+                    fixture.write('standards/unapproved.md', '# 非源端科学规范\n')
+                elif variant == 'changed-blob':
+                    fixture.write('docs/approved.md', '# 未经源端批准的内容\n')
+                elif variant == 'changed-mode':
+                    fixture.git('config', 'core.filemode', 'false')
+                    fixture.git('update-index', '--chmod=+x', 'docs/approved.md')
+                elif variant == 'fabricated-deletion':
+                    fixture.git('rm', 'docs/approved.md')
+                elif variant == 'undeclared-deletion':
+                    fixture.git('rm', 'docs/unchanged.md')
+                elif variant == 'ignore-approved-deletion':
+                    # Bringing back the exact old file is a legitimate omission
+                    # of one source change (not an applied new object).
+                    fixture.write('docs/retired.md', '# 可删除资料\n')
+                # Commit the intermediate tree inside the fixture, then attach
+                # the authentic PR parents to a deliberately altered tree, so
+                # tests exercise the graph/object boundary rather than only paths.
+                fixture.commit()
+                tree = fixture.git('rev-parse', 'HEAD^{tree}')
+                forged = fixture.git('commit-tree', tree, '-p', fixture.base, '-p', fixture.head,
+                                     '-m', 'fabricated trial metadata fixture')
+                fixture.git('switch', '-q', '--detach', forged)
+                with patch.dict('os.environ', {'GITHUB_SHA': forged}):
+                    got = g._research_validation_pr_paths(fixture.root, fixture.event)
+                    if variant == 'ignore-approved-deletion':
+                        self.assertEqual(got, ['docs/added.md', 'docs/approved.md', 'docs/retired.md'])
+                    else:
+                        self.assertEqual(got, [])
+
+    def test_research_validation_refuses_symlink_or_gitlink_scope_even_inside_directory(self):
+        from unittest.mock import patch
+        path = 'engineering/research_validation/fixture'
+        self.event = {'pull_request': {'head': {'ref': 'research-validation/task'},
+                                       'base': {'ref': 'research-validation/dev'}}}
+        proof = ('base', 'head', 'merge', 'common', {path}, {path})
+        for mode, kind in (('120000', 'blob'), ('160000', 'commit')):
+            with self.subTest(mode=mode), patch.object(g, '_checked_out_pr_changes', return_value=proof), \
+                    patch.object(g, '_gate_tree', return_value={path: (mode, kind, 'a' * 40)}):
+                self.assertEqual(g._research_validation_pr_paths(self.root, self.event), [])
 
     def test_governance_source_does_not_authorize_new_merge_path(self):
         self.make_document_update()
