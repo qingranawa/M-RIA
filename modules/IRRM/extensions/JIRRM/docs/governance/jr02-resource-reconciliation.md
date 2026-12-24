@@ -59,3 +59,24 @@ python -m unittest engineering.jr02_resource_reconciliation_test
 真实对账的 `purpose` 使用 `private_reconciliation`；任一工作流覆盖不能查实则保持 `null`。计量来源为实际活动时间时用 `measured`；仅有确定的活动任务窗口且需保守计量时，`conservative_upper_bound` 计整个已核验窗口，先把可分辨的空闲和工具等待切除，不能把未核验的互动墙钟写入。为避免假精确，小数秒不能记为精确整秒，若用整秒上界应按保守计量注明来源。
 
 结果以源清单摘要绑定复算。部分材料只能形成录入小计，不能产出总耗用或余额；小计触及上限会单独标出。四条覆盖均有录入依据后也只给候选算术值和超限状态，不等同于实耗结算。输出 `authorizes_continuation` 始终为 `false`；退出码 0 只表示清单格式可计算，不代表授权，退出码 2 表示数据不合法。
+
+
+## 分段凭证导入（v0.0.3 候选）
+
+若保管人已经取到原始可计量记录，可用离线入口校验收据包并复算同一 16 小时总账：
+
+```sh
+python -B -m engineering.v003_jr02_evidence_import < private-evidence-pack.json
+python -B -m unittest engineering.v003_jr02_evidence_import_test engineering.jr02_resource_reconciliation_test
+```
+
+包为 UTF-8 JSON，固定字段 `format: "jr02-evidence-pack-v1"`、`purpose`（`synthetic` 或 `private_reconciliation`）、`as_of_utc` 和 `receipts`。每个收据外层为 `{"sha256": "<收据原字节摘要>", "content_b64": "<同一字节的标准 Base64>"}`。先独立保全原始来源，再按下表转录收据，记录转录与原件之间的对应关系。原件不随包导入，不扫描设备或会话。
+
+| 收据 `format` | 载荷字段 | `source.kind` |
+|---|---|---|
+| `jr02-activity-receipt-v1` | `activity`：上文活动字段，除 `evidence`（导入生成） | `activity_meter` 只对应 `measured`；`task_active_segment` 只对应 `conservative_upper_bound` |
+| `jr02-coverage-receipt-v1` | `coverage`：`workflow`、与包一致的 `as_of_utc`、该工作流完整 `activity_ids` 数组 | `lane_audit`；空数组只能用于另有可核验的无活动覆盖证据 |
+
+收据另须含与包一致的 `purpose` 和 `source`。后者仅含 `kind`、原件引用 `ref`、原件 `artifact_sha256` 及可定位的 `record_id`，不含记录原文。工具按原件摘要／引用与记录号拒收重复，验证四路覆盖恰好对应导入活动，并复用既有重叠、时界及额度校验。整个会话的墙钟、Git 时间和工具等待不能填作活动。未核实的工作流不提供覆盖收据。测试模块内的构造模板可直接以合成数据试跑；不向仓库提交真实包。
+
+收据摘要一致只证明包内字节匹配，工具不验证外部原件、签发人、覆盖真实性或真实性质；`source_origin_verified` 和 `authorizes_continuation` 始终为 `false`。成功时输出算术候选及包摘要，不输出活动正文或来源标识；失败退出码为 2，不输出部分结果。每包最多 2 MiB、2048 份收据，每份最多 64 KiB。真实值仍由负责人复核原件、截止后的活动及可核验的正余额，不能以工具成功替代裁定。
