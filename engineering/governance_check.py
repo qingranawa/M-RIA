@@ -42,6 +42,27 @@ REVIEWED_GOVERNANCE_CONTENT_BLOBS = {
     'docs/strategy.md': ('2165a7d5ee3f405879fb33ac6b38cf593cb75d38',
                          '48f0e5a45db2d4bf7c841c7ad71b943cc6f4b38b'),
 }
+# Exact conditional approval record, reviewed independently of this rule change.
+# 71213307a9c7026e8cdbe860ea3620a6ad3cb902 records the owner's decision,
+# not RICM research activation. The two groups may not be combined or reused.
+REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS = {
+    'docs/governance/proposals.md': ('a554c9ef9fad8bd8bb7c7fc5eced17bac1d029f9',
+                                     'c39336f10e73b3d93cd17d86f62b64eb918fe9d5'),
+    'engineering/governance_registry.json': ('5d6a4bc37b3604d8529d414c1ac634c9bedb760a',
+                                             '6af9e49ac9d48debeb8b21119c2b052f46a0569e'),
+    'modules/RICM/README.md': ('6578f1884fbf32cd69cff6cd7c5593c469b46e27',
+                               '1fa79d27ec2b637d985926cc8ffc654e04f31c35'),
+    'modules/RICM/research/proposals/R-RICM-001/v0.1/baseline-audit.md':
+        (None, 'bae081079b8512c1ad0bdf6e395a0c58de1db36a'),
+    'modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md':
+        (None, '7fbbe0d4c9b21c05e877e04efc46d4e859f68b36'),
+    'modules/RICM/research/proposals/R-RICM-001/v0.1/review-brief.md':
+        (None, 'a203fc698d05def0121d9f53e649ca3af2735bb5'),
+    'modules/RICM/reviews/README.md': ('58077bc1fb7c9a7bb6a4a58e506508a2cf6b1d4c',
+                                       '6dd18c99199c5975b431892a2c00970295fd1c3b'),
+    'modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md':
+        (None, '5dd97982116b3d07a214ce01adf7da5e876f6f58'),
+}
 RESEARCH_VALIDATION_DEV = 'research-validation/dev'
 RESEARCH_VALIDATION_EXACT_FILES = frozenset({
     'docs/research-validation-infrastructure.md', '.github/workflows/research-validation.yml',
@@ -50,7 +71,18 @@ RESEARCH_VALIDATION_DIRECTORY = 'engineering/research_validation/'
 
 
 def _full_only_governance_entry_paths():
-    return set(REVIEWED_GOVERNANCE_CONTENT_BLOBS) - {'CONTRIBUTING.md'}
+    # Existing ordinary registry and contribution-guide paths remain ordinary
+    # when no exact-group-only path is involved.
+    return ((set(REVIEWED_GOVERNANCE_CONTENT_BLOBS) - {'CONTRIBUTING.md'})
+            | (set(REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS) - {'engineering/governance_registry.json'}))
+
+
+def _reviewed_governance_scope(paths):
+    paths = set(paths)
+    for scope in (REVIEWED_GOVERNANCE_CONTENT_BLOBS, REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS):
+        if paths == scope.keys():
+            return scope
+    return None
 
 
 def _research_validation_file(path):
@@ -337,7 +369,7 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     if (head, base) in {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}:
         if changed is not None and set(changed) & _full_only_governance_entry_paths():
             return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
-                    and reviewed_entries_verified is True and set(changed) == REVIEWED_GOVERNANCE_CONTENT_BLOBS.keys())
+                    and reviewed_entries_verified is True and _reviewed_governance_scope(changed) is not None)
         return changed is None or bool(changed) and all(p in GOVERNANCE_INTEGRATION_FILES for p in changed)
     if head.startswith('research-validation/') or base.startswith('research-validation/'):
         authentic = same_repository is True and type(pr) is int and pr > 0 and state == 'open'
@@ -478,7 +510,9 @@ def _matches_full_only_governance_entries(root, base, head, merge, common, decla
         return False
     before_source, after_source = _gate_tree(root, common), _gate_tree(root, head)
     before_merge, after_merge = _gate_tree(root, base), _gate_tree(root, merge)
-    scope = REVIEWED_GOVERNANCE_CONTENT_BLOBS
+    scope = _reviewed_governance_scope(declared)
+    if scope is None:
+        return False
     if not (_reviewed_entry_edit_matches(before_source, after_source, declared, scope)
             and _reviewed_entry_edit_matches(before_merge, after_merge, applied, scope)):
         return False
@@ -493,6 +527,18 @@ def _matches_full_only_governance_entries(root, base, head, merge, common, decla
         if not modified <= scope.keys() or any(
                 tree.get(path) != ('100644', 'blob', scope[path][1]) for path in modified):
             return False
+        if scope is REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS:
+            # Every actual parent edge must be a monotone old->new subset.
+            # This also rejects returning an admitted path to its old value
+            # in a reachable intermediate commit and reapplying it later.
+            parents = _gate_git(root, 'rev-list', '--parents', '-n', '1', sha).decode('ascii').split()
+            if not parents or parents[0] != sha or len(parents) < 2:
+                return False
+            for parent in parents[1:]:
+                edge_paths = set(_gate_git_list(root, *diff_args, parent, sha))
+                if not edge_paths <= scope.keys() or not _reviewed_entry_edit_matches(
+                        _gate_tree(root, parent), tree, edge_paths, {p: scope[p] for p in edge_paths}):
+                    return False
     return True
 
 
@@ -871,6 +917,20 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
             if not _matches_full_only_governance_entries(root, base_sha, head_sha, merge,
                                                         common, declared, applied):
                 raise ValueError('治理内容不符合一次性精确登记范围')
+            if _reviewed_governance_scope(modified) is REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS:
+                # Confirm the exact conditionally approved record was
+                # actually signed; content digests alone are not identity.
+                commits = _gate_git(root, 'rev-list', '--max-count=101',
+                                    f'{common}..{head_sha}').decode('ascii').splitlines()
+                if not commits or len(commits) > 100:
+                    raise ValueError('提交清单为空或超出受核验上限')
+                for sha in commits:
+                    item = read_commit(sha)
+                    verification = (item.get('commit') or {}).get('verification') or {}
+                    if (item.get('sha') != sha or verification.get('verified') is not True
+                            or verification.get('reason') != 'valid'):
+                        raise ValueError('缺少 GitHub Verified 提交签名: ' + sha)
+                result['verified_commits'] = len(commits)
             check_live()
             return result | {'reason': '已登记治理内容执行完整验收'}
         if (not applied or not modified <= GOVERNANCE_DOCUMENTATION_FILES
@@ -1055,31 +1115,31 @@ def main():
             proc = subprocess.run(['git','diff','--no-renames','--name-only','-z', 'origin/'+args.base+'...HEAD'], cwd=ROOT, capture_output=True)
             if proc.returncode: print('无法核对 PR 变更范围', file=sys.stderr); return 1
             args.changed = [x.decode('utf-8') for x in proc.stdout.split(b'\0') if x]
-            # New document admissions need the same graph and object proof on
-            # full routes too. Leave the original path policy untouched for
-            # other files; any new-document change uses both real diffs.
+            governance_route = (args.head, args.base) in {
+                ('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}
+            # On both governance routes inspect the declared source and
+            # applied trial merge, not just the checked-out net diff. An
+            # omitted exact-group path must not evade its one-use proof.
             try:
                 base, head, merge, common, declared, applied = _checked_out_pr_changes(ROOT, payload)
-                if (declared | applied) & NEW_GOVERNANCE_DOCUMENTS:
-                    args.changed = sorted(declared | applied)
+                touched = declared | applied
+                if touched & NEW_GOVERNANCE_DOCUMENTS:
+                    args.changed = sorted(touched)
                     new_governance_documents_verified = same_repository and _new_governance_documents_match(
                         ROOT, base, head, merge, common, declared, applied,
-                        check_governance_history=(args.head, args.base) in
-                        {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')})
+                        check_governance_history=governance_route)
+                if governance_route and touched & _full_only_governance_entry_paths():
+                    args.changed = sorted(touched)
+                    reviewed_entries_verified = same_repository and _matches_full_only_governance_entries(
+                        ROOT, base, head, merge, common, declared, applied)
             except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
-                pass
+                if governance_route:
+                    args.changed = []  # An unverifiable graph cannot prove scope.
             if (args.head.startswith('research-validation/') or args.base.startswith('research-validation/')):
                 try:
                     args.changed = _research_validation_pr_paths(ROOT, payload)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
-            if (same_repository and (args.head, args.base) in
-                    {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}
-                    and set(args.changed) & _full_only_governance_entry_paths()):
-                try:
-                    reviewed_entries_verified = _verified_full_only_entry_merge(ROOT, payload, args.changed)
-                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
-                    pass
     errors = check_registry(load_registry(), ROOT)
     for path in ROOT.rglob('*.md'):
         if '.git' not in path.parts:
