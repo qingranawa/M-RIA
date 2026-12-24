@@ -1,4 +1,4 @@
-name: 构造验收
+name: MQG / EQC
 
 on:
   pull_request:
@@ -436,3 +436,39 @@ jobs:
             v003-suite-evidence/
           if-no-files-found: warn
           retention-days: 30
+
+  mqg-eqc-compatibility:
+    name: MQG / EQC / Regression (${{ matrix.os }})
+    needs: [regression]
+    if: ${{ always() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the original result from this run
+        if: ${{ always() }}
+        env:
+          MQG_ORIGINAL_RESULT: ${{ needs.regression.result }}
+        run: test "$MQG_ORIGINAL_RESULT" = success
+      - name: Reject cancelled workflow results
+        if: ${{ cancelled() }}
+        run: exit 1
+
+  mqg-eqc-documentation-compatibility:
+    name: MQG / EQC / Trusted Documentation Gate
+    needs: [documentation-lane]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the original result from this run
+        if: ${{ always() }}
+        env:
+          MQG_ORIGINAL_RESULT: ${{ needs.documentation-lane.result }}
+        run: test "$MQG_ORIGINAL_RESULT" = success
+      - name: Reject cancelled workflow results
+        if: ${{ cancelled() }}
+        run: exit 1
