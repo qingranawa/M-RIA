@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 CHECK_NAME = "MQG / LQC"
 PROPOSED_WORKFLOW = "mqg-lqc.yml"
-RULE_VERSION = "0.1.0"
+RULE_VERSION = "0.1.1"
 MAX_FILE_BYTES = 512 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
 MAX_FILES = 200
@@ -80,17 +80,43 @@ NEGATED = re.compile(
 )
 CONDITIONAL = re.compile(r"(?:假设|若要|是否|疑问|\b(?:whether|if|hypothetical|question)\b)",
                          re.IGNORECASE)
+EPISTEMIC = re.compile(
+    r"可能|或许|也许|有待|\b(?:may|might|could|possibly|potentially)\b", re.IGNORECASE
+)
 PUNCT = re.compile(r"[。！？!?]+|[.]+(?=\s|$)")
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})(.*)$")
 MD_EXCLUDED = re.compile(r"^(?: {4}|\t| {0,3}(?:>|#{1,6}(?:\s|$)|\|))")
 BULLET = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])\s+")
 INLINE = re.compile(r"(\x60+)([^\x60\n]*?)\1|(?<=\])\([^)\n]{0,4096}\)|<https?://[^>\n]+>")
 COMMENT = re.compile(r"<!--|-->")
+EXAMPLE_CONTEXT = re.compile(
+    r"(?:^|[。.!?;；])\s*(?:示例|例句|反例|对照例|例如|(?:counter)?example)"
+    r"[:：,，]\s*(?:从\s*)?", re.IGNORECASE,
+)
+EXAMPLE_QUOTE = re.compile(r'“[^“”]{1,1000}”|「[^「」]{1,1000}」|『[^『』]{1,1000}』|"[^"]{1,1000}"')
+EXAMPLE_JOIN = re.compile(r"\s*(?:改为|改写为|替换为|→|to|versus)\s*", re.IGNORECASE)
 LINE_LIMIT = 24_000
 
 
 def _mask_inline(line):
     return INLINE.sub(lambda m: " " * len(m.group()), line)
+
+
+def _mask_explicit_examples(line):
+    spans = []
+    for marker in EXAMPLE_CONTEXT.finditer(line):
+        quote = EXAMPLE_QUOTE.match(line, marker.end())
+        if quote is None:
+            continue
+        spans.append(quote.span())
+        join = EXAMPLE_JOIN.match(line, quote.end())
+        if join:
+            variant = EXAMPLE_QUOTE.match(line, join.end())
+            if variant:
+                spans.append(variant.span())
+    for start, end in sorted(set(spans), reverse=True):
+        line = line[:start] + " " * (end - start) + line[end:]
+    return line
 
 
 def _segments(text, markdown):
@@ -140,7 +166,7 @@ def _segments(text, markdown):
         line = _mask_inline("".join(parts))
         if BULLET.match(line):
             line = BULLET.sub(lambda m: " " * len(m.group()), line, count=1)
-        yield n, line
+        yield n, _mask_explicit_examples(line)
 
 
 def _sentences(line):
@@ -162,6 +188,7 @@ def _is_overclaim(sentence):
     return (source is not None and proof is not None and source.end() <= proof.start()
             and UNIVERSAL_REAL.search(sentence, proof.end()) is not None
             and not NEGATED.search(sentence) and not CONDITIONAL.search(sentence)
+            and not EPISTEMIC.search(sentence, source.end(), proof.start())
             and not sentence.endswith(("?", "？")))
 
 

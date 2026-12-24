@@ -48,6 +48,21 @@ class TextTests(unittest.TestCase):
         self.assertFalse(self.rules("We tested 7 synthetic fixtures under the frozen configuration."))
         self.assertFalse(self.rules("Synthetic tests did not prove this model is effective in all real organizations."))
 
+    def test_explicit_epistemic_limits_and_nonautomatic_categories(self):
+        for text in (
+            "Synthetic tests might demonstrate effectiveness in all real organizations after validation.",
+            "构造测试可能证明所有真实组织均有效，尚待实证验证。",
+            "样本量有限，公开日期未知；未复核数据时不应扩大推断。",
+            "The reviewers may disagree because no real cases were tested.",
+            "The framework uses a multidimensional, multistage calibration taxonomy.",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.rules(text))
+
+    def test_rules_manual_counterexamples_do_not_self_alert(self):
+        doc = CORPUS.parent / "validation.md"
+        self.assertFalse(scan(doc.name, doc.read_text(encoding="utf-8")))
+
     def test_repetition_has_precise_original_span(self):
         s = "标题\n\n- 验证队列须与校准队列隔离。验证队列须与校准队列隔离。"
         hit, = scan("文件.md", s)
@@ -72,6 +87,21 @@ class TextTests(unittest.TestCase):
         ):
             with self.subTest(wrapped=wrapped):
                 self.assertFalse(self.rules(wrapped))
+
+    def test_explicit_example_quotes_are_not_prose_claims(self):
+        for text in (
+            "示例：从“构造测试证明所有真实组织有效”改为“演练产出假设”。",
+            'Counterexample: "Synthetic tests prove this is effective in all real organizations."',
+            "例如，“综上所述，这为未来发展奠定了坚实基础。”是空洞结语。",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.rules(text))
+        self.assertEqual(self.rules(
+            "示例：“构造测试证明所有真实组织有效”。构造测试证明所有真实组织有效。"
+        ), {"LQC-07"})
+        self.assertEqual(self.rules(
+            "作者断言：“构造测试证明所有真实组织有效”。"
+        ), {"LQC-07"})
 
     def test_preserve_line_and_columns_after_comment(self):
         text = "<!--memo--> 值得注意的是，这一点十分重要。"
