@@ -168,6 +168,32 @@
         "pr_14_merge_commit": "3e62d3658230416526980c24e137950babbcf8d9",
         "continuation_status": "pending_resource_reconciliation; not accepted"
       }
+    },
+    {
+      "id": "R-RICM-001",
+      "series": "RICM",
+      "version": "v0.1",
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1",
+      "status": "candidate",
+      "versions": [
+        "v0.1"
+      ],
+      "conditional_approval": {
+        "status": "approved_pending_activation",
+        "decision_utc": "2026-12-24T13:20:20Z",
+        "actor": "清然",
+        "research_lead": "清然",
+        "source_commit": "64b2b1898bc1388695ceb8e51a888d8076bfddbe",
+        "source_issue": "https://github.com/qingranawa/M-RIA/issues/97",
+        "scope": "RICM-1；定义、测量规程和比较设计",
+        "ai_equivalent_hour_limit": 8,
+        "person_hour_limit": 12,
+        "external_purchase_cny_limit": 0,
+        "record": "modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md",
+        "independent_reviewer_status": "pending_confirmation",
+        "resource_accounting_status": "pending_lock",
+        "activation_status": "not_started"
+      }
     }
   ],
   "modules": [
