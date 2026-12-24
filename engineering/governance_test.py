@@ -80,7 +80,7 @@ class GovernanceTest(unittest.TestCase):
     def test_ci_main_direct_workflow_pr(self):
         self.assertTrue(g.valid_branch_path(
             'ci/governance-documentation', 'main', pr=27, state='open', same_repository=True,
-            changed=['.github/workflows/governance-documentation.yml']))
+            changed=['.github/workflows/governance-documentation.yml', '.github/workflows/acceptance.yml']))
         for head in ('ci/research-documentation', 'ci/更新文档检查'):
             with self.subTest(head=head):
                 self.assertTrue(g.valid_branch_path(
@@ -143,7 +143,7 @@ class GovernanceTest(unittest.TestCase):
     def test_ci_main_direct_fails_without_complete_allowed_paths(self):
         for paths in (None, [], ['.github/workflows/other.yml'],
                       ['.github/workflows/governance-documentation.yaml'],
-                      ['.github/workflows/acceptance.yml', '.github/workflows/docs.yml'],
+                      ['.github/workflows/acceptance.yml', '.github/workflows/other.yml'],
                       ['.github/workflows/governance-documentation.yml', 'engineering/governance_check.py'],
                       ['.github/workflows/governance-documentation.yml', 'docs/governance/branch-management.md'],
                       ['.github/workflows/sub/docs.yml'], ['.github/workflows/docs.yaml.disabled'],
@@ -480,6 +480,8 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
         self.write(self.DOC, '# 治理\n\n## 1. 通则\n')
         self.write(self.OTHER, '# 研发\n\n[正文](../governance.md#1-通则)\n')
         self.write(self.FROZEN, '# Frozen\n')
+        for workflow in ('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'):
+            self.write('.github/workflows/' + workflow, '# trusted workflow fixture\n')
         self.base = self.commit()
         self.git('switch', '-qc', 'governance/integration')
         self.repo = {'id': 7, 'full_name': 'fixture/project'}
@@ -849,6 +851,137 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
         result=self.evaluate()
         self.assertEqual(result['lane'],'full',result)
         self.assertTrue(result['issues'],result)
+
+
+class OwnedDocumentationAcceptanceTest(unittest.TestCase):
+    def setUp(self):
+        self.checks = [
+            {'context': name, 'integration_id': 15368}
+            for name in ('M-RIA Documentation Gate', 'regression (ubuntu-latest)',
+                         'regression (windows-latest)')]
+        self.rule = {'type':'required_status_checks',
+                     'parameters':{'required_status_checks':self.checks,
+                                   'strict_required_status_checks_policy':True}}
+
+    def test_new_gate_and_both_original_checks_from_gitHub_actions_are_required(self):
+        self.assertTrue(g.owned_documentation_checks_required([self.rule]))
+
+    def test_missing_gate_or_either_regression_does_not_authorize(self):
+        for omitted in range(3):
+            with self.subTest(omitted=omitted):
+                checks = [c for i,c in enumerate(self.checks) if i != omitted]
+                self.assertFalse(g.owned_documentation_checks_required([
+                    self.rule | {'parameters': self.rule['parameters'] | {'required_status_checks':checks}}]))
+
+    def test_loose_missing_or_non_boolean_strict_policy_cannot_authorize(self):
+        for strict in (False, None, 0, 1, 'true'):
+            with self.subTest(strict=strict):
+                params = self.rule['parameters'] | {'strict_required_status_checks_policy':strict}
+                if strict is None:
+                    del params['strict_required_status_checks_policy']
+                self.assertFalse(g.owned_documentation_checks_required([self.rule | {'parameters':params}]))
+
+    def test_unrelated_strict_rule_does_not_authorize_loose_required_gate(self):
+        loose = self.rule | {'parameters':self.rule['parameters'] | {'strict_required_status_checks_policy':False}}
+        strict = self.rule | {'parameters':self.rule['parameters'] | {'required_status_checks':self.checks[1:]}}
+        self.assertFalse(g.owned_documentation_checks_required([loose, strict]))
+
+    def _ordinary_pr_run(self, *, rule=None, changed_after_rules=None, acceptance=True,
+                         change_workflow=False, stale_workflow=False, mismatched_merge=False):
+        # Real local commit/merge graph; only server metadata is simulated.
+        import contextlib
+        import io
+        import os
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        fixture = GovernanceDocumentationGateTest()
+        fixture.setUp()
+        try:
+            if change_workflow:
+                fixture.write('.github/workflows/governance-documentation.yml', '# changed workflow\n')
+                fixture.commit()
+            fixture.make_document_update()
+            workflow_sha = fixture.merge
+            fixture.git('checkout', '-q', '--detach', fixture.base)
+            if stale_workflow:
+                fixture.write('.github/workflows/governance-documentation.yml', '# different workflow\n')
+                workflow_sha = fixture.commit()
+                fixture.git('checkout', '-q', '--detach', fixture.base)
+            event_path = fixture.root / 'fixture-event.json'
+            event_path.write_text(json.dumps(fixture.event), encoding='utf-8')
+            output = fixture.root / 'fixture-output'
+            rule_seen = False
+            def open_api(request, timeout):
+                nonlocal rule_seen
+                url = request.full_url
+                if url.endswith('/rules/branches/main'):
+                    self.assertTrue(acceptance, 'shadow must not read activation rules')
+                    rule_seen = True
+                    value = [rule if rule is not None else self.rule]
+                elif '/pulls/' in url:
+                    value = copy.deepcopy(fixture.live)
+                    if rule_seen and changed_after_rules:
+                        if changed_after_rules in ('head','base'):
+                            value[changed_after_rules]['sha'] = 'f'*40
+                        else:
+                            value['merge_commit_sha'] = 'f'*40
+                elif '/commits/' in url:
+                    value = fixture.read_commit(url.rsplit('/',1)[-1])
+                else:
+                    self.fail('unexpected API request in fixture')
+                return io.BytesIO(json.dumps(value).encode('utf-8'))
+
+            evaluate = g.evaluate_governance_documentation
+            env = {'GITHUB_REPOSITORY':fixture.repo['full_name'],
+                   'GITHUB_EVENT_PATH':str(event_path), 'GITHUB_EVENT_NAME':'pull_request',
+                   'GITHUB_SHA':fixture.merge, 'MRIA_MERGE_SHA':'f'*40 if mismatched_merge else fixture.merge,
+                   'GITHUB_WORKFLOW_SHA':workflow_sha,
+                   'GITHUB_TOKEN':'fixture-only', 'GITHUB_OUTPUT':str(output)}
+            out = io.StringIO()
+            with patch.object(g, 'ROOT', fixture.root), patch.dict(os.environ, env), \
+                 patch('urllib.request.build_opener', return_value=SimpleNamespace(open=open_api)), \
+                 patch.object(g, 'evaluate_governance_documentation',
+                              side_effect=lambda **kw: evaluate(**kw, original=fixture.base,frozen_count=1)), \
+                 contextlib.redirect_stdout(out):
+                rc = g._run_documentation_shadow(acceptance=acceptance)
+            return rc, json.loads(out.getvalue()), output.read_text() if output.exists() else ''
+        finally:
+            fixture.doCleanups()
+
+    def test_regular_pr_entrypoint_emits_lane_only_after_strict_rules(self):
+        rc, outcome, output = self._ordinary_pr_run()
+        self.assertEqual((rc, outcome['lane'], output), (0, 'documentation', 'lane=documentation\n'))
+        params = self.rule['parameters'] | {'strict_required_status_checks_policy':False}
+        rc, outcome, output = self._ordinary_pr_run(rule=self.rule | {'parameters':params})
+        self.assertEqual((rc, outcome['lane'], output), (0, 'full', ''))
+
+    def test_regular_pr_base_head_or_merge_advance_after_rules_read_blocks(self):
+        for changed in ('head','base','merge'):
+            with self.subTest(changed=changed):
+                rc, outcome, output = self._ordinary_pr_run(changed_after_rules=changed)
+                self.assertEqual((rc, outcome['lane'], output), (1, 'blocked', ''))
+
+    def test_regular_pr_shadow_is_read_only_and_never_authorizes_skips(self):
+        rc, outcome, output = self._ordinary_pr_run(acceptance=False)
+        self.assertEqual((rc, outcome['lane'], output), (0, 'documentation', ''))
+
+    def test_regular_pr_shadow_with_workflow_change_defaults_to_full(self):
+        rc, outcome, output = self._ordinary_pr_run(acceptance=False, change_workflow=True)
+        self.assertEqual((rc, outcome['lane'], output), (0, 'full', ''))
+
+    def test_actual_workflow_file_must_match_trusted_base_in_both_modes(self):
+        for acceptance in (False, True):
+            with self.subTest(acceptance=acceptance):
+                rc, outcome, output = self._ordinary_pr_run(acceptance=acceptance, stale_workflow=True)
+                self.assertEqual((rc, outcome['lane'], output), (1, 'blocked', ''))
+
+    def test_regular_pr_shadow_rejects_mismatched_github_sha(self):
+        rc, outcome, output = self._ordinary_pr_run(acceptance=False, mismatched_merge=True)
+        self.assertEqual((rc, outcome['lane'], output), (1, 'blocked', ''))
+
+    def test_unpinned_or_other_app_source_does_not_authorize(self):
+        self.checks[0]['integration_id'] = 9876
+        self.assertFalse(g.owned_documentation_checks_required([self.rule]))
 
 
 if __name__ == '__main__':
