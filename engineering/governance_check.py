@@ -75,6 +75,23 @@ REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS = {
     'modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md':
         (None, '5dd97982116b3d07a214ce01adf7da5e876f6f58'),
 }
+# One immutable remediation for PR #136: the platform cannot trial-merge
+# the two already-audited criss-cross parents. This route expires at first integration.
+V004_SYNC_ROUTE = ('release/v0.0.4-sync-core', 'release/v0.0.4')
+V004_RELEASE_CANDIDATE = 'f6c4c89cd074692228957423f112b2ee368681e5'
+V004_CANDIDATE_PUBLIC_BASE = 'f16b25857fbc7a535b30f6434ed4be711022776c'
+V004_SYNC_PUBLIC_ANCHOR = '583f2624df14dfb117beece71998e0acf3dfc094'
+V004_SYNC_CORE_ANCHOR = '8e0204142be0a85661ea4dea4d763b95c2b2cc03'
+V004_SYNC_GOVERNANCE = frozenset({
+    'docs/governance/branch-management.md', 'engineering/governance_check.py',
+    'engineering/governance_test.py',
+})
+V004_SYNC_CORE_PREPARATION = frozenset({
+    'CHANGELOG.md', 'docs/releases/v0.0.4-engineering.md', '.github/workflows/mqg-eqc.yml',
+})
+V004_OLD_EQC = '.github/workflows/acceptance.yml'
+V004_NEW_EQC = '.github/workflows/mqg-eqc.yml'
+
 RESEARCH_VALIDATION_DEV = 'research-validation/dev'
 RESEARCH_VALIDATION_SYNC_MAIN = 'research-validation/sync-main'
 MQG_RVC_WORKFLOWS = frozenset({
@@ -375,7 +392,7 @@ def same_repository_pr(payload, head, base, repository):
 def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
                       new_governance_documents_verified=False, mqg_ci_verified=False,
-                      validation_main_sync_verified=False):
+                      validation_main_sync_verified=False, v004_sync_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
     if changed is not None and set(changed) & NEW_GOVERNANCE_DOCUMENTS:
         if not (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
@@ -389,6 +406,9 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                     and (scope is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS
                          or (head, base) == ('governance/integration', 'main')))
         return changed is None or bool(changed) and all(p in GOVERNANCE_INTEGRATION_FILES for p in changed)
+    if (head, base) == V004_SYNC_ROUTE:
+        return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                and bool(changed) and v004_sync_verified is True)
     if head.startswith('research-validation/') or base.startswith('research-validation/'):
         authentic = same_repository is True and type(pr) is int and pr > 0 and state == 'open'
         if not authentic or not changed:
@@ -735,6 +755,101 @@ def _new_governance_documents_match(root, base, head, merge, common, declared, a
             if any(candidate_tree.get(path, ())[:2] != plain for path in modified & NEW_GOVERNANCE_DOCUMENTS):
                 return False
     return True
+
+
+def _v004_exact_staged_core_sync(root, base, head, merge, common, declared, applied, *,
+                                 approved_base=V004_RELEASE_CANDIDATE,
+                                 original_public=V004_CANDIDATE_PUBLIC_BASE,
+                                 approved_main=V004_SYNC_PUBLIC_ANCHOR,
+                                 approved_core=V004_SYNC_CORE_ANCHOR):
+    if base != approved_base or common != base or declared != applied or not applied:
+        return False
+    try:
+        def ref(name):
+            sha = _gate_git(root, 'rev-parse', '--verify', name + '^{commit}').decode('ascii').strip()
+            if not re.fullmatch(r'[0-9a-f]{40}', sha):
+                raise ValueError('无效的远端提交')
+            return sha
+
+        def delta(a, b):
+            return set(_gate_git_list(root, 'diff', '--no-ext-diff', '--no-renames',
+                       '--ignore-submodules=none', '--name-only', '-z', a, b))
+
+        main, core = ref('refs/remotes/origin/main'), ref('refs/remotes/origin/CORE/dev')
+        for ancestor, child in ((approved_main, main), (approved_core, core), (main, core)):
+            _gate_git(root, 'merge-base', '--is-ancestor', ancestor, child)
+        if (delta(approved_main, main) != V004_SYNC_GOVERNANCE
+                or delta(approved_core, core) != V004_SYNC_GOVERNANCE):
+            return False
+        if _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split() != [head, base, core]:
+            return False
+        expected = _gate_git(root, 'merge-tree', '--write-tree', base, core).decode('ascii').strip()
+        if not re.fullmatch(r'[0-9a-f]{40}', expected) or any(
+                _gate_git(root, 'rev-parse', '--verify', c + '^{tree}').decode('ascii').strip() != expected
+                for c in (head, merge)):
+            return False
+
+        published, core_tree, core_before = (_gate_tree(root, sha) for sha in (main, core, approved_core))
+        plain = ('100644', 'blob')
+        if any(published.get(path, ())[:2] != plain or published.get(path) != core_tree.get(path)
+               for path in V004_SYNC_GOVERNANCE):
+            return False
+        # The known CORE anchor already preserves the three audited release-
+        # preparation objects. Only one governance change and its two ordinary
+        # merges (CORE review and latest-main sync) can enter this exact epoch.
+        def parents(sha):
+            edge = _gate_git(root, 'rev-list', '--parents', '-n', '1', sha).decode('ascii').split()
+            if not edge or edge[0] != sha:
+                raise ValueError('无法核对发布同步的父提交')
+            return edge[1:]
+
+        # The independently admitted main replay must be the entire new
+        # published history, not just a net diff that could hide a revert.
+        main_previous, main_review = parents(main)
+        main_unique = _gate_git(root, 'rev-list', '--max-count=3', main, '--not',
+                                approved_main).decode('ascii').splitlines()
+        if (main_previous != approved_main or parents(main_review) != [approved_main]
+                or len(main_unique) != 2 or set(main_unique) != {main_review, main}
+                or delta(approved_main, main_review) != V004_SYNC_GOVERNANCE
+                or delta(main_review, main)):
+            return False
+
+        core_review_merge, core_main = parents(core)
+        core_previous, core_review = parents(core_review_merge)
+        if (core_main != main or core_previous != approved_core
+                or parents(core_review) != [approved_core]):
+            return False
+        unique = _gate_git(root, 'rev-list', '--max-count=4', core, '--not', approved_core,
+                           main, base).decode('ascii').splitlines()
+        if len(unique) != 3 or set(unique) != {core_review, core_review_merge, core}:
+            return False
+        if (delta(approved_core, core_review) != V004_SYNC_GOVERNANCE
+                or any(delta(core_review, c) for c in (core_review_merge, core))):
+            return False
+        if delta(main, core) != V004_SYNC_CORE_PREPARATION or any(
+                core_before.get(path, ())[:2] != plain or core_tree.get(path) != core_before.get(path)
+                for path in V004_SYNC_CORE_PREPARATION):
+            return False
+
+        old, release, actual = (_gate_tree(root, sha) for sha in (original_public, base, merge))
+        scope = delta(original_public, base)
+        if len(scope) != 15 or V004_OLD_EQC not in scope or delta(main, merge) != (
+                (scope - {V004_OLD_EQC}) | {V004_NEW_EQC}):
+            return False
+        if any(release.get(path, ())[:2] != plain or actual.get(path) != release.get(path)
+               for path in scope - {V004_OLD_EQC}):
+            return False
+        old_eqc, candidate_eqc, modern_eqc = (old.get(V004_OLD_EQC), release.get(V004_OLD_EQC),
+                                              published.get(V004_NEW_EQC))
+        if (any(not obj or obj[:2] != plain for obj in (old_eqc, candidate_eqc, modern_eqc))
+                or _mqg_workflow_family(actual) != MQG_CANONICAL_WORKFLOWS):
+            return False
+        # Transfer only the historical mandatory-suite patch to the canonical name.
+        composed = _gate_git(root, 'merge-file', '--object-id', modern_eqc[2],
+                             old_eqc[2], candidate_eqc[2]).decode('ascii').strip()
+        return actual.get(V004_NEW_EQC) == ('100644', 'blob', composed)
+    except (IndexError, OSError, ValueError, subprocess.SubprocessError):
+        return False
 
 
 def _validation_exact_staged_main_sync(root, base, head, merge, common, declared, applied):
@@ -1316,6 +1431,7 @@ def main():
     new_governance_documents_verified = False
     mqg_ci_verified = False
     validation_main_sync_verified = False
+    v004_sync_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -1343,6 +1459,12 @@ def main():
                     new_governance_documents_verified = same_repository and _new_governance_documents_match(
                         ROOT, base, head, merge, common, declared, applied,
                         check_governance_history=governance_route)
+                if (args.head, args.base) == V004_SYNC_ROUTE:
+                    v004_sync_verified = (same_repository and
+                        (payload.get('pull_request') or {}).get('draft') is False and
+                        _v004_exact_staged_core_sync(ROOT, base, head, merge, common, declared, applied))
+                    if not v004_sync_verified:
+                        args.changed = []
                 if governance_route:
                     ricm_history = _source_history_touches_ricm(ROOT, common, head)
                     if ricm_history and _reviewed_governance_scope(touched) is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS:
@@ -1378,7 +1500,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 

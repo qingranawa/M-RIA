@@ -743,6 +743,163 @@ class MQGNamingMigrationGitTest(unittest.TestCase):
             self.assertTrue(self.verify(head))
 
 
+class V004ExactReleaseSyncTest(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'Synthetic fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.eqc = '\n'.join('portable stable action fixture line %03d' % i for i in range(24)) + '\n'
+        self.public_eqc = self.eqc.replace('line 005', 'canonical 005')
+        self.release_eqc = self.eqc.replace('line 019', 'strict release 019')
+        self.both_eqc = self.public_eqc.replace('line 019', 'strict release 019')
+        names = {'acceptance': 'eqc', 'research': 'sqc', 'docs': 'dqc', 'governance-documentation': 'gdc'}
+        for name, code in names.items():
+            self.write(f'.github/workflows/{name}.yml', self.eqc if code == 'eqc' else code+'\n')
+        self.original = self.commit()
+        self.git('switch', '-qc', 'fixture-release')
+        self.write(g.V004_OLD_EQC, self.release_eqc)
+        prep = ('CHANGELOG.md', 'docs/releases/v0.0.4-engineering.md')
+        for path in (*prep, *(f'engineering/approved-{i}.py' for i in range(12))):
+            self.write(path, '# immutable candidate '+path+'\n')
+        self.base = self.commit()
+
+        self.git('switch', '-q', 'main')
+        for name, code in names.items():
+            self.git('mv', f'.github/workflows/{name}.yml', f'.github/workflows/mqg-{code}.yml')
+        self.write(g.V004_NEW_EQC, self.public_eqc)
+        self.approved_public = self.commit()
+        for path in g.V004_SYNC_GOVERNANCE:
+            self.write(path, '# independently reviewed exact governance '+path+'\n')
+        self.main_review = self.commit()
+        self.main = self.object(self.git('rev-parse', self.main_review+'^{tree}'),
+                                self.approved_public, self.main_review)
+        self.git('update-ref', 'refs/remotes/origin/main', self.main)
+        self.git('switch', '-qc', 'fixture-core', self.approved_public)
+        for path in prep:
+            self.write(path, '# immutable candidate '+path+'\n')
+        self.write(g.V004_NEW_EQC, self.both_eqc)
+        self.approved_core = self.commit()
+        for path in g.V004_SYNC_GOVERNANCE:
+            self.write(path, '# independently reviewed exact governance '+path+'\n')
+        review = self.commit()
+        review_tree = self.git('rev-parse', review+'^{tree}')
+        reviewed = self.object(review_tree, self.approved_core, review)
+        self.core = self.object(review_tree, reviewed, self.main)
+        self.git('update-ref', 'refs/remotes/origin/CORE/dev', self.core)
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root, text=True).strip()
+
+    def write(self, name, data):
+        p = self.root/name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(data, encoding='utf-8')
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'synthetic fixture')
+        return self.git('rev-parse', 'HEAD')
+
+    def object(self, tree, *parents):
+        return self.git('commit-tree', tree, *[x for p in parents for x in ('-p', p)], '-m', 'fixture only')
+
+    def candidate(self, *, core=None):
+        core = core or self.core
+        tree = self.git('merge-tree', '--write-tree', self.base, core)
+        return self.object(tree, self.base, core)
+
+    def verify(self, head, *, base=None, trial=None):
+        base = base or self.base
+        parents = (base, head)
+        tree = self.git('rev-parse', head+'^{tree}')
+        merge = self.object(trial or tree, *parents)
+        declared = set(self.git('diff', '--no-renames', '--name-only', base, head).splitlines())
+        applied = set(self.git('diff', '--no-renames', '--name-only', base, merge).splitlines())
+        return g._v004_exact_staged_core_sync(self.root, base, head, merge, base, declared, applied,
+            approved_base=self.base, original_public=self.original,
+            approved_main=self.approved_public, approved_core=self.approved_core)
+
+    def test_exact_candidate_preserves_full_original_release_and_live_governance(self):
+        head = self.candidate()
+        self.assertTrue(self.verify(head))
+        a, b = g.V004_SYNC_ROUTE
+        assert_values = dict(pr=136, state='open', changed=['docs/entry.md'], same_repository=True)
+        self.assertFalse(g.valid_branch_path(a, b, **assert_values))
+        self.assertTrue(g.valid_branch_path(a, b, **assert_values, v004_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(a, b, **(assert_values | {'same_repository': False}),
+                                            v004_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(a, 'main', **assert_values, v004_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(a, 'release/v0.0.5', **assert_values, v004_sync_verified=True))
+
+    def test_rejects_wrong_source_swapped_parents_extra_head_and_advanced_target(self):
+        head = self.candidate()
+        tree = self.git('rev-parse', head+'^{tree}')
+        self.assertFalse(self.verify(self.object(tree, self.base, self.approved_core)))
+        self.assertFalse(self.verify(self.object(tree, self.core, self.base)))
+        self.assertFalse(self.verify(self.object(tree, self.base, self.core, self.approved_core)))
+        self.assertFalse(self.verify(self.object(tree, head)))
+        advanced = self.object(self.git('rev-parse', self.base+'^{tree}'), self.base)
+        self.assertFalse(self.verify(head, base=advanced))
+
+    def test_rejects_modified_release_governance_or_trial_objects(self):
+        head = self.candidate()
+        for path in ('engineering/approved-7.py', 'engineering/governance_check.py', g.V004_NEW_EQC):
+            with self.subTest(path=path):
+                self.git('switch', '-q', '--detach', head)
+                self.write(path, '# unauthorized change\n')
+                altered = self.commit()
+                tree = self.git('rev-parse', altered+'^{tree}')
+                self.assertFalse(self.verify(self.object(tree, self.base, self.core)))
+                self.assertFalse(self.verify(head, trial=tree))
+
+    def test_rejects_hidden_research_change_reverted_in_core_history(self):
+        self.git('switch', '-q', '--detach', self.core)
+        self.write('modules/RICM/new-research.py', '# not admitted to release\n')
+        unnoticed = self.commit()
+        corrected = self.object(self.git('rev-parse', self.core+'^{tree}'), unnoticed)
+        self.git('update-ref', 'refs/remotes/origin/CORE/dev', corrected)
+        self.assertFalse(self.verify(self.candidate(core=corrected)))
+
+    def test_rejects_hidden_main_research_change_then_reverted(self):
+        self.git('switch', '-q', '--detach', self.approved_public)
+        self.write('modules/RICM/new-research.py', '# not admitted to release\n')
+        extra = self.commit()
+        main_tree = self.git('rev-parse', self.main+'^{tree}')
+        concealed_review = self.object(main_tree, extra)
+        concealed_main = self.object(main_tree, self.approved_public, concealed_review)
+        core_tree = self.git('rev-parse', self.core+'^{tree}')
+        prior_core = self.git('rev-parse', self.core+'^1')
+        altered_core = self.object(core_tree, prior_core, concealed_main)
+        self.git('update-ref', 'refs/remotes/origin/main', concealed_main)
+        self.git('update-ref', 'refs/remotes/origin/CORE/dev', altered_core)
+        self.assertFalse(self.verify(self.candidate(core=altered_core)))
+
+    def test_rejects_additional_main_parent_even_with_reviewed_tree(self):
+        main_tree = self.git('rev-parse', self.main+'^{tree}')
+        extra = self.object(self.git('rev-parse', self.approved_public+'^{tree}'), self.approved_public)
+        altered_main = self.object(main_tree, self.approved_public, self.main_review, extra)
+        core_tree = self.git('rev-parse', self.core+'^{tree}')
+        prior_core = self.git('rev-parse', self.core+'^1')
+        altered_core = self.object(core_tree, prior_core, altered_main)
+        self.git('update-ref', 'refs/remotes/origin/main', altered_main)
+        self.git('update-ref', 'refs/remotes/origin/CORE/dev', altered_core)
+        self.assertFalse(self.verify(self.candidate(core=altered_core)))
+
+    def test_rejects_unrelated_main_change_even_if_it_could_auto_merge(self):
+        self.git('switch', '-q', '--detach', self.main)
+        self.write('modules/ENG/features-not-in-candidate.md', '# Later feature\n')
+        newer_main = self.commit()
+        self.git('update-ref', 'refs/remotes/origin/main', newer_main)
+        tree = self.git('merge-tree', '--write-tree', self.core, newer_main)
+        newer_core = self.object(tree, self.core, newer_main)
+        self.git('update-ref', 'refs/remotes/origin/CORE/dev', newer_core)
+        self.assertFalse(self.verify(self.candidate(core=newer_core)))
+
+
 class ResearchValidationProtectedMainSyncTest(unittest.TestCase):
     BRANCH = 'research-validation/sync-main'
     TARGET = 'research-validation/dev'
