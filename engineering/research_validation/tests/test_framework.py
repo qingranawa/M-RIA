@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -290,8 +291,10 @@ run(sys.argv[1], "validation", sys.argv[2], sys.argv[3],
         built = run(linked, "validation", self.validation, ld,
                     cross_model_adapter("dummy", "fixtures-v1", dispatcher, compose))
         self.assertEqual(built["completed"], 2)
-        with sqlite3.connect(linked / "validation/raw/units.sqlite3") as db:
+        with closing(sqlite3.connect(linked / "validation/raw/units.sqlite3")) as db:
             raw = db.execute("SELECT payload FROM results ORDER BY ordinal LIMIT 1").fetchone()[0]
+        with self.assertRaises(sqlite3.ProgrammingError):
+            db.execute("SELECT 1")
         payload = json.loads(raw)
         self.assertEqual(payload["results"][1]["result"]["output"], {"connected": 91})
         self.assertFalse(payload["authorized_for_real_use"])
@@ -312,8 +315,10 @@ run(sys.argv[1], "validation", sys.argv[2], sys.argv[3],
                      isolated_review_adapter("dummy", "fixtures-v1", {"fixture-a": a, "fixture-b": b}))
         self.assertEqual(result["completed"], 2)
         self.assertEqual(seen, [{"x": 80, "y": "a", "case_tag": "A"}])
-        with sqlite3.connect(path / "calibration/raw/units.sqlite3") as db:
+        with closing(sqlite3.connect(path / "calibration/raw/units.sqlite3")) as db:
             values = [json.loads(payload) for (payload,) in db.execute("SELECT payload FROM results")]
+        with self.assertRaises(sqlite3.ProgrammingError):
+            db.execute("SELECT 1")
         self.assertTrue(all(not item["real_review"] and not item["independence_attested"] for item in values))
 
     def test_effective_partition_overlap_after_transform_is_rejected(self):
