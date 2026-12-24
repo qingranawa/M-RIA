@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
-    branches: [main, 'engineering/**', 'CORE/dev', 'IRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3']
+    branches: [main, 'engineering/**', 'CORE/dev', 'IRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3', 'release/v0.0.4']
   workflow_dispatch:
 
 permissions:
@@ -316,7 +316,12 @@ jobs:
           event = os.environ["GITHUB_EVENT_NAME"]
           ref = os.environ["GITHUB_REF"].removeprefix("refs/heads/")
           target = os.environ["GITHUB_BASE_REF"] if event == "pull_request" else ref
-          final = event == "workflow_dispatch" and target == "release/v0.0.2"
+          final = (
+              (event == "workflow_dispatch" and target == "release/v0.0.2")
+              or (event in {"pull_request", "push", "workflow_dispatch"} and target == "release/v0.0.4")
+              or (event == "pull_request" and target == "main"
+                  and os.environ.get("GITHUB_HEAD_REF") == "release/v0.0.4")
+          )
 
           evidence = Path("v002-suite-evidence")
           evidence.mkdir()
@@ -376,7 +381,12 @@ jobs:
           event = os.environ["GITHUB_EVENT_NAME"]
           ref = os.environ["GITHUB_REF"].removeprefix("refs/heads/")
           target = os.environ["GITHUB_BASE_REF"] if event == "pull_request" else ref
-          final = event == "workflow_dispatch" and target == "release/v0.0.3"
+          final = (
+              (event == "workflow_dispatch" and target == "release/v0.0.3")
+              or (event in {"pull_request", "push", "workflow_dispatch"} and target == "release/v0.0.4")
+              or (event == "pull_request" and target == "main"
+                  and os.environ.get("GITHUB_HEAD_REF") == "release/v0.0.4")
+          )
           suites = {
               "IRRM": ("IRRM/dev", "engineering.irrm_windows_evidence_test"),
               "ENG": ("ENG/dev", "engineering.v003_platform_test"),
