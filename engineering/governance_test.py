@@ -3,11 +3,13 @@ import copy
 import tempfile
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import shutil
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 from engineering import governance_check as g
 
 
@@ -553,6 +555,192 @@ class EngineeringStatusTest(unittest.TestCase):
                 self.assertIsNone(result['JR02_started'])
                 self.assertIsNone(result['JR02_started_at_utc'])
 
+
+
+class MQGNamingMigrationTest(unittest.TestCase):
+    def _tree(self, names):
+        return {'.github/workflows/' + name: ('100644', 'blob', str(i+1).zfill(40))
+                for i, name in enumerate(names)}
+
+    def _rule(self, names, *, integration=15368, strict=True):
+        return {'type': 'required_status_checks', 'parameters': {
+            'strict_required_status_checks_policy': strict,
+            'required_status_checks': [{'context': name, 'integration_id': integration}
+                                       for name in names]}}
+
+    def test_strict_main_controls_accept_a_whole_generation_only(self):
+        legacy = ('regression (ubuntu-latest)', 'regression (windows-latest)',
+                  'M-RIA Documentation Gate')
+        current = ('MQG / EQC / Regression (ubuntu-latest)',
+                   'MQG / EQC / Regression (windows-latest)',
+                   'MQG / EQC / Trusted Documentation Gate')
+        for names in (legacy, current, legacy + current):
+            self.assertTrue(g.owned_documentation_checks_required([self._rule(names)]))
+        self.assertFalse(g.owned_documentation_checks_required([self._rule(legacy[:2] + current[2:])]))
+        self.assertFalse(g.owned_documentation_checks_required([self._rule(current, integration=99)]))
+        self.assertFalse(g.owned_documentation_checks_required([self._rule(current, strict=False)]))
+        self.assertFalse(g.owned_documentation_checks_required(
+            [self._rule(current[:2]), self._rule(current[2:])]))
+
+    def test_trusted_workflow_objects_reject_mixed_missing_or_ambiguous_generations(self):
+        legacy = self._tree(('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'))
+        current = self._tree(('mqg-eqc.yml', 'mqg-dqc.yml', 'mqg-sqc.yml', 'mqg-gdc.yml'))
+        self.assertTrue(g._trusted_mqg_workflows_match(legacy, legacy.copy(), legacy.copy()))
+        self.assertTrue(g._trusted_mqg_workflows_match(current, current.copy(), current.copy()))
+        self.assertFalse(g._trusted_mqg_workflows_match(current, current | legacy, current))
+        self.assertFalse(g._trusted_mqg_workflows_match(current, current | {
+            '.github/workflows/docs.yaml': ('100644', 'blob', 'a' * 40)}, current))
+        self.assertFalse(g._trusted_mqg_workflows_match(legacy, current, legacy))
+        for path in current:
+            for entry in (('100755', 'blob', 'a' * 40), ('100644', 'blob', 'b' * 40)):
+                self.assertFalse(g._trusted_mqg_workflows_match(
+                    current, current | {path: entry}, current))
+
+    def test_mqg_paths_require_identity_proof_not_a_wildcard(self):
+        path = '.github/workflows/mqg-eqc.yml'
+        proof = dict(pr=934, state='open', same_repository=True)
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main', changed=[path], **proof))
+        self.assertTrue(g.valid_branch_path('ci/mqg', 'main', changed=[path],
+                                            mqg_ci_verified=True, **proof))
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main',
+            changed=['.github/workflows/mqg-lqc.yml'], mqg_ci_verified=True, **proof))
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main',
+            changed=[g.MQG_ENG_ENTRY], mqg_ci_verified=True, **proof))
+        self.assertTrue(g.valid_branch_path('research-validation/mqg-rvc', 'research-validation/dev',
+            changed=['.github/workflows/research-validation.yml', '.github/workflows/mqg-rvc.yml'], **proof))
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main',
+            changed=['.github/workflows/mqg-rvc.yml'], mqg_ci_verified=True, **proof))
+
+    def test_exact_active_link_admission_only_during_complete_rename_and_rollback(self):
+        old = self._tree(('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'))
+        new = self._tree(('mqg-eqc.yml', 'mqg-dqc.yml', 'mqg-sqc.yml', 'mqg-gdc.yml'))
+        doc = 'modules/ENG/docs/technical/README.md'
+        paths = set(old) | set(new) | {doc}
+        old[doc] = ('100644', 'blob', '78d82084cde62e4fd369c091d0c17a4c1253cc91')
+        new[doc] = ('100644', 'blob', 'e104feca9fda4951d97d575a8e8c4f4af9342a7f')
+        self.assertTrue(g._mqg_ci_tree_pair_matches(old, new, paths))
+        self.assertTrue(g._mqg_ci_tree_pair_matches(new, old, paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new, paths - {'.github/workflows/docs.yml'}))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new | {doc: ('100644', 'blob', 'a' * 40)}, paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new | {
+            '.github/workflows/acceptance.yml': old['.github/workflows/acceptance.yml']}, paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new, paths | {'README.md'}))
+
+
+class MQGNamingMigrationGitTest(unittest.TestCase):
+    OLD = '.github/workflows/acceptance.yml'
+    NEW = '.github/workflows/mqg-eqc.yml'
+    FROZEN = 'standards/example.md'
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        for path in g.MQG_LEGACY_WORKFLOWS:
+            self.write(path, '# original configuration\n')
+        self.write(self.FROZEN, '# Frozen\n')
+        self.write(g.MQG_ENG_ENTRY, '# Old link\n')
+        self.base = self.commit()
+        self.git('switch', '-qc', 'ci/mqg-fixture')
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root,
+                                       encoding='utf-8').strip()
+
+    def write(self, path, text):
+        p = self.root / path
+        p.parent.mkdir(exist_ok=True, parents=True)
+        p.write_text(text, encoding='utf-8')
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'fixture change')
+        return self.git('rev-parse', 'HEAD')
+
+    def rename(self, *, link=False):
+        for path in g.MQG_LEGACY_WORKFLOWS:
+            (self.root / path).unlink()
+        for path in g.MQG_CANONICAL_WORKFLOWS:
+            self.write(path, '# renamed configuration\n')
+        if link:
+            self.write(g.MQG_ENG_ENTRY, '# New link\n')
+        return self.commit()
+
+    def verify(self, head, trial_tree=None):
+        if trial_tree is None:
+            trial_tree = self.git('rev-parse', head + '^{tree}')
+        # Fix both true parent IDs. A different trial tree may have the same
+        # net changed paths but must not qualify as the declared workflow.
+        merge = self.git('commit-tree', trial_tree, '-p', self.base, '-p', head,
+                         '-m', 'fixture test merge')
+        self.git('switch', '-q', '--detach', merge)
+        event = {'pull_request': {'base': {'sha': self.base}, 'head': {'sha': head}}}
+        paths = g.MQG_LEGACY_WORKFLOWS | g.MQG_CANONICAL_WORKFLOWS
+        if self.git('rev-parse', self.base + ':' + g.MQG_ENG_ENTRY) != self.git(
+                'rev-parse', head + ':' + g.MQG_ENG_ENTRY):
+            paths = paths | {g.MQG_ENG_ENTRY}
+        with patch.dict(os.environ, {'GITHUB_SHA': merge}):
+            return g._mqg_ci_pr_matches(self.root, event, paths)
+
+    def test_complete_exact_source_and_trial_workflow_rename(self):
+        self.assertTrue(self.verify(self.rename()))
+
+    def test_final_trial_objects_cannot_substitute_changed_workflow_blob(self):
+        head = self.rename()
+        self.write(self.NEW, '# alternate trial content\n')
+        self.git('add', self.NEW)
+        trial_tree = self.git('write-tree')
+        self.git('reset', '-q', 'HEAD', '--', self.NEW)
+        self.git('restore', '--worktree', self.NEW)
+        self.assertFalse(self.verify(head, trial_tree))
+
+    def test_hidden_frozen_and_governance_edits_reverted_before_rename(self):
+        self.write(self.FROZEN, '# Unapproved temporary edit\n')
+        self.write('docs/governance.md', '# Unapproved temporary document\n')
+        self.commit()
+        self.write(self.FROZEN, '# Frozen\n')
+        (self.root / 'docs/governance.md').unlink()
+        self.commit()
+        self.assertFalse(self.verify(self.rename()))
+
+    def test_every_parent_edge_of_source_merge_is_scoped(self):
+        fixture_tree = self.git('rev-parse', self.base + '^{tree}')
+        self.write(self.FROZEN, '# Hidden second-parent edit\n')
+        disallowed_parent = self.commit()
+        self.git('switch', '-q', '--detach', self.base)
+        source_merge = self.git('commit-tree', fixture_tree, '-p', self.base, '-p',
+                                disallowed_parent, '-m', 'fixture source merge')
+        self.git('switch', '-q', '--detach', source_merge)
+        self.assertFalse(self.verify(self.rename()))
+
+    def test_hidden_nonordinary_intermediate_workflow_is_rejected(self):
+        old_obj = self.git('rev-parse', 'HEAD:' + self.OLD)
+        self.git('update-index', '--cacheinfo', '120000,' + old_obj + ',' + self.OLD)
+        self.git('commit', '-qm', 'fixture nonordinary workflow')
+        # Restore as a regular file before the final family rename.
+        self.git('update-index', '--cacheinfo', '100644,' + old_obj + ',' + self.OLD)
+        self.git('commit', '-qm', 'fixture restored regular workflow')
+        self.assertFalse(self.verify(self.rename()))
+
+    def test_admitted_link_must_be_the_exact_transition_on_each_edge(self):
+        old = self.git('rev-parse', 'HEAD:' + g.MQG_ENG_ENTRY)
+        self.write(g.MQG_ENG_ENTRY, '# Unapproved link text\n')
+        self.commit()
+        head = self.rename(link=True)
+        new = self.git('rev-parse', 'HEAD:' + g.MQG_ENG_ENTRY)
+        with patch.object(g, 'MQG_ENG_ENTRY_BLOBS', (old, new)):
+            self.assertFalse(self.verify(head))
+
+    def test_exact_reviewed_link_with_complete_rename_is_admitted(self):
+        old = self.git('rev-parse', 'HEAD:' + g.MQG_ENG_ENTRY)
+        head = self.rename(link=True)
+        new = self.git('rev-parse', 'HEAD:' + g.MQG_ENG_ENTRY)
+        with patch.object(g, 'MQG_ENG_ENTRY_BLOBS', (old, new)):
+            self.assertTrue(self.verify(head))
 
 
 class GovernanceDocumentationGateTest(unittest.TestCase):
