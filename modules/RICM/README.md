@@ -2,6 +2,8 @@
 
 历史框架 [M-RIA v0.1 / IRRM v0.3 第九章](../../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md#第九章ricm-规制影响分级模型)已有概念设计与定性分级，记录为初步设计，尚无类似 IRRM 的数学量化公式。IRRM 历史候选参考引擎中的 [RICM 区间处理](../../proposals/RP-004/v0.3/irrm_engine.py)及其[构造测试](../../proposals/RP-004/v0.3/validate.py)按原版本和审议范围保存，不构成独立模型发布。
 
-新的 RICM 专项研究保持储备，目录不构成研究启动；尚无已登记的独立正式发布成果。依赖及负责人待立项明确。历史框架和候选引擎冻结于迁移提交 `b0a6226df168b782d35c174708a57e9255de2c92`，原始摘要见[冻结登记册](../../engineering/baseline_registry.json)。
+RICM 独立专项第一阶段（定义、测量规程和比较设计）已由清然有条件批准，研究负责人为清然；独立复核职责与资源计量办法待落实，尚未启动。尚无已登记的独立正式发布成果。历史框架和候选引擎冻结于迁移提交 `b0a6226df168b782d35c174708a57e9255de2c92`，原始摘要见[冻结登记册](../../engineering/baseline_registry.json)。
+
+独立专项[立项提案 R-RICM-001 v0.1](research/proposals/R-RICM-001/v0.1/proposal.md)及[审议表](research/proposals/R-RICM-001/v0.1/review-brief.md)已按[有条件批准登记](reviews/ricm-1-conditional-approval-2026-12-24.md)获得限定范围和预算。
 
 [治理](docs/governance/README.md) · [技术](docs/technical/README.md) · [问题](docs/issues/README.md) · [档案](docs/archives/README.md) · [路线](docs/roadmap/README.md) · [研究](research/README.md) · [审议](reviews/README.md)。
