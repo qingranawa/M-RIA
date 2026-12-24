@@ -159,7 +159,7 @@ jobs:
 
 
   research-validation-gate:
-    name: Research Validation Gate
+    name: MQG / RVC / Required Fixture Results
     needs: [release-scope, engineering-fixtures]
     if: >-
       ${{ always() && (github.event_name == 'push'
@@ -173,22 +173,3 @@ jobs:
         env:
           FIXTURE_RESULT: ${{ needs.engineering-fixtures.result }}
         run: test "$FIXTURE_RESULT" = success
-
-  mqg-rvc-compatibility:
-    name: MQG / RVC / Required Fixture Results
-    needs: [release-scope, research-validation-gate]
-    if: ${{ always() && (github.event_name == 'push'
-        || github.base_ref == 'research-validation/dev'
-        || github.head_ref == 'research-validation/dev'
-        || !(needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == '0')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Require the original result from this run
-        if: ${{ always() }}
-        env:
-          MQG_ORIGINAL_RESULT: ${{ needs.research-validation-gate.result }}
-        run: test "$MQG_ORIGINAL_RESULT" = success
-      - name: Reject cancelled workflow results
-        if: ${{ cancelled() }}
-        run: exit 1
