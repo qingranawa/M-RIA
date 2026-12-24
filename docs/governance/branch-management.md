@@ -8,9 +8,21 @@
 - 大分支使用系列名加 `/dev`；JR 归属 `IRRM/dev`。
 - 小分支从所属大分支创建，PR 指向所属大分支；JR01–JR06 指向 `IRRM/dev`。
 - 仅调整指定 CI 工作流的 `ci/<任务>` 可直接向 `main` 提交 PR。该路径只接受非空且完整的变更清单，路径限于 `.github/workflows/docs.yml`、`.github/workflows/docs.yaml`、`.github/workflows/research.yml`、`.github/workflows/research.yaml`、`.github/workflows/governance-documentation.yml`、`.github/workflows/acceptance.yml`。混入其他工作流、治理规则、研究规范、引擎、数据结构或其他文件，须按实际归属走原路径。重命名同时核对原路径和目标路径。
-- 公共治理变更经 `CORE/dev → governance/integration → main` 集成。治理集成仅包含公共治理文档、治理检查及相关测试；不触发模型发布。各大分支从 main 同步治理基线。
+- 公共治理变更经 `CORE/dev → governance/integration → main` 集成。治理集成仅包含公共治理文档、已登记的仓库治理元数据、治理检查及相关测试；不触发模型发布。各大分支从 main 同步治理基线。
 - 模块集成后进入 `release/vX.Y.Z`，完成兼容检查和适用发布审议后合入 `main`。公共基线使用 `main` 向维护中的大分支提交同步 PR。
 - 分支名不得以斜杠结尾；原则上使用 merge commit 保留历史。未经负责人授权不得强推、重写历史或删除分支。
+
+## 独立科学验证工程分支
+
+`research-validation/dev` 管理通用实验执行、验证工具、工程测试及工件组织，不作为科学模型或研究系列。公共规则生效后由项目负责人从最新主线创建并配置保护，核对独立双平台门禁确实可在 PR 运行后，方可将对应状态纳入适用保护。原有必需检查不减。
+
+仅本仓库开放且变更范围可核验的 PR 可以走以下路径：
+
+- `main → research-validation/dev` 同步已生效的公共基线；实际试合并的变更须来自 main 源提交相对于共同基线的变更，逐路径核对最终文件对象、模式或删除与源提交一致。
+- `research-validation/<任务> → research-validation/dev` 集成经独立门禁验证的工程变更。
+- `research-validation/dev → release/vX.Y.Z` 按发行流程集成同一工程范围；先使公共基线相容，再核对实际差异。不得直接向 `main` 合并。
+
+后两条路径仅接纳 `engineering/research_validation/`、`docs/research-validation-infrastructure.md` 和 `.github/workflows/research-validation.yml`。同时核对实际试合并和来源端完整变更及对象一致性，重命名核验两端，仅接纳普通文件（不含符号链接及子模块）；逐个核查共同基线之后的独有提交，单个 PR 最多 100 个独有提交，临时修改后还原也须符合范围；混入其他模块、冻结规则或其他工作流的变更须按其原有归属拆分。技术范围、证据治理和候选目标见后续登记的专文 `docs/governance/research-validation.md`。
 
 ## 工程合并与科学验收
 
@@ -25,6 +37,10 @@
 ## 治理文档验收
 
 纯治理文档的轻量验收只适用于本仓库正常治理集成路径的开放 PR。核验已合入目标分支的门禁程序、准确的源和目标提交、完整 Git 变更（包括移动及删除的原路径）、GitHub 已验证提交签名、Markdown 格式和结构、章节编号、站内链接与冻结原件。仅允许已登记的公共治理 Markdown，分支管理规则、工作流、治理检查程序及冻结文件不走轻量验收。
+
+MAE 产品规划专文 `docs/governance/mae.md` 和科学验证战略专文 `docs/governance/research-validation.md` 按同一文档门禁验收；其轻量或完整验收均只接纳同仓开放 PR 中来源与试合并两端的相同普通 Markdown 文件对象；治理集成逐个核对共同基线之后的独有提交，纯文档不得夹带临时修改后还原的非文档内容。
+
+本次治理内容的一次性登记仅包括长期战略与总体架构入口的两项连续规划更新、已核对的项目维护者身份映射及贡献指南、JR02 系列登记中的两处史实勘误。五文件（`docs/strategy.md`、`docs/architecture.md`、`.mailmap`、`CONTRIBUTING.md`、`docs/governance/series.md`）须一并提交且不夹带其他文件；来源差异与实际试合并差异均须与治理检查登记的原始普通文件对象（`.mailmap` 为此前不存在）及最终对象完全一致，执行完整验收。已合入或任一对象不符时本登记失效；贡献指南单独的普通治理文档路径保持不变。
 
 新门禁先作为影子检查运行。公开仓保留 GitHub 默认事件安全策略；影子检查采用普通 `pull_request` 事件和只读权限，核验可信目标基线、实际试合并提交及工作流原件，不执行候选 PR 代码，也不输出轻量验收授权。构造验收、双平台回归及其他原有检查照常运行。只有在远端证明确切 PR 上的独立文档门禁可强制执行，并且普通 PR 仍完整执行原有检查后，才可同步必要状态检查并启用轻量验收。仅凭分支名、候选工作流修改或缺失的变更证据不能获得轻量验收。
 
