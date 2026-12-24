@@ -19,6 +19,7 @@
 仅本仓库开放且变更范围可核验的 PR 可以走以下路径：
 
 - `main → research-validation/dev` 同步已生效的公共基线；实际试合并的变更须来自 main 源提交相对于共同基线的变更，逐路径核对最终文件对象、模式或删除与源提交一致。
+- 严格保护要求源分支包含设施目标分支时，使用固定的 `research-validation/sync-main → research-validation/dev` 同仓、非草稿同步 PR。同步分支只新增一笔有签名的合并提交：第一父为当前设施目标，第二父为检查时从原仓库取得的最新 `main`。候选树和 GitHub 试合并树均须等于 Git 的无冲突自动合并树；每项实际变化必须属于公开主线的变化，并与其最终对象、模式或删除完全一致。禁止额外提交、人工增补和冲突解决；遇冲突按既有治理路径另行处理。保留严格最新基线及全部必需检查，不通过更新 `main` 反向导入设施提交。
 - `research-validation/<任务> → research-validation/dev` 集成经独立门禁验证的工程变更。
 - `research-validation/dev → release/vX.Y.Z` 按发行流程集成同一工程范围；先使公共基线相容，再核对实际差异。不得直接向 `main` 合并。
 

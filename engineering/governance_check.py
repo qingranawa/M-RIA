@@ -76,6 +76,7 @@ REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS = {
         (None, '5dd97982116b3d07a214ce01adf7da5e876f6f58'),
 }
 RESEARCH_VALIDATION_DEV = 'research-validation/dev'
+RESEARCH_VALIDATION_SYNC_MAIN = 'research-validation/sync-main'
 MQG_RVC_WORKFLOWS = frozenset({
     '.github/workflows/research-validation.yml', '.github/workflows/mqg-rvc.yml',
 })
@@ -373,7 +374,8 @@ def same_repository_pr(payload, head, base, repository):
 
 def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
-                      new_governance_documents_verified=False, mqg_ci_verified=False):
+                      new_governance_documents_verified=False, mqg_ci_verified=False,
+                      validation_main_sync_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
     if changed is not None and set(changed) & NEW_GOVERNANCE_DOCUMENTS:
         if not (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
@@ -393,6 +395,8 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
             return False
         if (head, base) == ('main', RESEARCH_VALIDATION_DEV):
             return True
+        if (head, base) == (RESEARCH_VALIDATION_SYNC_MAIN, RESEARCH_VALIDATION_DEV):
+            return validation_main_sync_verified is True
         if (re.fullmatch(r'research-validation/[^/\s]+', head)
                 and head != RESEARCH_VALIDATION_DEV and base == RESEARCH_VALIDATION_DEV
                 or head == RESEARCH_VALIDATION_DEV and re.fullmatch(r'release/v\d+\.\d+\.\d+', base)):
@@ -733,6 +737,34 @@ def _new_governance_documents_match(root, base, head, merge, common, declared, a
     return True
 
 
+def _validation_exact_staged_main_sync(root, base, head, merge, common, declared, applied):
+    # A reserved sync branch preserves the strict target ancestry without updating main.
+    if common != base or declared != applied or not applied:
+        return False
+    try:
+        main = _gate_git(root, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+        if not re.fullmatch(r'[0-9a-f]{40}', main):
+            return False
+        if _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split() != [head, base, main]:
+            return False
+        upstream_common = _gate_git(root, 'merge-base', '--all', base, main).decode('ascii').splitlines()
+        if len(upstream_common) != 1:
+            return False
+        expected = _gate_git(root, 'merge-tree', '--write-tree', base, main).decode('ascii').strip()
+        if not re.fullmatch(r'[0-9a-f]{40}', expected) or any(
+                _gate_git(root, 'rev-parse', '--verify', commit + '^{tree}').decode('ascii').strip() != expected
+                for commit in (head, merge)):
+            return False
+        approved = set(_gate_git_list(root, 'diff', '--no-ext-diff', '--no-renames',
+            '--ignore-submodules=none', '--name-only', '-z', upstream_common[0], main))
+        if not applied <= approved:
+            return False
+        published, actual = _gate_tree(root, main), _gate_tree(root, merge)
+        return all(actual.get(path) == published.get(path) for path in applied)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def _research_validation_pr_paths(root, event):
     base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
     touched = declared | applied
@@ -743,10 +775,16 @@ def _research_validation_pr_paths(root, event):
     source_tree, merge_tree = _gate_tree(root, head), _gate_tree(root, merge)
     if not applied <= declared or any(source_tree.get(path) != merge_tree.get(path) for path in applied):
         return []
-    if (event['pull_request']['head']['ref'], event['pull_request']['base']['ref']) == (
-            'main', RESEARCH_VALIDATION_DEV):
+    pr = event['pull_request']
+    route = (pr['head']['ref'], pr['base']['ref'])
+    if route == ('main', RESEARCH_VALIDATION_DEV):
         # A genuine main synchronization can carry already-approved public
         # paths. No additional branch-specific implementation path is granted.
+        return sorted(touched)
+    if route == (RESEARCH_VALIDATION_SYNC_MAIN, RESEARCH_VALIDATION_DEV):
+        if pr.get('draft') is not False or not _validation_exact_staged_main_sync(
+                root, base, head, merge, common, declared, applied):
+            return []
         return sorted(touched)
 
     def ordinary_scope(tree, paths):
@@ -1277,6 +1315,7 @@ def main():
     reviewed_entries_verified = False
     new_governance_documents_verified = False
     mqg_ci_verified = False
+    validation_main_sync_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -1330,6 +1369,8 @@ def main():
             if (args.head.startswith('research-validation/') or args.base.startswith('research-validation/')):
                 try:
                     args.changed = _research_validation_pr_paths(ROOT, payload)
+                    validation_main_sync_verified = bool(args.changed) and (
+                        args.head, args.base) == (RESEARCH_VALIDATION_SYNC_MAIN, RESEARCH_VALIDATION_DEV)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
     errors = check_registry(load_registry(), ROOT)
@@ -1337,7 +1378,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 
