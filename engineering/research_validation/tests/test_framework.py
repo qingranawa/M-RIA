@@ -1,12 +1,15 @@
+import ast
 from contextlib import closing
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from textwrap import dedent
 from unittest.mock import patch
 
 from engineering.model_contract import CONTRACT_VERSION, ModelDescriptor, ModelPin
@@ -518,6 +521,160 @@ run(sys.argv[1], "validation", sys.argv[2], sys.argv[3],
         with self.assertRaisesRegex(FrameworkError, "not a prior execution receipt"):
             checkpoint_anchor(proof)
         self.assertEqual(result["scope"], "engineering-fixture")
+
+
+class WorkflowContractTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[3]
+        cls.workflow = (root / ".github/workflows/research-validation.yml").read_text(encoding="utf-8")
+
+    @staticmethod
+    def _evaluate(expression, values):
+        # Interpret only the small boolean subset used by our workflow conditions.
+        # No arbitrary expression evaluation or execution of a candidate workflow.
+        for name, value in values.items():
+            expression = expression.replace(name, repr(value))
+        expression = (expression.replace("always()", "True").replace("&&", " and ")
+                      .replace("||", " or ").replace("!", " not "))
+        node = ast.parse(expression.strip(), mode="eval").body
+
+        def walk(item):
+            if isinstance(item, ast.Constant):
+                return item.value
+            if isinstance(item, ast.BoolOp):
+                values = [walk(value) for value in item.values]
+                if isinstance(item.op, ast.And):
+                    return all(values)
+                if isinstance(item.op, ast.Or):
+                    return any(values)
+            if isinstance(item, ast.UnaryOp) and isinstance(item.op, ast.Not):
+                return not walk(item.operand)
+            if isinstance(item, ast.Compare) and len(item.ops) == len(item.comparators) == 1:
+                if isinstance(item.ops[0], ast.Eq):
+                    return walk(item.left) == walk(item.comparators[0])
+            raise AssertionError(f"unrecognized workflow condition: {ast.dump(item)}")
+        return walk(node)
+
+    def _condition(self, job, values):
+        block = self.workflow.split(f"  {job}:\n", 1)[1]
+        expression = re.search(r"if: >-\s*\$\{\{(.*?)\}\}", block, re.S).group(1)
+        return self._evaluate(" ".join(expression.split()), values)
+
+    def test_actual_workflow_conditions_require_dev_and_fail_closed(self):
+        trigger = self.workflow.split("  pull_request:\n", 1)[1].split("  push:\n", 1)[0]
+        self.assertNotIn("paths:", trigger)
+        self.assertIn("'research-validation/dev'", trigger)
+        self.assertIn("'release/**'", trigger)
+        self.assertIn("edited", trigger)
+        self.assertIn('test "$FIXTURE_RESULT" = success', self.workflow)
+
+        def route(event, target, source, scope, relevant):
+            values = {"github.event_name": event, "github.base_ref": target,
+                      "github.head_ref": source, "needs.release-scope.result": scope,
+                      "needs.release-scope.outputs.relevant": relevant}
+            return (self._condition("engineering-fixtures", values),
+                    self._condition("research-validation-gate", values))
+        # All dev PRs including pure main sync and direct release integration.
+        self.assertEqual(route("pull_request", "research-validation/dev", "main", "skipped", ""),
+                         (True, True))
+        self.assertEqual(route("pull_request", "research-validation/dev", "task", "skipped", ""),
+                         (True, True))
+        self.assertEqual(route("pull_request", "release/v0.0.4", "research-validation/dev", "skipped", ""),
+                         (True, True))
+        self.assertEqual(route("push", "", "", "skipped", ""), (True, True))
+        self.assertEqual(route("pull_request", "release/v0.0.4", "CORE/dev", "success", "1"),
+                         (True, True))
+        self.assertEqual(route("pull_request", "release/v0.0.4", "CORE/dev", "success", "0"),
+                         (False, False))
+        # Missing, malformed or ambiguous output is never a silently skipped gate.
+        for invalid in ("", "true", "false", "TRUE", "FALSE", "00", "01", "unknown"):
+            with self.subTest(output=invalid):
+                self.assertEqual(route("pull_request", "release/v0.0.4", "CORE/dev", "success", invalid),
+                                 (False, True))
+        for status in ("failure", "cancelled", "skipped"):
+            self.assertEqual(route("pull_request", "release/v0.0.4", "CORE/dev", status, ""),
+                             (False, True))
+
+    def test_actual_scope_script_with_relevant_dependency_and_unrelated_git_diffs(self):
+        body = self.workflow.split("  release-scope:\n", 1)[1].split("  engineering-fixtures:\n", 1)[0]
+        script = dedent(body.split("        run: |\n", 1)[1])
+        # Positive and negative cases use a real local Git graph, including the
+        # dynamic frozen fixture and baseline dependencies of ENG replay.
+        cases = (
+            ("docs/unrelated.md", "modify", False),
+            ("engineering/model_contract.py", "modify", True),
+            ("engineering/research_validation/fixture.py", "modify", True),
+            ("engineering/research_validation/fixture.py", "rename", True),
+            (".github/workflows/research-validation.yml", "modify", True),
+            ("docs/research-validation-infrastructure.md", "modify", True),
+            ("engineering/__init__.py", "modify", True),
+            ("engineering/eng_v002.py", "modify", True),
+            ("engineering/engine_input.py", "modify", True),
+            ("engineering/model_contract_test.py", "modify", True),
+            ("engineering/v003_registry_test.py", "modify", True),
+            ("engineering/v003_platform_test.py", "modify", True),
+            ("proposals/RP-004/v0.3/irrm_engine.py", "modify", True),
+            ("proposals/RP-004/v0.3/baseline/fixed.md", "modify", True),
+            ("proposals/RP-004/v0.3/example/archive.json", "modify", True),
+            ("proposals/RP-004/v0.3/example/archive.sha256", "modify", True),
+            ("proposals/RP-004/v0.3/example/result.json", "modify", True),
+            ("proposals/RP-004/v0.3/example/trust_fixture.json", "modify", True),
+            ("proposals/RP-005/v0.4/pilot.py", "modify", True),
+            ("proposals/RP-005/v0.4/baseline/irrm_engine.py", "modify", True),
+            ("proposals/RP-005/v0.4/baseline/baseline/M1_validation.py", "modify", True),
+            ("proposals/RP-004/v0.3/example/case.json", "modify", False),
+            ("proposals/RP-005/v0.4/baseline/unused.md", "modify", False),
+            ("proposals/RP-005/v0.4/baseline/baseline/unused.md", "modify", False),
+            ("engineering/research_validation_lookalike.py", "modify", False),
+        )
+        with TemporaryDirectory(prefix="mria-scope-graph-") as temp:
+            location = Path(temp)
+            repo = location / "repo"
+            repo.mkdir()
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=清然", "-c", "user.email=github@qingran.vip",
+                     "-c", "commit.gpgsign=false", *args], cwd=repo, encoding="utf-8").strip()
+            git("init", "-q")
+            for file, _, _ in cases:
+                path = repo / file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("local fixture", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "local routing fixture base")
+            base = git("rev-parse", "HEAD")
+            for index, (file, mode, expected) in enumerate(cases):
+                with self.subTest(file=file, mode=mode):
+                    git("switch", "-q", "--detach", base)
+                    if mode == "rename":
+                        git("mv", file, "docs/moved-other.md")
+                    else:
+                        (repo / file).write_text(f"local change {index}", encoding="utf-8")
+                    git("add", "-A")
+                    git("commit", "-qm", "local routing fixture delta")
+                    head = git("rev-parse", "HEAD")
+                    tree = git("rev-parse", "HEAD^{tree}")
+                    merge = git("commit-tree", tree, "-p", base, "-p", head,
+                                "-m", "LOCAL TEST ONLY synthetic trial")
+                    git("switch", "-q", "--detach", merge)
+                    event = location / "event.json"
+                    event.write_text(json.dumps({"pull_request": {"base": {"sha": base},
+                                                                   "head": {"sha": head}}}),
+                                     encoding="utf-8")
+                    output = location / "output"
+                    output.unlink(missing_ok=True)
+                    env = {**os.environ, "GITHUB_EVENT_PATH": str(event), "GITHUB_SHA": merge,
+                           "GITHUB_OUTPUT": str(output)}
+                    subprocess.run([sys.executable, "-c", script], cwd=repo, env=env,
+                                   check=True, timeout=40)
+                    self.assertEqual(output.read_text(encoding="utf-8").strip(), f"relevant={int(expected)}")
+                    if not index:
+                        rejected = subprocess.run([sys.executable, "-c", script], cwd=repo,
+                                                  env={**env, "GITHUB_SHA": head},
+                                                  capture_output=True, timeout=40)
+                        self.assertNotEqual(rejected.returncode, 0)
+                        self.assertIn(b"cannot establish exact", rejected.stderr)
 
 
 if __name__ == "__main__":

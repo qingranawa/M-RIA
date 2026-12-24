@@ -12,6 +12,21 @@ on:
       - 'engineering/model_contract.py'
       - 'engineering/v003_registry.py'
       - 'engineering/v003_platform.py'
+      - 'engineering/__init__.py'
+      - 'engineering/eng_v002.py'
+      - 'engineering/engine_input.py'
+      - 'engineering/model_contract_test.py'
+      - 'engineering/v003_registry_test.py'
+      - 'engineering/v003_platform_test.py'
+      - 'proposals/RP-004/v0.3/irrm_engine.py'
+      - 'proposals/RP-004/v0.3/baseline/*'
+      - 'proposals/RP-004/v0.3/example/archive.json'
+      - 'proposals/RP-004/v0.3/example/archive.sha256'
+      - 'proposals/RP-004/v0.3/example/result.json'
+      - 'proposals/RP-004/v0.3/example/trust_fixture.json'
+      - 'proposals/RP-005/v0.4/pilot.py'
+      - 'proposals/RP-005/v0.4/baseline/irrm_engine.py'
+      - 'proposals/RP-005/v0.4/baseline/baseline/*validation.py'
       - 'docs/research-validation-infrastructure.md'
       - '.github/workflows/research-validation.yml'
 
@@ -58,12 +73,32 @@ jobs:
                                                 "--name-only", "-z", delta).split(b"\0") if path)
           exact = {b"docs/research-validation-infrastructure.md",
                    b".github/workflows/research-validation.yml",
-                   b"engineering/model_contract.py", b"engineering/v003_registry.py",
-                   b"engineering/v003_platform.py"}
+                   b"engineering/__init__.py", b"engineering/model_contract.py",
+                   b"engineering/v003_registry.py", b"engineering/v003_platform.py",
+                   b"engineering/model_contract_test.py", b"engineering/v003_registry_test.py",
+                   b"engineering/v003_platform_test.py", b"engineering/eng_v002.py",
+                   b"engineering/engine_input.py",
+                   b"proposals/RP-004/v0.3/irrm_engine.py",
+                   b"proposals/RP-004/v0.3/example/archive.json",
+                   b"proposals/RP-004/v0.3/example/archive.sha256",
+                   b"proposals/RP-004/v0.3/example/result.json",
+                   b"proposals/RP-004/v0.3/example/trust_fixture.json",
+                   b"proposals/RP-005/v0.4/pilot.py",
+                   b"proposals/RP-005/v0.4/baseline/irrm_engine.py"}
+          # RP-004 hashes every direct baseline file; both engines dynamically
+          # load validation modules. Match only those frozen dependency scopes.
+          baseline4 = b"proposals/RP-004/v0.3/baseline/"
+          baseline5 = b"proposals/RP-005/v0.4/baseline/baseline/"
+          def direct(path, prefix):
+              return path.startswith(prefix) and b"/" not in path[len(prefix):]
           relevant = any(path.startswith(b"engineering/research_validation/") or path in exact
+                         or direct(path, baseline4)
+                         or (direct(path, baseline5) and path.endswith(b"validation.py"))
                          for path in paths)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write("relevant=" + str(relevant).lower() + "\n")
+              # Numeric string tokens avoid GitHub expression comparisons'
+              # case-insensitive treatment of malformed boolean spellings.
+              stream.write("relevant=" + ("1" if relevant else "0") + "\n")
 
   engineering-fixtures:
     needs: [release-scope]
@@ -71,7 +106,7 @@ jobs:
       ${{ always() && (github.event_name == 'push'
         || github.base_ref == 'research-validation/dev'
         || github.head_ref == 'research-validation/dev'
-        || (needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == 'true')) }}
+        || (needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == '1')) }}
     name: 验证工程夹具 (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -127,9 +162,7 @@ jobs:
       ${{ always() && (github.event_name == 'push'
         || github.base_ref == 'research-validation/dev'
         || github.head_ref == 'research-validation/dev'
-        || needs.release-scope.outputs.relevant == 'true'
-        || needs.release-scope.result == 'failure'
-        || needs.release-scope.result == 'cancelled') }}
+        || !(needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == '0')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
