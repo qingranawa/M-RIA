@@ -1,4 +1,4 @@
-name: Documentation CI
+name: MQG / DQC
 
 on:
   pull_request:
@@ -14,8 +14,9 @@ permissions:
 
 jobs:
   documentation-lane:
+    name: MQG / DQC / Trusted Governance Lane
     if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
-    uses: ./.github/workflows/governance-documentation.yml
+    uses: ./.github/workflows/mqg-gdc.yml
     with:
       verify_for_acceptance: true
     permissions:
@@ -23,7 +24,7 @@ jobs:
       pull-requests: read
 
   documentation-validation:
-    name: Documentation checks DCI-01–10
+    name: MQG / DQC / DCI-01–10
     needs: [documentation-lane]
     if: github.event_name != 'schedule' && always()
     runs-on: ubuntu-latest
@@ -78,7 +79,7 @@ jobs:
           retention-days: 30
 
   external-link-advisory:
-    name: DCI-05 external link advisory
+    name: MQG / DQC / External Link Advisory
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -117,3 +118,19 @@ jobs:
     steps:
       - name: Require Documentation CI checks
         run: test "${{ needs.documentation-validation.result }}" = success
+
+  mqg-dqc-compatibility:
+    name: MQG / DQC / Required Documentation Result
+    needs: [documentation-quality-gate]
+    if: ${{ github.event_name != 'schedule' && always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the original result from this run
+        if: ${{ always() }}
+        env:
+          MQG_ORIGINAL_RESULT: ${{ needs.documentation-quality-gate.result }}
+        run: test "$MQG_ORIGINAL_RESULT" = success
+      - name: Reject cancelled workflow results
+        if: ${{ cancelled() }}
+        run: exit 1

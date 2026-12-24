@@ -1,4 +1,4 @@
-name: Research CI
+name: MQG / SQC
 
 on:
   pull_request:
@@ -12,8 +12,9 @@ permissions:
 
 jobs:
   documentation-lane:
+    name: MQG / SQC / Trusted Governance Lane
     if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
-    uses: ./.github/workflows/governance-documentation.yml
+    uses: ./.github/workflows/mqg-gdc.yml
     with:
       verify_for_acceptance: true
     permissions:
@@ -23,7 +24,7 @@ jobs:
   research-validation:
     needs: [documentation-lane]
     if: always()
-    name: Research checks RCI-01–10
+    name: MQG / SQC / RCI-01–10
     runs-on: ubuntu-latest
     steps:
       - name: Fail closed if validation or workflow was cancelled
@@ -88,3 +89,19 @@ jobs:
     steps:
       - name: Require Research CI checks
         run: test "${{ needs.research-validation.result }}" = success
+
+  mqg-sqc-compatibility:
+    name: MQG / SQC / Required Research Result
+    needs: [research-quality-gate]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the original result from this run
+        if: ${{ always() }}
+        env:
+          MQG_ORIGINAL_RESULT: ${{ needs.research-quality-gate.result }}
+        run: test "$MQG_ORIGINAL_RESULT" = success
+      - name: Reject cancelled workflow results
+        if: ${{ cancelled() }}
+        run: exit 1
