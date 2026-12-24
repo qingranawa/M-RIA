@@ -1,0 +1,149 @@
+{
+  "current_tests": [
+    {
+      "checks_passed": 31,
+      "command_normalized_to_repo_root": "python -B modules/RICM/research/RICM-1/engineering-fixtures/check_fixture.py --suite fixture --opening-receipt <authorized-private-original>",
+      "exit_code": 0,
+      "stdout_lines": [
+        "Private opening receipt digest matches published digest; this is not an execution authorization",
+        "PASS input shape subset and references",
+        "PASS non-evaluation receipt",
+        "PASS fixture NA is an undefined currency-conversion attribute, not scope exclusion",
+        "PASS reject real scope",
+        "PASS reject execution elevation",
+        "PASS reject Unknown zero",
+        "PASS reject BOUNDED unsupported (no coercion)",
+        "PASS reject OUT_OF_SCOPE unsupported (no coercion)",
+        "PASS reject population identity outside DTO subset",
+        "PASS reject endpoint identity outside DTO subset",
+        "PASS reject directional children outside DTO subset",
+        "PASS reject NA lacks rule",
+        "PASS reject one conflict alternative",
+        "PASS reject duplicate alternative ID",
+        "PASS reject float count",
+        "PASS reject leading zero",
+        "PASS reject tampered source",
+        "PASS reject tampered span hash",
+        "PASS reject span out of range",
+        "PASS reject duplicate evidence",
+        "PASS reject dangling evidence",
+        "PASS reject logical observation duplicate",
+        "PASS reject unbound alternative",
+        "PASS reject incomplete joint",
+        "PASS reject duplicated joint tuple",
+        "PASS reject configuration mismatch",
+        "PASS reject forged receipt lock",
+        "PASS reject nonempty grades",
+        "PASS reject nonempty advice",
+        "PASS reject receipt input hash",
+        "PASS reject extra model field",
+        "PASS 31 fixed fixture shape-subset/reference positive+negative checks",
+        "CHECKED: engineering fixture only; no model scoring, scientific experiment or decision."
+      ],
+      "stdout_sha256": "ef1028c940af98515b0f5a41eef58b464663d3832c04e3b14f353ce9a6e9a8ef",
+      "suite": "fixture"
+    },
+    {
+      "checks_passed": 5,
+      "command_normalized_to_repo_root": "python -B modules/RICM/research/RICM-1/engineering-fixtures/check_fixture.py --suite core",
+      "exit_code": 0,
+      "stdout_lines": [
+        "PASS pinned CORE echo-only transport; exact decimal string preserved",
+        "PASS pinned CORE reject duplicate JSON key",
+        "PASS pinned CORE reject unsafe integer",
+        "PASS pinned CORE reject non-finite",
+        "PASS pinned CORE reject real classification",
+        "PASS 5 pinned CORE echo-only transport checks",
+        "CHECKED: engineering fixture only; no model scoring, scientific experiment or decision."
+      ],
+      "stdout_sha256": "a3403add8010fb3e3006d3f75efbf241a7ce7656bf8b920399c8e41835bbf3c0",
+      "suite": "core"
+    },
+    {
+      "checks_passed": 4,
+      "command_normalized_to_repo_root": "python -B modules/RICM/research/RICM-1/engineering-fixtures/check_fixture.py --suite bridge",
+      "exit_code": 0,
+      "stdout_lines": [
+        "PASS pinned validation parse/canonical, exact decimal string preserved",
+        "PASS pinned validation core_adapter direct echo; no experiment scheduled",
+        "PASS pinned validation parse reject {\"x\":1,\"x\":2}",
+        "PASS pinned validation parse reject {\"x\":NaN}",
+        "PASS 4 pinned direct bridge transport checks",
+        "CHECKED: engineering fixture only; no model scoring, scientific experiment or decision."
+      ],
+      "stdout_sha256": "7a7d987a7d884756f89db1cfb5175748484612bd6ddbf2cc2a62a17cd18e76ff",
+      "suite": "bridge"
+    },
+    {
+      "checks_passed": 2,
+      "command_normalized_to_repo_root": "python -B modules/RICM/research/RICM-1/engineering-fixtures/check_fixture.py --suite docs",
+      "exit_code": 0,
+      "stdout_lines": [
+        "PASS Markdown lint: 0 errors; warnings=0",
+        "PASS Markdown local links: 0 errors",
+        "CHECKED: engineering fixture only; no model scoring, scientific experiment or decision."
+      ],
+      "stdout_sha256": "5aa07bc985b400971983a14d80749d49664cca60552d9a4e3e09d3bbefc19c18",
+      "suite": "docs"
+    }
+  ],
+  "date_utc": "2026-12-24",
+  "dependencies": {
+    "bridge": {
+      "blobs": {
+        "engineering/__init__.py": "beac1b1de17122f92c0625c1e11a55509373addc",
+        "engineering/model_contract.py": "c36bc5ffc75a932d7ec506b145556fe2e1e303a2",
+        "engineering/research_validation/__init__.py": "076c99ae033f118075071784baa9a2b509a697f5",
+        "engineering/research_validation/adapters.py": "58d516e195b7d83be5c15d02a7b64fe5761bd406",
+        "engineering/research_validation/datasets.py": "8ebe73f311ba208d17c2beb2b11c576f7aee89ff",
+        "engineering/research_validation/design.py": "631511107400f540ba8b1ff69d2581fa081583a1",
+        "engineering/research_validation/ledger.py": "e27f64baa0717b0216b8e9ea6f3e19db93f0a217",
+        "engineering/research_validation/runner.py": "37e0d9087d53171e410c524704c1f1d399484f32",
+        "engineering/v003_registry.py": "74e9b20a9d1cc14a47a8eeab68f803c0be48899e"
+      },
+      "source_commit": "af75a532c0481c999d28ad5fac2fcb29ef7c98a0"
+    },
+    "core": {
+      "blobs": {
+        "engineering/__init__.py": "beac1b1de17122f92c0625c1e11a55509373addc",
+        "engineering/model_contract.py": "c36bc5ffc75a932d7ec506b145556fe2e1e303a2",
+        "engineering/v003_registry.py": "74e9b20a9d1cc14a47a8eeab68f803c0be48899e"
+      },
+      "source_commit": "4629513f1adb53bc8565f57e92317713d95bca2d"
+    },
+    "docs": {
+      "blobs": {
+        "docs/ci/terms-v1.json": "5e393c3db5d10f8aadaf41c2723bccf115bc3e4c",
+        "engineering/__init__.py": "beac1b1de17122f92c0625c1e11a55509373addc",
+        "engineering/governance_check.py": "cbc475d36fcb73d859d0cd6bc46acd5d8efd7f82",
+        "research/validation/docs_check.py": "60d5d8e530e5377e50409e2ac31c1eeb93e0d849"
+      },
+      "source_commit": "4629513f1adb53bc8565f57e92317713d95bca2d"
+    }
+  },
+  "execution_note": "Actual commands used the indicated Python interpreter and fixed repository-relative script. Local interpreter/path to authorized private original normalized out. Original bytes privately supplied for fixture check; replay without them verifies only the published digest, not independently held original bytes or authority. Each suite is a separate process loading only explicit Git objects from pinned local commits. Fixture hashes must match. stdout SHA-256 computed on actual LF-terminated UTF-8 logs.",
+  "fixture_files": {
+    "check_fixture.py": "7c337c76133251a38556b9d171602b6b118e79f66baecd02f184b55524ebb909",
+    "envelope.schema.json": "0fcd95015735b1a6c85afb933d949a535d0652e811a2f733bbf75bfd3f75981f",
+    "input.fixture.json": "84558eacb803514b3a6ad86db78a0f488ce3e16055df066a324265e7047f393a",
+    "receipt.fixture.json": "3ac24be04b5c907b3c93acfbd922eb065a1be666f945a5e07e431c7b1f2e9435"
+  },
+  "format": "RICM1-ENGINEERING-FIXTURE-REPLAY/0.1",
+  "original_opening_receipt_sha256": "47c8619edef51dad2d7c2ecf7c1030dbe2c38256efffad732f76dbcf58f95004",
+  "prior_before_review": {
+    "activity_receipt_sha256": "f38f12a3753f459912b94fdc811ee68d1d93ecea90b4a07854ce504afc22344b",
+    "observations": {
+      "bridge": 4,
+      "core": 5,
+      "fixture": 25
+    },
+    "original_bridge_stdout_sha256": "ea8ea79b96d4f30cd93436a507a67a371a54b8a52c6a27c436e92814d7b5eade",
+    "original_checker_sha256": "8cefec0af46e9cf5999eb4d9de01b77ab2e8d70e9786b737ba01691312960859",
+    "original_fixture_and_core_stdout_sha256": "9f64f672c7821c191fbbe6d5d352ec3a0043c736c577d04c5e02d78941f70baa",
+    "original_fixture_sha256": "808414d9de16c5198d69d1a04a4bc3622d8ebb6392a092cf23a74dd037e7254d",
+    "original_receipt_sha256": "0bc218f6d13a0b99b73d8877ee43493e322c3418325545de50092d90d81cc310",
+    "status": "superseded by corrected fixed fixture replay; original checker, raw logs and activity record retained privately"
+  },
+  "python_version": "3.11.18",
+  "scope": "static fixture and synthetic echo transport only; no scientific model, experimental run, or decision; no full standard JSON Schema validation"
+}
