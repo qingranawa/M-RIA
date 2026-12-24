@@ -40,13 +40,13 @@
 |---|---|
 | `engineering/research_validation/` | 通用执行、配置锁定、调度、完整性与报告接口；适配层调用 CORE、ENG |
 | `engineering/research_validation/tests/` | 合成夹具、单元测试、失败和异常路径测试 |
-| `.github/workflows/research-validation.yml` | 独立双平台工程门禁，不替换既有检查 |
+| MQG/RVC（`.github/workflows/mqg-rvc.yml`；旧路径为 `.github/workflows/research-validation.yml`） | 独立双平台工程门禁，不替换既有检查 |
 | `docs/research-validation-infrastructure.md` | 工程接口、配置、维护和复现说明 |
 | 授权外部工件目录 | 计划、数据清单和受控快照、原始输出、日志、统计结果及报告，分别存放于 `plan/`、`datasets/`、`raw/`、`logs/`、`statistics/`、`reports/` |
 
 大规模运行按批次分片，原始输出与日志存放于具备访问控制、保留期限和完整性校验的外部工件存储。Git 只保留代码、许可明确的微型合成夹具、配置模式、经授权的非敏感索引和需要版本化的轻量报告；不提交大批量原始数据、秘密凭据、真实身份、未解盲评分或可识别人员的记录。研究数据依[数据治理](../data-management.md)与相关协议管理；外部运行服务和第三方传输须另有实际授权。
 
-分支由项目负责人指定维护责任并在规则生效后创建。仅本仓库开放的 `research-validation/<任务>` 可向 `research-validation/dev` 提交本章所列工程范围，`main` 通过 PR 同步公共基线，不得直推或改写共享历史。验收后由 `research-validation/dev` 同范围提交 `release/vX.Y.Z` 集成 PR，不直达 `main`。需要修改其他工程模块、治理或科学规范时，走其原有归属和审议路径。
+分支由项目负责人指定维护责任并在规则生效后创建。仅本仓库开放的 `research-validation/<任务>` 可向 `research-validation/dev` 提交本章所列工程范围，公共基线通过 [分支与集成](branch-management.md#独立科学验证工程分支) 规定的主线同步 PR 引入，严格保护下使用精确的签名同步分支，不得直推或改写共享历史。验收后由 `research-validation/dev` 同范围提交 `release/vX.Y.Z` 集成 PR，不直达 `main`。需要修改其他工程模块、治理或科学规范时，走其原有归属和审议路径。
 
 独立门禁使用纯工程合成夹具，验证各适配接口与实验类型、种子及计划锁定、批量与断点、数据隔离、工件摘要、异常恢复和报告一致性。在适用的 Ubuntu 和 Windows 运行中应留存对应版本与证据；提交及合并遵守[现行分支规则](branch-management.md)和实际平台保护。门禁通过只说明设施按约工作。
 

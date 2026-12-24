@@ -1,4 +1,4 @@
-name: 构造验收
+name: MQG / EQC
 
 on:
   pull_request:
@@ -12,10 +12,11 @@ permissions:
 
 jobs:
   documentation-lane:
-    name: M-RIA Documentation Gate
+    name: MQG / EQC / Trusted Documentation Gate
     if: github.event_name == 'pull_request'
-    # Disabled by default. The trusted base code also independently reads the
-    # active ruleset and validates the exact PR merge; repo variables alone cannot skip.
+    # Always verify the same-repository open governance merge with trusted base code.
+    # Only the explicit fast-path variable permits a documentation-only lane;
+    # otherwise shadow verification retains all heavy checks.
     permissions:
       contents: read
       pull-requests: read
@@ -30,7 +31,7 @@ jobs:
           MRIA_EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
           MRIA_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
           MRIA_EVENT_MERGE: ${{ github.sha }}
-          MRIA_EVENT_CLASSIFIER_REQUIRED: ${{ vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft }}
+          MRIA_EVENT_CLASSIFIER_REQUIRED: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false' }}
         run: |
           printf '%s\n' 'No tests are skipped unless the verified lane is documentation.'
           lane=full
@@ -41,22 +42,23 @@ jobs:
             printf '{"lane":"%s","source":"github_event_only","identity":"unavailable"}\n' "$lane"
           fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false'
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false'
         with:
           python-version: '3.11'
       - name: Check trusted base policy and exact PR merge
-        if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false'
         id: verified
         env:
           MRIA_PR_NUMBER: ${{ github.event.pull_request.number }}
           MRIA_MERGE_SHA: ${{ github.sha }}
           GITHUB_TOKEN: ${{ github.token }}
+          MRIA_ENABLE_FAST_PATH: ${{ vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' }}
           PYTHONUTF8: '1'
           PYTHONOPTIMIZE: '0'
           PYTHONDONTWRITEBYTECODE: '1'
@@ -66,9 +68,14 @@ jobs:
           merge_ref="refs/mria-documentation/${MRIA_PR_NUMBER}/merge"
           git fetch --quiet --no-tags origin "+refs/pull/${MRIA_PR_NUMBER}/merge:$merge_ref"
           test "$(git rev-parse --verify "$merge_ref^{commit}")" = "$MRIA_MERGE_SHA"
-          python -m engineering.governance_check --documentation-acceptance
+          if [[ "$MRIA_ENABLE_FAST_PATH" = true ]]; then
+            python -m engineering.governance_check --documentation-acceptance
+          else
+            python -m engineering.governance_check --documentation-shadow
+          fi
 
   regression:
+    name: MQG / EQC / Regression (${{ matrix.os }})
     needs: [documentation-lane]
     if: always()
     strategy:
@@ -82,7 +89,7 @@ jobs:
         run: exit 1
       - name: Record verified documentation-only route
         if: needs.documentation-lane.result == 'success' && needs.documentation-lane.outputs.lane == 'documentation'
-        run: echo "Exact SHA passed the required M-RIA Documentation Gate. Heavy checks are not run for this governance-documentation PR."
+        run: echo "Exact SHA passed the required MQG / EQC / Trusted Documentation Gate. Heavy checks are not run for this governance-documentation PR."
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
