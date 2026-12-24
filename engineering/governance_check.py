@@ -11,6 +11,10 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
+# The standard engineering CLI launches this checker by filename. Resolve
+# package imports from that same checkout rather than the caller's cwd.
+if __package__ in (None, ''):
+    sys.path.insert(0, str(ROOT))
 SERIES = {'CORE','IRRM','JR','RICM','G2','G3','POST','EVD','PART','CFG','SEC','AI','ENG','DEV'}
 MODULES = SERIES - {'JR'}
 CI_MAIN_WORKFLOWS = frozenset({
@@ -422,12 +426,46 @@ def _without_markdown_containers(line):
     return line
 
 
-def _document_destinations(lines):
+def _document_link_lines(markdown, *, include_indented=True):
+    # Indented lines may be rendered list/blockquote content. Inspect all
+    # potential links, but distinguish ambiguous indentation for full fallback.
+    # Explicit syntactically valid fenced literals remain excluded.
+    fence = None
+    previous = ''
+    for raw in markdown.splitlines():
+        marker = re.match(r'^ {0,3}(\x60{3,}|~{3,})(.*)$', raw)
+        if marker:
+            token, tail = marker.groups()
+            if fence is None:
+                # GFM 4.5: backtick-fence info strings cannot contain backticks.
+                if token[0] != chr(96) or chr(96) not in tail:
+                    fence = token
+                    previous = ''
+                    yield ''
+                    continue
+            elif token[0] == fence[0] and len(token) >= len(fence) and not tail.strip():
+                fence = None
+                previous = ''
+                yield ''
+                continue
+        if fence is not None:
+            line = ''
+        elif re.match(r'^(?: {4}| {0,3}\t)', raw):
+            folded = re.search(r'\]\([ \t]*$|^ {0,3}\[[^\]]+\]:[ \t]*$', previous)
+            line = raw.lstrip() if include_indented or folded else ''
+        else:
+            line = raw
+        previous = _without_markdown_containers(line)
+        yield line
+
+
+def _document_destinations(lines, *, mask_code=True):
     # Permit folded inline destinations, angle-bracket paths and balanced parentheses.
     # Ignore literal code; then validate both inline links/images and reference definitions.
     text = '\n'.join(_without_markdown_containers(line) for line in lines)
-    tick = chr(96)
-    text = re.sub(f'({tick}+).*?\\1', '', text)
+    from research.validation.docs_check import _INLINE_CODE
+    if mask_code:
+        text = _INLINE_CODE.sub('', text)
     for link in re.finditer(r'\]\([ \t\n]*|^ {0,3}\[[^\]\n]+\]:[ \t\n]*', text, re.M):
         start = link.end()
         if start >= len(text):
@@ -459,7 +497,7 @@ def _document_destinations(lines):
 def _check_governance_markdown(root, baseline, candidate, changed):
     from collections import Counter
     import posixpath
-    from research.validation.docs_check import _markdown_body_lines, markdown_lint
+    from research.validation.docs_check import _INLINE_CODE, _markdown_body_lines, markdown_lint
 
     cache = {}
 
@@ -493,46 +531,92 @@ def _check_governance_markdown(root, baseline, candidate, changed):
         errors.extend(f'{path}: {msg}' for msg in added.elements())
 
     # Recheck existing incoming hyperlinks to affected documents, including anchors after edits.
+    from html import unescape
     from html.parser import HTMLParser
+    import string
 
     class HTMLDestinations(HTMLParser):
         def __init__(self):
             super().__init__()
             self.targets = []
+            self.has_markup = False
+            self.backtick_markup = False
 
         def handle_starttag(self, tag, attrs):
+            raw = self.get_starttag_text() or ''
+            self.has_markup |= bool(attrs) or tag in {'a', 'img', 'span', 'div', 'pre', 'code', 'p'}
+            self.backtick_markup |= chr(96) in raw
             attr = {'a': 'href', 'img': 'src'}.get(tag)
             if attr:
                 self.targets.extend(value for key, value in attrs if key == attr and value)
 
+        def handle_comment(self, data):
+            self.backtick_markup |= chr(96) in data
+
+    def link_report(lines, *, mask_code=True):
+        html = HTMLDestinations()
+        text = '\n'.join(lines)
+        html.feed(_INLINE_CODE.sub('', text) if mask_code else text)
+        markdown = list(_document_destinations(lines, mask_code=mask_code))
+        return set(markdown) | set(html.targets), html, len(markdown)
+
+    def raw_guard(lines):
+        # Only omit unambiguous lines made entirely of complete inline literals.
+        # For everything else, inspect the pre-mask candidates as well. This is
+        # intentionally narrower than a full Markdown parser: complex syntax
+        # must not prove that the lightweight path is safe.
+        candidates = []
+        for line in lines:
+            content = _without_markdown_containers(line)
+            if _INLINE_CODE.search(content) and not _INLINE_CODE.sub('', content).strip():
+                candidates.append('')
+            else:
+                candidates.append(line)
+        return candidates
+
+    uncertain = []
     for source, (mode, _, _) in candidate.items():
         if not source.endswith('.md') or mode != '100644':
             continue
         content = read(source)
         if not any(token in content.lower() for token in ('](', ']:', '<a', '<img')):
             continue
-        lines = list(_markdown_body_lines(content))
-        for i, raw in enumerate(content.splitlines()):
-            previous = _without_markdown_containers(lines[i-1]) if i else ''
-            if i and not lines[i] and re.search(r'\]\([ \t]*$|^ {0,3}\[[^\]]+\]:[ \t]*$', previous):
-                # An indented link destination is continuation syntax, not a standalone code block.
-                lines[i] = raw
-            elif not lines[i] and re.match(r'^\[[^\]]+\]:', _without_markdown_containers(raw.lstrip())):
-                # Ambiguous nested/list indentation is not evidence of a safe reference.
-                if source in changed:
-                    errors.append(f'{source}: 复杂缩进引用无法可靠核验')
-        html = HTMLDestinations()
-        html.feed('\n'.join(lines))
-        for target in [*_document_destinations(lines), *html.targets]:
+        lines = list(_document_link_lines(content))
+        certain, _, _ = link_report(list(_document_link_lines(content, include_indented=False)))
+        checked, _, _ = link_report(lines)
+        raw_lines = raw_guard(lines)
+        raw_text = '\n'.join(raw_lines)
+        potential, markup, ref_count = link_report(raw_lines, mask_code=False)
+        _, unmasked_markup, _ = link_report(lines, mask_code=False)
+        # Raw HTML attributes can contain backticks without opening code spans.
+        # Escaped/entity link syntax and unparsed reference/attribute syntax also
+        # cannot be assumed safe. An unchanged complex source is relevant if a
+        # potential destination (or decoded target basename) was edited.
+        decoded = unquote(unescape(raw_text)).replace(chr(92), '')
+        relevant = source in changed or any(
+            posixpath.basename(path) in decoded for path in changed)
+        if not relevant:
+            relevant = any(resolve(source, target)[0] in changed for target in potential | checked)
+        complex_syntax = (unmasked_markup.backtick_markup
+                          or (markup.has_markup and chr(96) in raw_text)
+                          or bool(re.search(r'\\[' + re.escape(string.punctuation) + ']', raw_text))
+                          or bool(re.search(r'&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]+);', raw_text))
+                          or raw_text.count('](') + raw_text.count(']:') > ref_count
+                          or len(re.findall(r'\b(?:href|src)\s*=', raw_text, re.I)) > len(markup.targets))
+        if relevant and complex_syntax:
+            uncertain.append(f'{source}: 复杂链接语法无法可靠核验')
+        for target in sorted(checked | potential):
             path, anchor = resolve(source, target)
             if path is None or (source not in changed and path not in changed):
                 continue
+            # A candidate hidden by code masking is never proof of a valid link.
+            problems = errors if target in certain and not complex_syntax else uncertain
             if (path != '.' and path not in candidate) or path == '..' or path.startswith('../') or '\\' in path:
-                errors.append(f'{source}: 目标不存在或越界: {target}')
+                problems.append(f'{source}: 目标不存在或越界: {target}')
             elif anchor and path.endswith('.md') and (candidate[path][0] != '100644'
                     or anchor not in _document_anchors(_markdown_body_lines(read(path)))):
-                errors.append(f'{source}: 锚点不存在: {target}')
-    return errors
+                problems.append(f'{source}: 锚点不存在: {target}')
+    return errors, uncertain
 
 
 def evaluate_governance_documentation(*, root, event, repository, event_name,
@@ -630,9 +714,12 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
         if old.get(registry) != new.get(registry) or (original is None and registry not in new):
             raise ValueError('冻结登记与基线不一致')
 
-        issues = _check_governance_markdown(root, old, new, applied)
+        issues, uncertain = _check_governance_markdown(root, old, new, applied)
         if issues:
             return result | {'lane': 'blocked', 'reason': '治理文档检查失败', 'issues': issues}
+        if uncertain:
+            return result | {'reason': '缩进内容的潜在链接无法可靠核验，执行完整验收',
+                             'issues': uncertain}
         check_live()
         return result | {'lane': 'documentation', 'verified_commits': len(commits),
                          'frozen_paths': len(frozen), 'files': sorted(modified)}

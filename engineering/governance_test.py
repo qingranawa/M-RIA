@@ -703,5 +703,153 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
             fixture.doCleanups()
 
 
+    def test_actual_governance_cli_without_pythonpath(self):
+        import os
+        env = dict(os.environ)
+        env.pop('PYTHONPATH', None)
+        sha = subprocess.check_output(['git','rev-parse','HEAD'], cwd=g.ROOT, text=True).strip()
+        with tempfile.TemporaryDirectory() as temp:
+            event_path = Path(temp) / 'event.json'
+            event_path.write_text(json.dumps({'repository':{'id':7,'full_name':'fixture/repo'},
+                'pull_request':{'head':{'ref':'ci/fixture'},'base':{'ref':'main','sha':sha}}}), encoding='utf-8')
+            env.update(GITHUB_REPOSITORY='fixture/repo',GITHUB_EVENT_PATH=str(event_path),
+                       GITHUB_EVENT_NAME='pull_request_target',GITHUB_SHA=sha,
+                       GITHUB_WORKFLOW_SHA=sha,MRIA_MERGE_SHA=sha,PYTHONDONTWRITEBYTECODE='1')
+            for args in (['-m','engineering','governance'],['engineering/governance_check.py'],
+                         ['-m','engineering.governance_check']):
+                with self.subTest(entry=args):
+                    proc=subprocess.run([sys.executable,*args,'--documentation-shadow'],cwd=g.ROOT,
+                                        env=env,text=True,capture_output=True)
+                    self.assertEqual(proc.returncode,0,proc.stderr)
+                    self.assertEqual(json.loads(proc.stdout)['lane'],'full')
+
+    def test_nested_list_links_images_and_html_do_not_bypass_missing_targets(self):
+        for nested in ('    - [资源](missing.md)', '    1. [资源](missing.md)',
+                       '    - ![图](missing.png)', '    - <a href="missing.md">资源</a>',
+                       '    [资源](missing.md)',
+                       '    - [资源](\n        missing.md\n      )',
+                       '    - <a\n      href="missing.md">资源</a>'):
+            with self.subTest(nested=nested):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n- 项目\n'+nested+'\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_rendered_nested_links_to_real_targets_are_accepted(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n- 项目\n    - [资源](governance/development.md)\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+    def test_nested_incoming_links_are_revalidated_from_unchanged_files(self):
+        for nested in ('- 项目\n    - [治理](../governance.md#1-通则)',
+                       '- 项目\n    - <a href="../governance.md#1-通则">治理</a>',
+                       '- [治理][go]\n\n    [go]: ../governance.md#1-通则',
+                       '- 项目\n    - [治理](\n        ../governance.md#1-通则\n      )',
+                       '- 项目\n    - <a\n      href="../governance.md#1-通则">治理</a>'):
+            with self.subTest(nested=nested):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.write(fixture.OTHER,'# 研发\n\n'+nested+'\n')
+                    fixture.base=fixture.commit()
+                    fixture.git('branch','-f','main',fixture.base)
+                    fixture.make_document_update('# 治理\n\n## 1. 新章\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_links_in_explicit_fenced_literal_code_remain_ignored(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n```md\n    - [资源](missing.md)\n```\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+
+    def test_invalid_backtick_fence_info_does_not_hide_live_links(self):
+        fence=chr(96)*3
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n'+fence+'bad'+chr(96)+'info\n[资源](missing.md)\n'+fence+'\n')
+        result=self.evaluate()
+        self.assertEqual(result['lane'],'blocked',result)
+        self.assertTrue(any('missing.md' in issue for issue in result['issues']),result)
+
+    def test_valid_tilde_fence_can_contain_backticks_in_info(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n~~~bad'+chr(96)+'info\n[资源](missing.md)\n~~~\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+
+    def test_unmatched_backtick_runs_do_not_hide_live_links(self):
+        for left,right in ((1,2),(2,3)):
+            with self.subTest(left=left,right=right):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n'+chr(96)*left+' [资源](missing.md) '+chr(96)*right+'\n')
+                    result=fixture.evaluate()
+                    self.assertEqual(result['lane'],'blocked',result)
+                    self.assertTrue(any('missing.md' in x for x in result['issues']))
+                finally:
+                    fixture.doCleanups()
+
+    def test_valid_inline_literal_links_and_html_remain_ignored(self):
+        tick=chr(96)
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n'+tick+'[资源](missing.md)'+tick+' '+tick+'<a href="missing.html">样本</a>'+tick+'\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+    def test_uncertain_indented_code_link_defers_to_full_checks(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n    [代码样本](missing.md)\n')
+        self.assertEqual(self.evaluate()['lane'],'full',self.evaluate())
+
+
+    def test_raw_html_and_other_complex_code_masking_cannot_hide_targets(self):
+        tick=chr(96)
+        samples=(
+            '<a title="'+tick+'" href="missing.md">资源</a> '+tick,
+            '<img alt="'+tick+'" src="missing.png"> '+tick,
+            '<span title="'+tick+'">正文</span> [资源](missing.md) '+tick,
+            chr(92)+tick+' [资源](missing.md) '+tick,
+            '[资源][x'+chr(92)+']]\n\n[x'+chr(92)+']]: missing.md',
+            '[资源](missing&#46;md)',
+            '[资源][多\n行]\n\n[多\n行]: missing.md',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n'+sample+'\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_complex_unmodified_sources_cannot_hide_incoming_anchor_changes(self):
+        tick=chr(96)
+        samples=(
+            '<a title="'+tick+'" href="../governance.md#1-通则">治理</a> '+tick,
+            '<span title="'+tick+'">正文</span> [治理](../governance.md#1-通则) '+tick,
+            chr(92)+tick+' [治理](../governance.md#1-通则) '+tick,
+            '[治理][x'+chr(92)+']]\n\n[x'+chr(92)+']]: ../governance.md#1-通则',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.write(fixture.OTHER,'# 研发\n\n'+sample+'\n')
+                    fixture.base=fixture.commit()
+                    fixture.git('branch','-f','main',fixture.base)
+                    fixture.make_document_update('# 治理\n\n## 1. 新章\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+
+    def test_valid_complex_entity_link_uses_full_not_false_block(self):
+        # GFM resolves this entity to a slash; the target really exists.
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](governance&#47;development.md)\n')
+        result=self.evaluate()
+        self.assertEqual(result['lane'],'full',result)
+        self.assertTrue(result['issues'],result)
+
+
 if __name__ == '__main__':
     unittest.main()
