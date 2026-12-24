@@ -4,4 +4,6 @@
 
 新的 RICM 专项研究保持储备，目录不构成研究启动；尚无已登记的独立正式发布成果。依赖及负责人待立项明确。历史框架和候选引擎冻结于迁移提交 `b0a6226df168b782d35c174708a57e9255de2c92`，原始摘要见[冻结登记册](../../engineering/baseline_registry.json)。
 
+独立专项[立项提案 R-RICM-001 v0.1](research/proposals/R-RICM-001/v0.1/proposal.md)及[审议表](research/proposals/R-RICM-001/v0.1/review-brief.md)已备，待负责人裁定。
+
 [治理](docs/governance/README.md) · [技术](docs/technical/README.md) · [问题](docs/issues/README.md) · [档案](docs/archives/README.md) · [路线](docs/roadmap/README.md) · [研究](research/README.md) · [审议](reviews/README.md)。

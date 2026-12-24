@@ -168,6 +168,16 @@
         "pr_14_merge_commit": "3e62d3658230416526980c24e137950babbcf8d9",
         "continuation_status": "pending_resource_reconciliation; not accepted"
       }
+    },
+    {
+      "id": "R-RICM-001",
+      "series": "RICM",
+      "version": "v0.1",
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1",
+      "status": "candidate",
+      "versions": [
+        "v0.1"
+      ]
     }
   ],
   "modules": [

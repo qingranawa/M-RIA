@@ -25,3 +25,4 @@
 | 编号 | 系列 | 版本 | 状态 | 当前附加状态 |
 |---|---|---|---|---|
 | R-JR02-001 | JR | v0.1 | 研究中 | PR #14 于 2026-12-06 07:16:16 UTC 合并；纯理论第一阶段曾于 07:17:33 UTC 启动（历史登记：[`faaf4a0db2e30c007dccfc5a78748543cfd1e58d`](https://github.com/qingranawa/M-RIA/commit/faaf4a0db2e30c007dccfc5a78748543cfd1e58d)）；续跑待资源核对，尚未验收 |
+| R-RICM-001 | RICM | v0.1 | 候选 | [独立专项立项提案](../../modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md)；未批准、未启动 |
