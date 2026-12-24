@@ -524,10 +524,50 @@ def _mqg_ci_tree_pair_matches(before, after, paths):
 
 def _mqg_ci_pr_matches(root, event, changed):
     base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
-    if declared != applied or declared != set(changed):
+    if not declared or declared != applied or declared != set(changed):
         return False
-    return (_mqg_ci_tree_pair_matches(_gate_tree(root, common), _gate_tree(root, head), declared)
-            and _mqg_ci_tree_pair_matches(_gate_tree(root, base), _gate_tree(root, merge), applied))
+    trees = {}
+
+    def tree(sha):
+        if sha not in trees:
+            trees[sha] = _gate_tree(root, sha)
+        return trees[sha]
+
+    original, previous, source, actual = map(tree, (common, base, head, merge))
+    plain = ('100644', 'blob')
+    if not (_mqg_ci_tree_pair_matches(original, source, declared)
+            and _mqg_ci_tree_pair_matches(previous, actual, applied)
+            and all(source.get(path) == actual.get(path)
+                    and all(path not in t or t[path][:2] == plain
+                            for t in (original, previous, source, actual))
+                    for path in declared)):
+        return False
+
+    allowed = MQG_LEGACY_WORKFLOWS | MQG_CANONICAL_WORKFLOWS | (declared & {MQG_ENG_ENTRY})
+    commits = _gate_git(root, 'rev-list', '--max-count=101',
+                        f'{common}..{head}').decode('ascii').splitlines()
+    if not commits or len(commits) > 100:
+        return False
+    diff_args = ('diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z')
+    for sha in commits:
+        # Net source changes conceal edits reverted by a later source commit.
+        parents = _gate_git(root, 'rev-list', '--parents', '-n', '1', sha).decode('ascii').split()
+        if len(parents) < 2 or parents[0] != sha:
+            return False
+        for parent in parents[1:]:
+            paths = set(_gate_git_list(root, *diff_args, parent, sha))
+            if not paths <= allowed:
+                return False
+            if not paths:
+                continue
+            before, after = tree(parent), tree(sha)
+            if any(path in t and t[path][:2] != plain for path in paths for t in (before, after)):
+                return False
+            if (MQG_ENG_ENTRY in paths and
+                    (before.get(MQG_ENG_ENTRY), after.get(MQG_ENG_ENTRY)) !=
+                    (original[MQG_ENG_ENTRY], source[MQG_ENG_ENTRY])):
+                return False
+    return True
 
 
 def _reviewed_entry_edit_matches(before, after, paths, scope):
