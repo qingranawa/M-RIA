@@ -19,3 +19,7 @@
 ## 2026-12-06 JR01/JR02 裁定后的分支记录
 
 [PR #14](https://github.com/qingranawa/M-RIA/pull/14) 于 2026-12-06 07:16:16 UTC 合入 `IRRM/dev`。独立工作分支 `JR02/001-first-phase-research` 从合并后基线建立；纯理论第一阶段于 07:17:33 UTC 登记启动。仅确认历史启动事实；续跑待资源核对，尚未验收。以[主线存档的审议状态](https://github.com/qingranawa/M-RIA/blob/19c021602c8f249a9f0087533fb23d6a4272a416/reviews/STATUS.md)为据，不更改冻结基线或实证授权。
+
+## 2026-12-24 RICM-1 启动登记
+
+RICM/dev 从已验收主线 `ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa` 的签名批准登记提交 `e03b3ad5ce48d36ae7e93b1170c0c36ebeec640e` 建立。RICM-1 于 2026-12-24T14:48:47Z [实际启动](../../modules/RICM/reviews/ricm-1-start-record-2026-12-24.md)；后续 RICM 小分支向 RICM/dev 正常提交，不直接进入 main。
