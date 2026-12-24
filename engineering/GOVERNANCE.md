@@ -14,7 +14,7 @@ CI 从 PR 事件取得编号、状态、目标和实际变更路径，核验三�
 
 影子日志应记录 PR 编号、head、base、试合并提交、变更路径、已验签提交数与冻结原件数。核对本次提交身份后解释分类：`documentation` 为严格治理文档候选，`full` 保留完整验收，`blocked` 表示证据或文档检查失败。影子结果只供审查。遇到启动失败，先查实际工作流事件与运行注释；公开仓保留默认事件安全限制。
 
-启用正式门禁前，核实同一生效分支规则中的 `M-RIA Documentation Gate`、`regression (ubuntu-latest)` 和 `regression (windows-latest)` 均指定 GitHub Actions 来源并要求严格最新基线。检查作业的实际步骤：合格文档 PR 仍须完成两平台提交树与冻结原件核验，其他 PR 须完成原有完整回归、研究及文档检查。
+核实 main 生效规则中的 MQG/EQC 必需状态 `MQG / EQC / Trusted Documentation Gate`、`MQG / EQC / Regression (ubuntu-latest)` 和 `MQG / EQC / Regression (windows-latest)` 均指定 GitHub Actions 来源并要求严格最新基线。研究验证分支 `research-validation/dev` 在此基础上还要求 MQG/SQC、MQG/DQC 和 MQG/RVC 的规范聚合状态。旧名见迁移表。检查作业的实际步骤：合格文档 PR 仍须完成两平台提交树与冻结原件核验，其他 PR 须完成原有完整回归、研究及文档检查。
 
 证据缺失、PR 提交变化、规则漂移或门禁异常时恢复完整验收。停用时先关闭 `MRIA_DOCUMENTATION_FAST_PATH`，确认待合并 PR 已按当前基线重新获得完整验收，再调整相关必需状态或严格策略。
 
@@ -26,11 +26,11 @@ MQG（M-RIA Quality Gate，M-RIA 质量门禁体系）管理仓库自动质量�
 
 | 治理名称 | 英文全称／中文名称 | 规范工作流；旧文件 | 职责及触发范围 | 门禁与维护者 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| MQG/EQC | Engineering Quality Check／工程质量检查 | `mqg-eqc.yml`；`acceptance.yml` | PR、既有分支推送及手动验收；Ubuntu/Windows 构造、治理、冻结、统计和模型回归，可信基线判定文档验收方式 | 两平台构造与可信文档作业为 main、research-validation/dev 必需；ENG 维护工作流，CORE 维护可信治理策略 | 已部署，名称按兼容流程迁移 |
-| MQG/SQC | Scientific Quality Check／科学质量检查 | `mqg-sqc.yml`；`research.yml` | PR、现有开发及发行匹配分支推送、手动执行；运行 RCI-01–10 与研究聚合检查 | 研究聚合为 research-validation/dev 必需；ENG 维护，研究模块维护已有 RCI 判据 | 已部署，名称按兼容流程迁移 |
-| MQG/DQC | Documentation Quality Check／文档质量检查 | `mqg-dqc.yml`；`docs.yml` | PR、现有开发及发行匹配分支推送、计划及手动执行；DCI-01–10 与外链诊断 | 文档聚合为 research-validation/dev 必需；外链诊断保持建议；ENG 维护，CORE 管理文档规范 | 已部署，名称按兼容流程迁移 |
-| MQG/GDC | Governance Documentation Check／治理文档检查 | `mqg-gdc.yml`；`governance-documentation.yml` | main PR 影子核验和 SQC、DQC 的可信复用；判定可用的文档验收方式 | 影子不作合并授权，不替换 EQC 中的必需可信作业；CORE 维护策略，ENG 维护集成 | 已部署，名称按兼容流程迁移 |
-| MQG/RVC | Research Validation Check／研究验证检查 | `mqg-rvc.yml`；`research-validation.yml` | 设施专属开发分支与适用发行 PR、设施路径推送；双平台工程夹具、分区和工件复验 | 设施聚合状态为 research-validation/dev 必需；研究验证设施维护者与 ENG | 已部署在设施分支，按兼容流程迁移 |
+| MQG/EQC | Engineering Quality Check／工程质量检查 | `mqg-eqc.yml`；`acceptance.yml` | PR、既有分支推送及手动验收；Ubuntu/Windows 构造、治理、冻结、统计和模型回归，可信基线判定文档验收方式 | 两平台构造与可信文档作业为 main、research-validation/dev 必需；ENG 维护工作流，CORE 维护可信治理策略 | 已部署 |
+| MQG/SQC | Scientific Quality Check／科学质量检查 | `mqg-sqc.yml`；`research.yml` | PR、现有开发及发行匹配分支推送、手动执行；运行 RCI-01–10 与研究聚合检查 | 研究聚合为 research-validation/dev 必需；ENG 维护，研究模块维护已有 RCI 判据 | 已部署 |
+| MQG/DQC | Documentation Quality Check／文档质量检查 | `mqg-dqc.yml`；`docs.yml` | PR、现有开发及发行匹配分支推送、计划及手动执行；DCI-01–10 与外链诊断 | 文档聚合为 research-validation/dev 必需；外链诊断保持建议；ENG 维护，CORE 管理文档规范 | 已部署 |
+| MQG/GDC | Governance Documentation Check／治理文档检查 | `mqg-gdc.yml`；`governance-documentation.yml` | main PR 影子核验和 SQC、DQC 的可信复用；判定可用的文档验收方式 | 影子不作合并授权，不替换 EQC 中的必需可信作业；CORE 维护策略，ENG 维护集成 | 已部署 |
+| MQG/RVC | Research Validation Check／研究验证检查 | `mqg-rvc.yml`；`research-validation.yml` | 设施专属开发分支与适用发行 PR、设施路径推送；双平台工程夹具、分区和工件复验 | 设施聚合状态为 research-validation/dev 必需；研究验证设施维护者与 ENG | 已部署在设施分支 |
 | MQG/LQC | Language Quality Check／语言质量检查 | `mqg-lqc.yml`（研究命名，未部署） | 双语语言质量规则原型与独立验证 | 尚无必需状态；LQC 独立专项 | 研究中 |
 
 新增、实质修改或废弃检查应说明职责、适用分支、触发、权限、责任与退出条件，按现有治理路径独立评审、测试及记录；修改科学判据须另按研究程序。规划中只记录批准范围；研究中不接入生产；已部署须有对应运行证据；已废弃保留最后版本、替代关系及生效日，简称不分配给不同职责。
