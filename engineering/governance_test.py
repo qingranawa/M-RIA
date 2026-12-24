@@ -743,6 +743,148 @@ class MQGNamingMigrationGitTest(unittest.TestCase):
             self.assertTrue(self.verify(head))
 
 
+class ResearchValidationProtectedMainSyncTest(unittest.TestCase):
+    BRANCH = 'research-validation/sync-main'
+    TARGET = 'research-validation/dev'
+    PUBLIC = 'docs/governance/example.md'
+    PRIVATE_TO_TARGET = 'engineering/research_validation/local-fixture.py'
+    NON_SOURCE = 'standards/not-in-approved-source.md'
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root = Path(d.name)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.write(self.PUBLIC, '# Public baseline\n')
+        self.write('docs/retired.md', '# Retired public document\n')
+        self.common = self.commit()
+        self.git('switch', '-qc', self.TARGET)
+        self.write(self.PRIVATE_TO_TARGET, '# Keep the facility fixture\n')
+        self.base = self.commit()
+        self.git('switch', '-q', 'main')
+        self.write(self.PUBLIC, '# Reviewed public baseline\n')
+        self.write('docs/new.md', '# New public document\n')
+        self.git('rm', 'docs/retired.md')
+        self.approved = self.commit()
+        self.git('update-ref', 'refs/remotes/origin/main', self.approved)
+        self.tree = self.git('merge-tree', '--write-tree', self.base, self.approved)
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root, text=True).strip()
+
+    def write(self, path, data):
+        p = self.root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(data, encoding='utf-8')
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'fixture')
+        return self.git('rev-parse', 'HEAD')
+
+    def make_commit(self, tree, *parents, label='fixture merge'):
+        args = [arg for p in parents for arg in ('-p', p)]
+        return self.git('commit-tree', tree, *args, '-m', label)
+
+    def set_trial(self, head, *, trial_tree=None, base=None, source_ref=None):
+        base = base or self.base
+        trial = self.make_commit(trial_tree or self.git('rev-parse', head + '^{tree}'), base, head)
+        self.git('switch', '-q', '--detach', trial)
+        self.event = {
+            'number': 13, 'repository': {'id': 7, 'full_name': 'fixture/repo'},
+            'pull_request': {'state': 'open', 'draft': False,
+                'head': {'ref': source_ref or self.BRANCH, 'sha': head,
+                         'repo': {'id': 7, 'full_name': 'fixture/repo'}},
+                'base': {'ref': self.TARGET, 'sha': base,
+                         'repo': {'id': 7, 'full_name': 'fixture/repo'}}},
+        }
+        with patch.dict(os.environ, {'GITHUB_SHA': trial}):
+            return g._research_validation_pr_paths(self.root, self.event)
+
+    def test_latest_exact_main_premerge_is_admitted_with_narrow_authentication(self):
+        head = self.make_commit(self.tree, self.base, self.approved)
+        observed = self.set_trial(head)
+        self.assertEqual(observed, ['docs/governance/example.md', 'docs/new.md', 'docs/retired.md'])
+        self.assertTrue((self.root / self.PRIVATE_TO_TARGET).is_file())
+        self.assertFalse((self.root / 'docs/retired.md').exists())
+        args = dict(pr=13, state='open', changed=observed, same_repository=True)
+        self.assertFalse(g.valid_branch_path(self.BRANCH, self.TARGET, **args))
+        self.assertTrue(g.valid_branch_path(self.BRANCH, self.TARGET,
+                                            validation_main_sync_verified=True, **args))
+        self.assertFalse(g.valid_branch_path(self.BRANCH, self.TARGET, **(args | {
+            'same_repository': False, 'validation_main_sync_verified': True})))
+        self.assertFalse(g.valid_branch_path(self.BRANCH, 'main',
+                                             validation_main_sync_verified=True, **args))
+        self.assertFalse(g.valid_branch_path(self.BRANCH, self.TARGET, **(args | {
+            'state': 'closed', 'validation_main_sync_verified': True})))
+        self.event['pull_request']['head']['repo'] = {'id': 8, 'full_name': 'fixture/fork'}
+        self.assertFalse(g.same_repository_pr(self.event, self.BRANCH, self.TARGET, 'fixture/repo'))
+
+    def test_cannot_use_wrong_or_stale_main_parent_or_extra_source_history(self):
+        fake = self.make_commit(self.git('rev-parse', self.approved + '^{tree}'),
+                                self.common, label='different commit, same tree')
+        wrong = self.make_commit(self.tree, self.base, fake)
+        self.assertEqual(self.set_trial(wrong), [])
+        head = self.make_commit(self.tree, self.base, self.approved)
+        extra = self.make_commit(self.tree, head, label='unapproved source history')
+        self.assertEqual(self.set_trial(extra), [])
+        self.assertEqual(self.set_trial(self.make_commit(self.tree, self.base, self.approved, fake)), [])
+        reversed_parents = self.make_commit(self.tree, self.approved, self.base)
+        self.assertEqual(self.set_trial(reversed_parents), [])
+        self.assertEqual(self.set_trial(head, source_ref='research-validation/sync-main-copy'), [])
+        future = self.make_commit(self.git('rev-parse', self.approved + '^{tree}'),
+                                  self.approved, label='newer official main')
+        self.git('update-ref', 'refs/remotes/origin/main', future)
+        self.assertEqual(self.set_trial(head), [])
+
+    def test_cannot_start_before_the_current_facility_tip(self):
+        head = self.make_commit(self.tree, self.base, self.approved)
+        moved = self.make_commit(self.git('rev-parse', self.base + '^{tree}'),
+                                 self.base, label='new facility head')
+        self.assertEqual(self.set_trial(head, base=moved), [])
+
+    def test_cannot_replace_object_or_introduce_a_nonsource_path_at_either_tree(self):
+        authentic = self.make_commit(self.tree, self.base, self.approved)
+        for variant in ('replacement', 'unauthorized-path', 'facility-deletion', 'mode'):
+            with self.subTest(variant=variant):
+                self.git('switch', '-q', '--detach', authentic)
+                if variant == 'replacement':
+                    self.write(self.PUBLIC, '# Changed outside main\n')
+                elif variant == 'unauthorized-path':
+                    self.write(self.NON_SOURCE, '# Absent from reviewed main\n')
+                elif variant == 'facility-deletion':
+                    self.git('rm', self.PRIVATE_TO_TARGET)
+                else:
+                    self.git('config', 'core.filemode', 'false')
+                    self.git('update-index', '--chmod=+x', self.PUBLIC)
+                self.git('add', '-A')
+                altered = self.git('write-tree')
+                self.assertNotEqual(altered, self.tree)
+                self.git('reset', '--hard', authentic)
+                counterfeit = self.make_commit(altered, self.base, self.approved)
+                self.assertEqual(self.set_trial(counterfeit), [])
+                self.assertEqual(self.set_trial(authentic, trial_tree=altered), [])
+
+    def test_clean_auto_merge_may_not_invent_a_different_public_blob(self):
+        self.git('switch', '-q', '--detach', self.common)
+        self.write(self.PUBLIC, 'top\n\nkeep a\n\nkeep b\n\nkeep c\n\nbottom\n')
+        common = self.commit()
+        self.write(self.PUBLIC, 'target\n\nkeep a\n\nkeep b\n\nkeep c\n\nbottom\n')
+        target = self.commit()
+        self.git('switch', '-q', '--detach', common)
+        self.write(self.PUBLIC, 'top\n\nkeep a\n\nkeep b\n\nkeep c\n\nmain\n')
+        public = self.commit()
+        self.git('update-ref', 'refs/remotes/origin/main', public)
+        automatically_merged = self.git('merge-tree', '--write-tree', target, public)
+        authentic = self.make_commit(automatically_merged, target, public)
+        self.assertNotEqual(self.git('rev-parse', authentic + ':' + self.PUBLIC),
+                            self.git('rev-parse', public + ':' + self.PUBLIC))
+        self.assertEqual(self.set_trial(authentic, base=target), [])
+
+
 class GovernanceDocumentationGateTest(unittest.TestCase):
     DOC = 'docs/governance.md'
     OTHER = 'docs/governance/development.md'
