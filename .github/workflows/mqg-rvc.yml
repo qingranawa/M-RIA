@@ -1,4 +1,4 @@
-name: 研究验证基础设施
+name: MQG / RVC
 
 on:
   pull_request:
@@ -28,6 +28,7 @@ on:
       - 'proposals/RP-005/v0.4/baseline/irrm_engine.py'
       - 'proposals/RP-005/v0.4/baseline/baseline/*validation.py'
       - 'docs/research-validation-infrastructure.md'
+      - '.github/workflows/mqg-rvc.yml'
       - '.github/workflows/research-validation.yml'
 
 permissions:
@@ -35,6 +36,7 @@ permissions:
 
 jobs:
   release-scope:
+    name: MQG / RVC / Release Scope
     # Other release integrations run only the lightweight scope classification.
     # The protected dev path and direct validation-dev release path never skip.
     if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && github.head_ref != 'research-validation/dev'
@@ -72,6 +74,7 @@ jobs:
               paths.update(path for path in git("diff", "--no-ext-diff", "--no-renames",
                                                 "--name-only", "-z", delta).split(b"\0") if path)
           exact = {b"docs/research-validation-infrastructure.md",
+                   b".github/workflows/mqg-rvc.yml",
                    b".github/workflows/research-validation.yml",
                    b"engineering/__init__.py", b"engineering/model_contract.py",
                    b"engineering/v003_registry.py", b"engineering/v003_platform.py",
@@ -107,7 +110,7 @@ jobs:
         || github.base_ref == 'research-validation/dev'
         || github.head_ref == 'research-validation/dev'
         || (needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == '1')) }}
-    name: 验证工程夹具 (${{ matrix.os }})
+    name: MQG / RVC / Engineering Fixtures (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -170,3 +173,22 @@ jobs:
         env:
           FIXTURE_RESULT: ${{ needs.engineering-fixtures.result }}
         run: test "$FIXTURE_RESULT" = success
+
+  mqg-rvc-compatibility:
+    name: MQG / RVC / Required Fixture Results
+    needs: [release-scope, research-validation-gate]
+    if: ${{ always() && (github.event_name == 'push'
+        || github.base_ref == 'research-validation/dev'
+        || github.head_ref == 'research-validation/dev'
+        || !(needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == '0')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the original result from this run
+        if: ${{ always() }}
+        env:
+          MQG_ORIGINAL_RESULT: ${{ needs.research-validation-gate.result }}
+        run: test "$MQG_ORIGINAL_RESULT" = success
+      - name: Reject cancelled workflow results
+        if: ${{ cancelled() }}
+        run: exit 1
