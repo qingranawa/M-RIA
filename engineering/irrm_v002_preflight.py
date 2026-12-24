@@ -172,7 +172,8 @@ class FixtureContext:
             ):
                 setattr(factory, name, getattr(helpers, name))
             self.calibration, self.registry = factory.fixture_batch(self.calibration_root, "cal")
-            validation, _ = factory.fixture_batch(self.root / "validation", "val")
+            self.validation_root = self.root / "validation"
+            self.validation, self.validation_registry = factory.fixture_batch(self.validation_root, "val")
             self.m5 = self.pilot.analyze(self.calibration, self.registry, self.calibration_root)
             baseline_hash = self.m5["case_details"][0]["config_hashes"]["new"]
             self.plan = {
@@ -180,7 +181,7 @@ class FixtureContext:
                 "study_id": "synthetic-v002-replay", "approval_id": "synthetic-fixture-only",
                 "custodian": "synthetic-not-a-person", "scope_reason": "software exercise only",
                 "frozen_at": "2025-12-31T00:00:00Z", "organization_id": "org-A",
-                "cohorts": {"calibration": self.calibration["enrolled"], "validation": validation["enrolled"]},
+                "cohorts": {"calibration": self.calibration["enrolled"], "validation": self.validation["enrolled"]},
                 "minimum": {k: dict(resolved=3, clusters=3, approve_reference=1, reject_reference=1)
                             for k in ("calibration", "validation")},
                 "validation_criteria": {
