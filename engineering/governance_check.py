@@ -459,12 +459,13 @@ def _document_link_lines(markdown, *, include_indented=True):
         yield line
 
 
-def _document_destinations(lines):
+def _document_destinations(lines, *, mask_code=True):
     # Permit folded inline destinations, angle-bracket paths and balanced parentheses.
     # Ignore literal code; then validate both inline links/images and reference definitions.
     text = '\n'.join(_without_markdown_containers(line) for line in lines)
     from research.validation.docs_check import _INLINE_CODE
-    text = _INLINE_CODE.sub('', text)
+    if mask_code:
+        text = _INLINE_CODE.sub('', text)
     for link in re.finditer(r'\]\([ \t\n]*|^ {0,3}\[[^\]\n]+\]:[ \t\n]*', text, re.M):
         start = link.end()
         if start >= len(text):
@@ -530,22 +531,48 @@ def _check_governance_markdown(root, baseline, candidate, changed):
         errors.extend(f'{path}: {msg}' for msg in added.elements())
 
     # Recheck existing incoming hyperlinks to affected documents, including anchors after edits.
+    from html import unescape
     from html.parser import HTMLParser
+    import string
 
     class HTMLDestinations(HTMLParser):
         def __init__(self):
             super().__init__()
             self.targets = []
+            self.has_markup = False
+            self.backtick_markup = False
 
         def handle_starttag(self, tag, attrs):
+            raw = self.get_starttag_text() or ''
+            self.has_markup |= bool(attrs) or tag in {'a', 'img', 'span', 'div', 'pre', 'code', 'p'}
+            self.backtick_markup |= chr(96) in raw
             attr = {'a': 'href', 'img': 'src'}.get(tag)
             if attr:
                 self.targets.extend(value for key, value in attrs if key == attr and value)
 
-    def link_targets(lines):
+        def handle_comment(self, data):
+            self.backtick_markup |= chr(96) in data
+
+    def link_report(lines, *, mask_code=True):
         html = HTMLDestinations()
-        html.feed(_INLINE_CODE.sub('', '\n'.join(lines)))
-        return set(_document_destinations(lines)) | set(html.targets)
+        text = '\n'.join(lines)
+        html.feed(_INLINE_CODE.sub('', text) if mask_code else text)
+        markdown = list(_document_destinations(lines, mask_code=mask_code))
+        return set(markdown) | set(html.targets), html, len(markdown)
+
+    def raw_guard(lines):
+        # Only omit unambiguous lines made entirely of complete inline literals.
+        # For everything else, inspect the pre-mask candidates as well. This is
+        # intentionally narrower than a full Markdown parser: complex syntax
+        # must not prove that the lightweight path is safe.
+        candidates = []
+        for line in lines:
+            content = _without_markdown_containers(line)
+            if _INLINE_CODE.search(content) and not _INLINE_CODE.sub('', content).strip():
+                candidates.append('')
+            else:
+                candidates.append(line)
+        return candidates
 
     uncertain = []
     for source, (mode, _, _) in candidate.items():
@@ -554,12 +581,36 @@ def _check_governance_markdown(root, baseline, candidate, changed):
         content = read(source)
         if not any(token in content.lower() for token in ('](', ']:', '<a', '<img')):
             continue
-        certain = link_targets(list(_document_link_lines(content, include_indented=False)))
-        for target in sorted(link_targets(list(_document_link_lines(content)))):
+        lines = list(_document_link_lines(content))
+        certain, _, _ = link_report(list(_document_link_lines(content, include_indented=False)))
+        checked, _, _ = link_report(lines)
+        raw_lines = raw_guard(lines)
+        raw_text = '\n'.join(raw_lines)
+        potential, markup, ref_count = link_report(raw_lines, mask_code=False)
+        _, unmasked_markup, _ = link_report(lines, mask_code=False)
+        # Raw HTML attributes can contain backticks without opening code spans.
+        # Escaped/entity link syntax and unparsed reference/attribute syntax also
+        # cannot be assumed safe. An unchanged complex source is relevant if a
+        # potential destination (or decoded target basename) was edited.
+        decoded = unquote(unescape(raw_text)).replace(chr(92), '')
+        relevant = source in changed or any(
+            posixpath.basename(path) in decoded for path in changed)
+        if not relevant:
+            relevant = any(resolve(source, target)[0] in changed for target in potential | checked)
+        complex_syntax = (unmasked_markup.backtick_markup
+                          or (markup.has_markup and chr(96) in raw_text)
+                          or bool(re.search(r'\\[' + re.escape(string.punctuation) + ']', raw_text))
+                          or bool(re.search(r'&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]+);', raw_text))
+                          or raw_text.count('](') + raw_text.count(']:') > ref_count
+                          or len(re.findall(r'\b(?:href|src)\s*=', raw_text, re.I)) > len(markup.targets))
+        if relevant and complex_syntax:
+            uncertain.append(f'{source}: 复杂链接语法无法可靠核验')
+        for target in sorted(checked | potential):
             path, anchor = resolve(source, target)
             if path is None or (source not in changed and path not in changed):
                 continue
-            problems = errors if target in certain else uncertain
+            # A candidate hidden by code masking is never proof of a valid link.
+            problems = errors if target in certain and not complex_syntax else uncertain
             if (path != '.' and path not in candidate) or path == '..' or path.startswith('../') or '\\' in path:
                 problems.append(f'{source}: 目标不存在或越界: {target}')
             elif anchor and path.endswith('.md') and (candidate[path][0] != '100644'
