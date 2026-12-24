@@ -25,6 +25,42 @@ CI_MAIN_WORKFLOWS = frozenset({
 })
 
 
+# The already-reviewed governance content is a single, one-use transition.
+# Both source and applied merge trees must match old and new exact blobs.
+# CONTRIBUTING.md alone keeps its existing documentation admission.
+MAE_GOVERNANCE_DOC = 'docs/governance/mae.md'
+VALIDATION_STRATEGY_DOC = 'docs/governance/research-validation.md'
+NEW_GOVERNANCE_DOCUMENTS = frozenset({MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC})
+REVIEWED_GOVERNANCE_CONTENT_BLOBS = {
+    '.mailmap': (None, '0869127890533776b52ab948de77132c867db1b1'),
+    'CONTRIBUTING.md': ('674b638ca9f43ef2ce9492a6ccf41a1b1b4e9d8a',
+                        '6fd521011672e6c421227c00773b0e43b7d7b7e9'),
+    'docs/architecture.md': ('ea5aeb9a6ab1cf4107d8482fcc044d8ec9d293c4',
+                             '5a2a46aa52467d2ca340154f305195a4d29549d5'),
+    'docs/governance/series.md': ('7214826512c2abbefabda9e0f6c552464ca8b851',
+                                 '90c2c09995f70386161dae785afac99cd08efa82'),
+    'docs/strategy.md': ('2165a7d5ee3f405879fb33ac6b38cf593cb75d38',
+                         '48f0e5a45db2d4bf7c841c7ad71b943cc6f4b38b'),
+}
+RESEARCH_VALIDATION_DEV = 'research-validation/dev'
+RESEARCH_VALIDATION_EXACT_FILES = frozenset({
+    'docs/research-validation-infrastructure.md', '.github/workflows/research-validation.yml',
+})
+RESEARCH_VALIDATION_DIRECTORY = 'engineering/research_validation/'
+
+
+def _full_only_governance_entry_paths():
+    return set(REVIEWED_GOVERNANCE_CONTENT_BLOBS) - {'CONTRIBUTING.md'}
+
+
+def _research_validation_file(path):
+    if not isinstance(path, str) or '\\' in path or any(ord(char) < 32 for char in path):
+        return False
+    if any(part in {'', '.', '..'} for part in path.split('/')):
+        return False
+    return path.startswith(RESEARCH_VALIDATION_DIRECTORY) or path in RESEARCH_VALIDATION_EXACT_FILES
+
+
 def load_registry():
     return json.loads((ROOT / 'engineering/governance_registry.json').read_text(encoding='utf-8'))
 
@@ -291,15 +327,29 @@ def same_repository_pr(payload, head, base, repository):
 
 
 def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
-                      exceptions=None, root=ROOT, same_repository=False):
+                      exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
+                      new_governance_documents_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if changed is not None and set(changed) & NEW_GOVERNANCE_DOCUMENTS:
+        if not (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                and new_governance_documents_verified is True):
+            return False
     if (head, base) in {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}:
-        allowed = {'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
-                   'docs/governance/branch-management.md', 'docs/governance/development.md',
-                   'docs/governance/review-management.md', 'docs/governance/proposal-management.md',
-                   'engineering/GOVERNANCE.md', 'engineering/governance_check.py',
-                   'engineering/governance_test.py', 'engineering/governance_registry.json'}
-        return changed is None or bool(changed) and all(p in allowed for p in changed)
+        if changed is not None and set(changed) & _full_only_governance_entry_paths():
+            return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                    and reviewed_entries_verified is True and set(changed) == REVIEWED_GOVERNANCE_CONTENT_BLOBS.keys())
+        return changed is None or bool(changed) and all(p in GOVERNANCE_INTEGRATION_FILES for p in changed)
+    if head.startswith('research-validation/') or base.startswith('research-validation/'):
+        authentic = same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+        if not authentic or not changed:
+            return False
+        if (head, base) == ('main', RESEARCH_VALIDATION_DEV):
+            return True
+        if (re.fullmatch(r'research-validation/[^/\s]+', head)
+                and head != RESEARCH_VALIDATION_DEV and base == RESEARCH_VALIDATION_DEV
+                or head == RESEARCH_VALIDATION_DEV and re.fullmatch(r'release/v\d+\.\d+\.\d+', base)):
+            return all(_research_validation_file(path) for path in changed)
+        return False
     if (base == 'main' and re.fullmatch(r'ci/[^/\s]+', head)
             and same_repository is True and type(pr) is int and pr > 0 and state == 'open'
             and changed and all(p in CI_MAIN_WORKFLOWS for p in changed)):
@@ -353,9 +403,15 @@ def check_markdown_text(text, source, root):
 
 # A document path allowlist never changes the separate branch-admission policy.
 GOVERNANCE_DOCUMENTATION_FILES = frozenset({
-    'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
+    MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC, 'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
     'docs/governance/development.md', 'docs/governance/review-management.md',
     'docs/governance/proposal-management.md', 'engineering/GOVERNANCE.md',
+})
+# Exactly the existing governance admission plus the two separately registered
+# documents; the one-use reviewed group is checked outside this path set.
+GOVERNANCE_INTEGRATION_FILES = GOVERNANCE_DOCUMENTATION_FILES | frozenset({
+    'docs/governance/branch-management.md', 'engineering/governance_check.py',
+    'engineering/governance_test.py', 'engineering/governance_registry.json',
 })
 # Only the already-admitted integration branch can enter this lane today.
 GOVERNANCE_DOCUMENTATION_HEAD = 'governance/integration'
@@ -382,6 +438,141 @@ def _gate_tree(root, sha):
             raise ValueError('Git 树响应不一致')
         result[path] = (mode, kind, oid)
     return result
+
+
+def _reviewed_entry_edit_matches(before, after, paths, scope):
+    return set(paths) == scope.keys() and all(
+        before.get(path) == (None if previous is None else ('100644', 'blob', previous))
+        and after.get(path) == ('100644', 'blob', current)
+        for path, (previous, current) in scope.items())
+
+
+def _trial_merge_changes(root, base, head, merge):
+    if not all(isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha)
+               for sha in (base, head, merge)):
+        raise ValueError('PR 缺少固定提交 ID')
+    if _gate_git(root, 'rev-list', '--parents', '-n', '1', merge).decode('ascii').split() != [
+            merge, base, head]:
+        raise ValueError('试合并提交不是准确基线与 PR head 的双亲')
+    common = _gate_git(root, 'merge-base', '--all', base, head).decode('ascii').splitlines()
+    if len(common) != 1:
+        raise ValueError('PR 没有唯一可核验的共同基线')
+    diff_args = ('diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z')
+    declared = set(_gate_git_list(root, *diff_args, common[0], head))
+    applied = set(_gate_git_list(root, *diff_args, base, merge))
+    return common[0], declared, applied
+
+
+def _checked_out_pr_changes(root, event):
+    pr = event['pull_request']
+    base, head = (pr[side]['sha'] for side in ('base', 'head'))
+    merge = os.environ.get('GITHUB_SHA')
+    if not merge or _gate_git(root, 'rev-parse', 'HEAD').decode('ascii').strip() != merge:
+        raise ValueError('当前 checkout 与 PR 试合并提交不符')
+    common, declared, applied = _trial_merge_changes(root, base, head, merge)
+    return base, head, merge, common, declared, applied
+
+
+def _matches_full_only_governance_entries(root, base, head, merge, common, declared, applied):
+    if declared != applied:
+        return False
+    before_source, after_source = _gate_tree(root, common), _gate_tree(root, head)
+    before_merge, after_merge = _gate_tree(root, base), _gate_tree(root, merge)
+    scope = REVIEWED_GOVERNANCE_CONTENT_BLOBS
+    if not (_reviewed_entry_edit_matches(before_source, after_source, declared, scope)
+            and _reviewed_entry_edit_matches(before_merge, after_merge, applied, scope)):
+        return False
+    # A reverted hidden edit is not part of the reviewed governance transition.
+    commits = _gate_git(root, 'rev-list', '--max-count=101', f'{common}..{head}').decode('ascii').splitlines()
+    if not commits or len(commits) > 100:
+        return False
+    diff_args = ('diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z')
+    for sha in commits:
+        modified = set(_gate_git_list(root, *diff_args, common, sha))
+        tree = _gate_tree(root, sha)
+        if not modified <= scope.keys() or any(
+                tree.get(path) != ('100644', 'blob', scope[path][1]) for path in modified):
+            return False
+    return True
+
+
+def _new_governance_documents_match(root, base, head, merge, common, declared, applied,
+                                    *, check_governance_history=False):
+    paths = (declared | applied) & NEW_GOVERNANCE_DOCUMENTS
+    # A target may already contain a declared document byte-for-byte. The
+    # applied paths are still a subset of the declared source, and every
+    # touched new document must end at the exact source object.
+    if not paths or not (applied & paths) <= (declared & paths):
+        return False
+    original, previous, source, candidate = (_gate_tree(root, sha) for sha in (common, base, head, merge))
+    plain = ('100644', 'blob')
+    if not all(source.get(path, ())[:2] == plain and
+               source.get(path) == candidate.get(path) and
+               all(path not in tree or tree[path][:2] == plain for tree in (original, previous))
+               for path in paths):
+        return False
+    if check_governance_history:
+        touched = declared | applied
+        allowed = GOVERNANCE_DOCUMENTATION_FILES if touched <= GOVERNANCE_DOCUMENTATION_FILES else GOVERNANCE_INTEGRATION_FILES
+        commits = _gate_git(root, 'rev-list', '--max-count=101', f'{common}..{head}').decode('ascii').splitlines()
+        if not commits or len(commits) > 100:
+            return False
+        diff_args = ('diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z')
+        for sha in commits:
+            modified = set(_gate_git_list(root, *diff_args, common, sha))
+            if not modified <= allowed:
+                return False
+            candidate_tree = _gate_tree(root, sha)
+            if any(candidate_tree.get(path, ())[:2] != plain for path in modified & NEW_GOVERNANCE_DOCUMENTS):
+                return False
+    return True
+
+
+def _research_validation_pr_paths(root, event):
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    touched = declared | applied
+    if not applied:
+        return []
+    # The trial merge may omit a no-op upgrade but may not invent a new
+    # path, object, mode or deletion outside the declared source change.
+    source_tree, merge_tree = _gate_tree(root, head), _gate_tree(root, merge)
+    if not applied <= declared or any(source_tree.get(path) != merge_tree.get(path) for path in applied):
+        return []
+    if (event['pull_request']['head']['ref'], event['pull_request']['base']['ref']) == (
+            'main', RESEARCH_VALIDATION_DEV):
+        # A genuine main synchronization can carry already-approved public
+        # paths. No additional branch-specific implementation path is granted.
+        return sorted(touched)
+
+    def ordinary_scope(tree, paths):
+        return all(_research_validation_file(path) and
+                   (path not in tree or tree[path][:2] in {('100644', 'blob'), ('100755', 'blob')})
+                   for path in paths)
+
+    if not all(ordinary_scope(tree, touched) for tree in
+               (_gate_tree(root, common), _gate_tree(root, base), source_tree, merge_tree)):
+        return []
+    # A forbidden source edit followed by a revert still becomes reachable
+    # after merging; inspect every unique commit, not just the net diff.
+    # Shared main ancestors are outside common..head and are not reclassified.
+    commits = _gate_git(root, 'rev-list', '--max-count=101', f'{common}..{head}').decode('ascii').splitlines()
+    if not commits or len(commits) > 100:
+        return []
+    diff_args = ('diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z')
+    for sha in commits:
+        changed_at_commit = set(_gate_git_list(root, *diff_args, common, sha))
+        if not ordinary_scope(_gate_tree(root, sha), changed_at_commit):
+            return []
+    return sorted(touched)
+
+
+def _verified_full_only_entry_merge(root, event, paths):
+    try:
+        base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    except ValueError:
+        return False
+    return (declared == set(paths)
+            and _matches_full_only_governance_entries(root, base, head, merge, common, declared, applied))
 
 
 def _document_numbering(lines):
@@ -668,24 +859,28 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
                 raise ValueError('实时 PR 的源、目标或试合并已变化或无法核对')
 
         check_live()
-        if _gate_git(root, 'rev-list', '--parents', '-n', '1', merge).decode('ascii').split() != [
-                merge, base_sha, head_sha]:
-            raise ValueError('试合并提交不是准确基线与 PR head 的双亲')
-        common = _gate_git(root, 'merge-base', '--all', base_sha, head_sha).decode('ascii').splitlines()
-        if len(common) != 1:
-            raise ValueError('PR 没有唯一可核验的共同基线')
-        declared = set(_gate_git_list(root, 'diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z',
-                                      common[0], head_sha))
-        applied = set(_gate_git_list(root, 'diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z',
-                                     base_sha, merge))
+        common, declared, applied = _trial_merge_changes(root, base_sha, head_sha, merge)
         modified = declared | applied
+        new_documents_verified = False
+        if modified & NEW_GOVERNANCE_DOCUMENTS:
+            new_documents_verified = _new_governance_documents_match(
+                root, base_sha, head_sha, merge, common, declared, applied, check_governance_history=True)
+            if not new_documents_verified:
+                raise ValueError('新登记治理专文须为来源与试合并一致的普通 Markdown 文件')
+        if modified & _full_only_governance_entry_paths():
+            if not _matches_full_only_governance_entries(root, base_sha, head_sha, merge,
+                                                        common, declared, applied):
+                raise ValueError('治理内容不符合一次性精确登记范围')
+            check_live()
+            return result | {'reason': '已登记治理内容执行完整验收'}
         if (not applied or not modified <= GOVERNANCE_DOCUMENTATION_FILES
                 or not valid_branch_path(head['ref'], base['ref'], pr=number, state='open',
-                                         changed=modified, same_repository=True)):
+                                         changed=modified, same_repository=True,
+                                         new_governance_documents_verified=new_documents_verified)):
             return result
         old, new = _gate_tree(root, base_sha), _gate_tree(root, merge)
         head_tree = _gate_tree(root, head_sha)
-        common_tree = _gate_tree(root, common[0])
+        common_tree = _gate_tree(root, common)
         if any(path in tree and tree[path][:2] != ('100644', 'blob')
                for path in modified for tree in (old, new, common_tree, head_tree)):
             return result  # Mode changes, symlinks and submodules are not plain documents.
@@ -844,6 +1039,8 @@ def main():
     if args.documentation_shadow or args.documentation_acceptance:
         return _run_documentation_shadow(acceptance=args.documentation_acceptance)
     same_repository = False
+    reviewed_entries_verified = False
+    new_governance_documents_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -858,12 +1055,37 @@ def main():
             proc = subprocess.run(['git','diff','--no-renames','--name-only','-z', 'origin/'+args.base+'...HEAD'], cwd=ROOT, capture_output=True)
             if proc.returncode: print('无法核对 PR 变更范围', file=sys.stderr); return 1
             args.changed = [x.decode('utf-8') for x in proc.stdout.split(b'\0') if x]
+            # New document admissions need the same graph and object proof on
+            # full routes too. Leave the original path policy untouched for
+            # other files; any new-document change uses both real diffs.
+            try:
+                base, head, merge, common, declared, applied = _checked_out_pr_changes(ROOT, payload)
+                if (declared | applied) & NEW_GOVERNANCE_DOCUMENTS:
+                    args.changed = sorted(declared | applied)
+                    new_governance_documents_verified = same_repository and _new_governance_documents_match(
+                        ROOT, base, head, merge, common, declared, applied,
+                        check_governance_history=(args.head, args.base) in
+                        {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')})
+            except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                pass
+            if (args.head.startswith('research-validation/') or args.base.startswith('research-validation/')):
+                try:
+                    args.changed = _research_validation_pr_paths(ROOT, payload)
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    args.changed = []
+            if (same_repository and (args.head, args.base) in
+                    {('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}
+                    and set(args.changed) & _full_only_governance_entry_paths()):
+                try:
+                    reviewed_entries_verified = _verified_full_only_entry_merge(ROOT, payload, args.changed)
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    pass
     errors = check_registry(load_registry(), ROOT)
     for path in ROOT.rglob('*.md'):
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 
