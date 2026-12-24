@@ -2,13 +2,9 @@ name: 研究验证基础设施
 
 on:
   pull_request:
-    paths:
-      - 'engineering/research_validation/**'
-      - 'engineering/model_contract.py'
-      - 'engineering/v003_registry.py'
-      - 'engineering/v003_platform.py'
-      - 'docs/research-validation-infrastructure.md'
-      - '.github/workflows/research-validation.yml'
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    # Required dev check must exist even for a pure public-baseline sync.
+    branches: ['research-validation/dev', 'release/**']
   push:
     branches: ['research-validation/**']
     paths:
@@ -23,7 +19,59 @@ permissions:
   contents: read
 
 jobs:
+  release-scope:
+    # Other release integrations run only the lightweight scope classification.
+    # The protected dev path and direct validation-dev release path never skip.
+    if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && github.head_ref != 'research-validation/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      relevant: ${{ steps.scope.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        name: 核对实际发行试合并与设施变更范围
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], timeout=30)
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          base, head = (event["pull_request"][side]["sha"] for side in ("base", "head"))
+          merge = os.environ["GITHUB_SHA"]
+          if (not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (base, head, merge))
+                  or git("rev-parse", "HEAD").decode("ascii").strip() != merge
+                  or git("show", "-s", "--format=%P", merge).decode("ascii").split() != [base, head]):
+              raise SystemExit("cannot establish exact release trial merge")
+          paths = set()
+          for delta in (base + "..." + head, base + ".." + merge):
+              paths.update(path for path in git("diff", "--no-ext-diff", "--no-renames",
+                                                "--name-only", "-z", delta).split(b"\0") if path)
+          exact = {b"docs/research-validation-infrastructure.md",
+                   b".github/workflows/research-validation.yml",
+                   b"engineering/model_contract.py", b"engineering/v003_registry.py",
+                   b"engineering/v003_platform.py"}
+          relevant = any(path.startswith(b"engineering/research_validation/") or path in exact
+                         for path in paths)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write("relevant=" + str(relevant).lower() + "\n")
+
   engineering-fixtures:
+    needs: [release-scope]
+    if: >-
+      ${{ always() && (github.event_name == 'push'
+        || github.base_ref == 'research-validation/dev'
+        || github.head_ref == 'research-validation/dev'
+        || (needs.release-scope.result == 'success' && needs.release-scope.outputs.relevant == 'true')) }}
     name: 验证工程夹具 (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -74,8 +122,14 @@ jobs:
 
   research-validation-gate:
     name: Research Validation Gate
-    if: always()
-    needs: [engineering-fixtures]
+    needs: [release-scope, engineering-fixtures]
+    if: >-
+      ${{ always() && (github.event_name == 'push'
+        || github.base_ref == 'research-validation/dev'
+        || github.head_ref == 'research-validation/dev'
+        || needs.release-scope.outputs.relevant == 'true'
+        || needs.release-scope.result == 'failure'
+        || needs.release-scope.result == 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
