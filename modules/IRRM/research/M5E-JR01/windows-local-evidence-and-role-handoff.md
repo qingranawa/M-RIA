@@ -44,3 +44,11 @@ Get-FileHash -LiteralPath (Join-Path $out "manifest.json") -Algorithm SHA256
 | 有权启动裁定主体 | 回传绑定真实许可、计划版本/摘要、适用案件及独立核验意见的正式 GJ-1 裁定，注明有效时间、限制和停止条件 | 在有效裁定和真实准入要求存在前不分配真实评分。GJ-2、解盲、GJ-3 不合并为这一步 |
 
 空白交接回执只在受控区填写：`事项 / 已有或待补 / 许可范围 / 受控索引 / 原件 SHA-256 / 实际时间与时区 / 责任角色 / 独立核验角色 / 缺项或例外 / 有效期 / 决定所依证据`。这不是自动核验字段；不同事项分别记录。两项本机检查完成也不代表组织许可、隔离或真人评审已落实。暂未对外联系或处理真人材料。
+
+## 3. 非本机环境的工程复验
+
+2026-12-25 在可用 Mac（macOS 15.8.3 x86_64、Python 3.11.18）以 `IRRM/dev@6bc60a79dc67fc6e9cb9d6ebb5a52d3cfe567551` 的采集器，按固定输入提交 `a47c16077f3a48ed6dd15b3e527d3dfd865ff296` 运行 `capture --portable-smoke` 和 `verify`。PREP-02 正常、继承 `-OO` 与 RP-006 三项均退出 0，匹配冻结构造输出。PREP-02 两种模式的直接和后代探针均在优化级别 0 实际触发失败断言。另对采集器、资源清单与收据导入运行 37 项单测，全部通过。
+
+同一检出提交的 [托管构造验收](https://github.com/qingranawa/M-RIA/actions/runs/51577998417) 提供 [Ubuntu 原始制品](https://github.com/qingranawa/M-RIA/actions/runs/51577998417/artifacts/17764368639) 及 [Windows 原始制品](https://github.com/qingranawa/M-RIA/actions/runs/51577998417/artifacts/17764388394)。核对服务端 ZIP SHA-256、ZIP 完整性、本次检出树 `f67a48473e89bd0d9c53dc60a28d0a523b1daff2` 及两边冻结原件 331/331。Mac 与两个托管平台的 PREP-02 13 个功能字段逐值一致，三项 stdout 在仅将 CRLF 转为 LF 后逐字节相同、stderr 均为空。保留未归一的原始输出，不把运行环境元数据差异抹去。
+
+这组对照支持冻结输入和构造程序的跨平台工程等价性。托管 Windows 制品声明 `HOSTED_PORTABLE_ONLY`，Mac 证据声明 `PORTABLE_SMOKE_ONLY`；两者都不证明项目指定 Windows 实机的来源、原件保管或核验者独立性。该机离线时可先用上述对照确认工程链路，不重复消耗托管资源；恢复后仍按第 1 节找真实原件，只补跑缺项。改用其他设备作为正式证据须另按现行协议审议。组织许可、真实案件、真人、实际盲评隔离、预登记与 GJ-1 正式裁定不因工程复验通过而改变。
