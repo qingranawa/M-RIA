@@ -31,7 +31,19 @@ jobs:
     steps:
       - name: Preserve full checks for PRs outside the existing integration path
         if: github.event.pull_request.head.ref != 'governance/integration' || github.event.pull_request.head.repo.id != github.event.repository.id || github.event.pull_request.draft
-        run: printf '%s\n' 'Full checks remain required. Shadow results never authorize a merge.'
+        env:
+          MRIA_EVENT_NUMBER: ${{ github.event.pull_request.number }}
+          MRIA_EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          MRIA_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          MRIA_EVENT_MERGE: ${{ github.sha }}
+        run: |
+          printf '%s\n' 'Full checks remain required. Shadow results never authorize a merge.'
+          lane=full
+          if [[ "$MRIA_EVENT_NUMBER" =~ ^[1-9][0-9]*$ && "$MRIA_EVENT_HEAD" =~ ^[0-9a-f]{40}$ && "$MRIA_EVENT_BASE" =~ ^[0-9a-f]{40}$ && "$MRIA_EVENT_MERGE" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '{"lane":"%s","source":"github_event_only","number":%s,"head":"%s","base":"%s","merge":"%s"}\n' "$lane" "$MRIA_EVENT_NUMBER" "$MRIA_EVENT_HEAD" "$MRIA_EVENT_BASE" "$MRIA_EVENT_MERGE"
+          else
+            printf '{"lane":"%s","source":"github_event_only","identity":"unavailable"}\n' "$lane"
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         if: github.event.pull_request.head.ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
         with:
