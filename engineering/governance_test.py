@@ -78,6 +78,9 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('IRRM/dev','governance/integration'))
 
     def test_ci_main_direct_workflow_pr(self):
+        self.assertTrue(g.valid_branch_path(
+            'ci/governance-documentation', 'main', pr=27, state='open', same_repository=True,
+            changed=['.github/workflows/governance-documentation.yml', '.github/workflows/acceptance.yml']))
         for head in ('ci/research-documentation', 'ci/更新文档检查'):
             with self.subTest(head=head):
                 self.assertTrue(g.valid_branch_path(
@@ -139,7 +142,10 @@ class GovernanceTest(unittest.TestCase):
 
     def test_ci_main_direct_fails_without_complete_allowed_paths(self):
         for paths in (None, [], ['.github/workflows/other.yml'],
-                      ['.github/workflows/acceptance.yml', '.github/workflows/docs.yml'],
+                      ['.github/workflows/governance-documentation.yaml'],
+                      ['.github/workflows/acceptance.yml', '.github/workflows/other.yml'],
+                      ['.github/workflows/governance-documentation.yml', 'engineering/governance_check.py'],
+                      ['.github/workflows/governance-documentation.yml', 'docs/governance/branch-management.md'],
                       ['.github/workflows/sub/docs.yml'], ['.github/workflows/docs.yaml.disabled'],
                       ['./.github/workflows/docs.yml'], ['/.github/workflows/docs.yml'],
                       ['.github/workflows/../workflows/docs.yml'], ['.github\\workflows\\docs.yml'],
@@ -455,6 +461,528 @@ class EngineeringStatusTest(unittest.TestCase):
                                               'started_at_utc': when}}])
                 self.assertIsNone(result['JR02_started'])
                 self.assertIsNone(result['JR02_started_at_utc'])
+
+
+
+class GovernanceDocumentationGateTest(unittest.TestCase):
+    DOC = 'docs/governance.md'
+    OTHER = 'docs/governance/development.md'
+    FROZEN = 'standards/example.md'
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.write(self.DOC, '# 治理\n\n## 1. 通则\n')
+        self.write(self.OTHER, '# 研发\n\n[正文](../governance.md#1-通则)\n')
+        self.write(self.FROZEN, '# Frozen\n')
+        for workflow in ('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'):
+            self.write('.github/workflows/' + workflow, '# trusted workflow fixture\n')
+        self.base = self.commit()
+        self.git('switch', '-qc', 'governance/integration')
+        self.repo = {'id': 7, 'full_name': 'fixture/project'}
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root, encoding='utf-8').strip()
+
+    def write(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(exist_ok=True, parents=True)
+        target.write_text(text, encoding='utf-8')
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('commit', '-qm', 'fixture update')
+        return self.git('rev-parse', 'HEAD')
+
+    def bind(self):
+        self.head = self.git('rev-parse', 'HEAD')
+        self.git('switch', '-q', 'main')
+        self.git('merge', '--no-ff', '-m', 'fixture test merge', self.head)
+        self.merge = self.git('rev-parse', 'HEAD')
+        self.git('switch', '-q', 'governance/integration')
+        self.event = {
+            'number': 83,
+            'repository': self.repo.copy(),
+            'pull_request': {
+                'number': 83, 'state': 'open', 'draft': False,
+                'head': {'ref': 'governance/integration', 'sha': self.head, 'repo': self.repo.copy()},
+                'base': {'ref': 'main', 'sha': self.base, 'repo': self.repo.copy()},
+            },
+        }
+        self.live = self.event['pull_request'].copy() | {'merge_commit_sha': self.merge, 'mergeable': True}
+        self.confirmed = self.git('rev-list', f'{self.base}..{self.head}').splitlines()
+
+    def read_pr(self, number):
+        self.assertEqual(number, 83)
+        return self.live
+
+    def read_commit(self, sha):
+        self.assertIn(sha, self.confirmed)
+        return {'sha': sha, 'commit': {'verification': {'verified': True, 'reason': 'valid'}}}
+
+    def evaluate(self, **overrides):
+        inputs = dict(root=self.root, event=self.event, repository=self.repo['full_name'],
+                      event_name='pull_request_target', trusted_base=self.base, merge=self.merge,
+                      original=self.base, frozen_count=1, read_pr=self.read_pr, read_commit=self.read_commit)
+        return g.evaluate_governance_documentation(**(inputs | overrides))
+
+    def make_document_update(self, text=None):
+        self.write(self.DOC, text or '# 治理\n\n## 1. 通则\n\n[研发](governance/development.md)\n')
+        self.commit()
+        self.bind()
+
+    def test_trusted_exact_pure_documentation(self):
+        self.make_document_update()
+        result = self.evaluate()
+        self.assertEqual(result['lane'], 'documentation', result)
+        self.assertEqual(result['verified_commits'], 1)
+        self.assertEqual(result['frozen_paths'], 1)
+        self.assertEqual(result['files'], [self.DOC])
+
+    def test_governance_source_does_not_authorize_new_merge_path(self):
+        self.make_document_update()
+        self.event['pull_request']['head']['ref'] = 'governance/alternate'
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_code_mixed_with_documentation_keeps_full_checks(self):
+        self.write(self.DOC, '# 新治理\n')
+        self.write('.github/workflows/docs.yml', 'name: unrelated workflow change\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_frozen_file_change_never_qualifies(self):
+        self.write(self.DOC, '# 新治理\n')
+        self.write(self.FROZEN, '# Changed frozen material\n')
+        self.commit()
+        self.bind()
+        self.assertNotEqual(self.evaluate()['lane'], 'documentation')
+
+    def test_rename_observes_unapproved_old_path(self):
+        self.git('mv', self.FROZEN, 'docs/governance/branch-inventory.md')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_deletion_with_incoming_link_keeps_full_controls(self):
+        self.git('rm', self.DOC)
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_unreferenced_document_removal_keeps_full_controls(self):
+        self.git('rm', self.OTHER)
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_allowed_to_allowed_rename_keeps_full_controls(self):
+        self.git('mv', self.OTHER, 'docs/governance/branch-inventory.md')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_fork_does_not_qualify(self):
+        self.make_document_update()
+        self.event['pull_request']['head']['repo'] = {'id': 8, 'full_name': 'other/project'}
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_missing_live_pr_snapshot_blocks(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(read_pr=lambda _: {})['lane'], 'blocked')
+
+    def test_stale_base_blocks(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(trusted_base=self.head)['lane'], 'blocked')
+
+    def test_stale_head_blocks(self):
+        self.make_document_update()
+        self.live = self.live | {'head': self.live['head'] | {'sha': self.base}}
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_non_merge_or_wrong_parent_blocks(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(merge=self.head)['lane'], 'blocked')
+
+    def test_unsigned_commit_blocks(self):
+        self.make_document_update()
+        def unsigned(sha):
+            return {'sha': sha, 'commit': {'verification': {'verified': False, 'reason': 'unsigned'}}}
+        self.assertEqual(self.evaluate(read_commit=unsigned)['lane'], 'blocked')
+
+    def test_missing_signature_on_earlier_commit_blocks(self):
+        self.write(self.DOC, '# 治理\n\n## 1. 通则\n\n第一项\n')
+        bad = self.commit()
+        self.make_document_update()
+        def one_unsigned(sha):
+            if sha == bad:
+                return {'sha': sha}
+            return self.read_commit(sha)
+        self.assertEqual(self.evaluate(read_commit=one_unsigned)['lane'], 'blocked')
+
+    def test_frozen_original_count_mismatch_blocks_pure_path(self):
+        self.make_document_update()
+        self.assertEqual(self.evaluate(frozen_count=2)['lane'], 'blocked')
+
+    def test_bad_numbering_blocks_pure_path(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n## 3. 协作\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_bad_markdown_blocks_pure_path(self):
+        self.make_document_update('# 治理\n\n### 1. 通则\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_missing_internal_anchor_blocks_pure_path(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[研发](governance/development.md#缺失)\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+
+    def test_preserves_existing_legacy_numbering_in_trusted_base(self):
+        self.write(self.DOC, '# 治理\n\n## 1. 通则\n\n### 3.1 旧规划\n')
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n### 3.1 旧规划\n\n补充说明。\n')
+        self.assertEqual(self.evaluate()['lane'], 'documentation', self.evaluate())
+
+    def test_folded_missing_internal_link_blocks(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](\n    governance/missing.md\n)\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_raw_html_internal_link_is_checked(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n<a href="governance/missing.md">缺失</a>\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_parenthesized_and_angle_space_links_are_checked(self):
+        self.write('docs/governance/example (copy).txt', 'fixture\n')
+        self.base = self.commit()
+        self.git('branch', '-f', 'main', self.base)
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[甲](governance/example%20(copy).txt)\n[乙](<governance/example (copy).txt>)\n')
+        self.assertEqual(self.evaluate()['lane'], 'documentation', self.evaluate())
+
+
+    def test_missing_link_with_balanced_parentheses_blocks(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](governance/(missing).md)\n')
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_intermediate_frozen_move_and_restore_are_not_pure(self):
+        self.git('mv', self.FROZEN, 'docs/governance/branch-inventory.md')
+        self.commit()
+        self.git('mv', 'docs/governance/branch-inventory.md', self.FROZEN)
+        self.commit()
+        self.make_document_update()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_intermediate_non_regular_document_mode_is_not_pure(self):
+        self.write('docs/governance/branch-inventory.md', '# 基线\n')
+        self.git('add', 'docs/governance/branch-inventory.md')
+        self.git('update-index', '--chmod=+x', 'docs/governance/branch-inventory.md')
+        self.git('commit', '-qm', 'fixture mode change')
+        self.git('rm', '--cached', 'docs/governance/branch-inventory.md')
+        (self.root / 'docs/governance/branch-inventory.md').unlink()
+        self.commit()
+        self.make_document_update()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+
+    def test_missing_container_reference_cannot_qualify(self):
+        for prefix in ('> ', '> - ', '1. ', '    > '):
+            with self.subTest(prefix=prefix):
+                self.assertNotIn('documentation', self.reference_result(prefix))
+
+    def reference_result(self, prefix):
+        # Each case must use its own Git graph.
+        fixture = GovernanceDocumentationGateTest()
+        fixture.setUp()
+        try:
+            fixture.make_document_update('# 治理\n\n## 1. 通则\n\n[名字][x]\n\n'+prefix+'[x]: missing.md\n')
+            return fixture.evaluate()['lane']
+        finally:
+            fixture.doCleanups()
+
+
+    def test_actual_governance_cli_without_pythonpath(self):
+        import os
+        env = dict(os.environ)
+        env.pop('PYTHONPATH', None)
+        sha = subprocess.check_output(['git','rev-parse','HEAD'], cwd=g.ROOT, text=True).strip()
+        with tempfile.TemporaryDirectory() as temp:
+            event_path = Path(temp) / 'event.json'
+            event_path.write_text(json.dumps({'repository':{'id':7,'full_name':'fixture/repo'},
+                'pull_request':{'head':{'ref':'ci/fixture'},'base':{'ref':'main','sha':sha}}}), encoding='utf-8')
+            env.update(GITHUB_REPOSITORY='fixture/repo',GITHUB_EVENT_PATH=str(event_path),
+                       GITHUB_EVENT_NAME='pull_request_target',GITHUB_SHA=sha,
+                       GITHUB_WORKFLOW_SHA=sha,MRIA_MERGE_SHA=sha,PYTHONDONTWRITEBYTECODE='1')
+            for args in (['-m','engineering','governance'],['engineering/governance_check.py'],
+                         ['-m','engineering.governance_check']):
+                with self.subTest(entry=args):
+                    proc=subprocess.run([sys.executable,*args,'--documentation-shadow'],cwd=g.ROOT,
+                                        env=env,text=True,capture_output=True)
+                    self.assertEqual(proc.returncode,0,proc.stderr)
+                    self.assertEqual(json.loads(proc.stdout)['lane'],'full')
+
+    def test_nested_list_links_images_and_html_do_not_bypass_missing_targets(self):
+        for nested in ('    - [资源](missing.md)', '    1. [资源](missing.md)',
+                       '    - ![图](missing.png)', '    - <a href="missing.md">资源</a>',
+                       '    [资源](missing.md)',
+                       '    - [资源](\n        missing.md\n      )',
+                       '    - <a\n      href="missing.md">资源</a>'):
+            with self.subTest(nested=nested):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n- 项目\n'+nested+'\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_rendered_nested_links_to_real_targets_are_accepted(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n- 项目\n    - [资源](governance/development.md)\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+    def test_nested_incoming_links_are_revalidated_from_unchanged_files(self):
+        for nested in ('- 项目\n    - [治理](../governance.md#1-通则)',
+                       '- 项目\n    - <a href="../governance.md#1-通则">治理</a>',
+                       '- [治理][go]\n\n    [go]: ../governance.md#1-通则',
+                       '- 项目\n    - [治理](\n        ../governance.md#1-通则\n      )',
+                       '- 项目\n    - <a\n      href="../governance.md#1-通则">治理</a>'):
+            with self.subTest(nested=nested):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.write(fixture.OTHER,'# 研发\n\n'+nested+'\n')
+                    fixture.base=fixture.commit()
+                    fixture.git('branch','-f','main',fixture.base)
+                    fixture.make_document_update('# 治理\n\n## 1. 新章\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_links_in_explicit_fenced_literal_code_remain_ignored(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n```md\n    - [资源](missing.md)\n```\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+
+    def test_invalid_backtick_fence_info_does_not_hide_live_links(self):
+        fence=chr(96)*3
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n'+fence+'bad'+chr(96)+'info\n[资源](missing.md)\n'+fence+'\n')
+        result=self.evaluate()
+        self.assertEqual(result['lane'],'blocked',result)
+        self.assertTrue(any('missing.md' in issue for issue in result['issues']),result)
+
+    def test_valid_tilde_fence_can_contain_backticks_in_info(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n~~~bad'+chr(96)+'info\n[资源](missing.md)\n~~~\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+
+    def test_unmatched_backtick_runs_do_not_hide_live_links(self):
+        for left,right in ((1,2),(2,3)):
+            with self.subTest(left=left,right=right):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n'+chr(96)*left+' [资源](missing.md) '+chr(96)*right+'\n')
+                    result=fixture.evaluate()
+                    self.assertEqual(result['lane'],'blocked',result)
+                    self.assertTrue(any('missing.md' in x for x in result['issues']))
+                finally:
+                    fixture.doCleanups()
+
+    def test_valid_inline_literal_links_and_html_remain_ignored(self):
+        tick=chr(96)
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n'+tick+'[资源](missing.md)'+tick+' '+tick+'<a href="missing.html">样本</a>'+tick+'\n')
+        self.assertEqual(self.evaluate()['lane'],'documentation',self.evaluate())
+
+    def test_uncertain_indented_code_link_defers_to_full_checks(self):
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n    [代码样本](missing.md)\n')
+        self.assertEqual(self.evaluate()['lane'],'full',self.evaluate())
+
+
+    def test_raw_html_and_other_complex_code_masking_cannot_hide_targets(self):
+        tick=chr(96)
+        samples=(
+            '<a title="'+tick+'" href="missing.md">资源</a> '+tick,
+            '<img alt="'+tick+'" src="missing.png"> '+tick,
+            '<span title="'+tick+'">正文</span> [资源](missing.md) '+tick,
+            chr(92)+tick+' [资源](missing.md) '+tick,
+            '[资源][x'+chr(92)+']]\n\n[x'+chr(92)+']]: missing.md',
+            '[资源](missing&#46;md)',
+            '[资源][多\n行]\n\n[多\n行]: missing.md',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n'+sample+'\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_complex_unmodified_sources_cannot_hide_incoming_anchor_changes(self):
+        tick=chr(96)
+        samples=(
+            '<a title="'+tick+'" href="../governance.md#1-通则">治理</a> '+tick,
+            '<span title="'+tick+'">正文</span> [治理](../governance.md#1-通则) '+tick,
+            chr(92)+tick+' [治理](../governance.md#1-通则) '+tick,
+            '[治理][x'+chr(92)+']]\n\n[x'+chr(92)+']]: ../governance.md#1-通则',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.write(fixture.OTHER,'# 研发\n\n'+sample+'\n')
+                    fixture.base=fixture.commit()
+                    fixture.git('branch','-f','main',fixture.base)
+                    fixture.make_document_update('# 治理\n\n## 1. 新章\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+
+    def test_valid_complex_entity_link_uses_full_not_false_block(self):
+        # GFM resolves this entity to a slash; the target really exists.
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](governance&#47;development.md)\n')
+        result=self.evaluate()
+        self.assertEqual(result['lane'],'full',result)
+        self.assertTrue(result['issues'],result)
+
+
+class OwnedDocumentationAcceptanceTest(unittest.TestCase):
+    def setUp(self):
+        self.checks = [
+            {'context': name, 'integration_id': 15368}
+            for name in ('M-RIA Documentation Gate', 'regression (ubuntu-latest)',
+                         'regression (windows-latest)')]
+        self.rule = {'type':'required_status_checks',
+                     'parameters':{'required_status_checks':self.checks,
+                                   'strict_required_status_checks_policy':True}}
+
+    def test_new_gate_and_both_original_checks_from_gitHub_actions_are_required(self):
+        self.assertTrue(g.owned_documentation_checks_required([self.rule]))
+
+    def test_missing_gate_or_either_regression_does_not_authorize(self):
+        for omitted in range(3):
+            with self.subTest(omitted=omitted):
+                checks = [c for i,c in enumerate(self.checks) if i != omitted]
+                self.assertFalse(g.owned_documentation_checks_required([
+                    self.rule | {'parameters': self.rule['parameters'] | {'required_status_checks':checks}}]))
+
+    def test_loose_missing_or_non_boolean_strict_policy_cannot_authorize(self):
+        for strict in (False, None, 0, 1, 'true'):
+            with self.subTest(strict=strict):
+                params = self.rule['parameters'] | {'strict_required_status_checks_policy':strict}
+                if strict is None:
+                    del params['strict_required_status_checks_policy']
+                self.assertFalse(g.owned_documentation_checks_required([self.rule | {'parameters':params}]))
+
+    def test_unrelated_strict_rule_does_not_authorize_loose_required_gate(self):
+        loose = self.rule | {'parameters':self.rule['parameters'] | {'strict_required_status_checks_policy':False}}
+        strict = self.rule | {'parameters':self.rule['parameters'] | {'required_status_checks':self.checks[1:]}}
+        self.assertFalse(g.owned_documentation_checks_required([loose, strict]))
+
+    def _ordinary_pr_run(self, *, rule=None, changed_after_rules=None, acceptance=True,
+                         change_workflow=False, stale_workflow=False, mismatched_merge=False):
+        # Real local commit/merge graph; only server metadata is simulated.
+        import contextlib
+        import io
+        import os
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        fixture = GovernanceDocumentationGateTest()
+        fixture.setUp()
+        try:
+            if change_workflow:
+                fixture.write('.github/workflows/governance-documentation.yml', '# changed workflow\n')
+                fixture.commit()
+            fixture.make_document_update()
+            workflow_sha = fixture.merge
+            fixture.git('checkout', '-q', '--detach', fixture.base)
+            if stale_workflow:
+                fixture.write('.github/workflows/governance-documentation.yml', '# different workflow\n')
+                workflow_sha = fixture.commit()
+                fixture.git('checkout', '-q', '--detach', fixture.base)
+            event_path = fixture.root / 'fixture-event.json'
+            event_path.write_text(json.dumps(fixture.event), encoding='utf-8')
+            output = fixture.root / 'fixture-output'
+            rule_seen = False
+            def open_api(request, timeout):
+                nonlocal rule_seen
+                url = request.full_url
+                if url.endswith('/rules/branches/main'):
+                    self.assertTrue(acceptance, 'shadow must not read activation rules')
+                    rule_seen = True
+                    value = [rule if rule is not None else self.rule]
+                elif '/pulls/' in url:
+                    value = copy.deepcopy(fixture.live)
+                    if rule_seen and changed_after_rules:
+                        if changed_after_rules in ('head','base'):
+                            value[changed_after_rules]['sha'] = 'f'*40
+                        else:
+                            value['merge_commit_sha'] = 'f'*40
+                elif '/commits/' in url:
+                    value = fixture.read_commit(url.rsplit('/',1)[-1])
+                else:
+                    self.fail('unexpected API request in fixture')
+                return io.BytesIO(json.dumps(value).encode('utf-8'))
+
+            evaluate = g.evaluate_governance_documentation
+            env = {'GITHUB_REPOSITORY':fixture.repo['full_name'],
+                   'GITHUB_EVENT_PATH':str(event_path), 'GITHUB_EVENT_NAME':'pull_request',
+                   'GITHUB_SHA':fixture.merge, 'MRIA_MERGE_SHA':'f'*40 if mismatched_merge else fixture.merge,
+                   'GITHUB_WORKFLOW_SHA':workflow_sha,
+                   'GITHUB_TOKEN':'fixture-only', 'GITHUB_OUTPUT':str(output)}
+            out = io.StringIO()
+            with patch.object(g, 'ROOT', fixture.root), patch.dict(os.environ, env), \
+                 patch('urllib.request.build_opener', return_value=SimpleNamespace(open=open_api)), \
+                 patch.object(g, 'evaluate_governance_documentation',
+                              side_effect=lambda **kw: evaluate(**kw, original=fixture.base,frozen_count=1)), \
+                 contextlib.redirect_stdout(out):
+                rc = g._run_documentation_shadow(acceptance=acceptance)
+            return rc, json.loads(out.getvalue()), output.read_text() if output.exists() else ''
+        finally:
+            fixture.doCleanups()
+
+    def test_regular_pr_entrypoint_emits_lane_only_after_strict_rules(self):
+        rc, outcome, output = self._ordinary_pr_run()
+        self.assertEqual((rc, outcome['lane'], output), (0, 'documentation', 'lane=documentation\n'))
+        params = self.rule['parameters'] | {'strict_required_status_checks_policy':False}
+        rc, outcome, output = self._ordinary_pr_run(rule=self.rule | {'parameters':params})
+        self.assertEqual((rc, outcome['lane'], output), (0, 'full', ''))
+
+    def test_regular_pr_base_head_or_merge_advance_after_rules_read_blocks(self):
+        for changed in ('head','base','merge'):
+            with self.subTest(changed=changed):
+                rc, outcome, output = self._ordinary_pr_run(changed_after_rules=changed)
+                self.assertEqual((rc, outcome['lane'], output), (1, 'blocked', ''))
+
+    def test_regular_pr_shadow_is_read_only_and_never_authorizes_skips(self):
+        rc, outcome, output = self._ordinary_pr_run(acceptance=False)
+        self.assertEqual((rc, outcome['lane'], output), (0, 'documentation', ''))
+
+    def test_regular_pr_shadow_with_workflow_change_defaults_to_full(self):
+        rc, outcome, output = self._ordinary_pr_run(acceptance=False, change_workflow=True)
+        self.assertEqual((rc, outcome['lane'], output), (0, 'full', ''))
+
+    def test_actual_workflow_file_must_match_trusted_base_in_both_modes(self):
+        for acceptance in (False, True):
+            with self.subTest(acceptance=acceptance):
+                rc, outcome, output = self._ordinary_pr_run(acceptance=acceptance, stale_workflow=True)
+                self.assertEqual((rc, outcome['lane'], output), (1, 'blocked', ''))
+
+    def test_regular_pr_shadow_rejects_mismatched_github_sha(self):
+        rc, outcome, output = self._ordinary_pr_run(acceptance=False, mismatched_merge=True)
+        self.assertEqual((rc, outcome['lane'], output), (1, 'blocked', ''))
+
+    def test_unpinned_or_other_app_source_does_not_authorize(self):
+        self.checks[0]['integration_id'] = 9876
+        self.assertFalse(g.owned_documentation_checks_required([self.rule]))
+
 
 if __name__ == '__main__':
     unittest.main()
