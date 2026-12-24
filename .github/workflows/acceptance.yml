@@ -359,6 +359,7 @@ jobs:
           Set-Content -Path engine-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
       - name: v0.0.3 构造模块回归（仅托管测试，不代替本机或实证验收）
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: python
         working-directory: ${{ github.workspace }}
         env:
