@@ -193,6 +193,38 @@
         "independent_reviewer_status": "pending_confirmation",
         "resource_accounting_status": "pending_lock",
         "activation_status": "not_started"
+      },
+      "activation_preparation": {
+        "status": "approved_pending_registration_and_actual_start",
+        "record": "modules/RICM/reviews/ricm-1-activation-readiness-2026-12-24.md",
+        "authorization_utc": "2026-12-24T14:35:03Z",
+        "actor": "清然",
+        "research_lead": "清然",
+        "independent_technical_review": {
+          "role": "独立 Sol Ultra Dot 技术复核",
+          "accepted_utc": "2026-12-24T14:22:24Z",
+          "status": "accepted_duty_only",
+          "human_scientific_review_substituted": false,
+          "recusal_on_own_contributions": true,
+          "role_id": "RICM1-independent-tech-review-01",
+          "conflict_disclosure_utc": "2026-12-24T14:40:56Z",
+          "conflict_disclosure_scope": "未参与实际实施和被审成果；启动前只读治理/计量建议由未参与者另审；不得复核自身参与事项；共享模型、平台和部分上下文限制；不具科学裁定权"
+        },
+        "resource_lock": {
+          "status": "confirmed",
+          "ai_cap_seconds": 28800,
+          "execution_ceiling_seconds": 21600,
+          "independent_technical_review_reserve_seconds": 7200,
+          "person_cap_seconds": 43200,
+          "external_purchase_cny_limit": 0,
+          "seconds_per_ai_equivalent_hour": 3600,
+          "parallel_workflow_sum": true,
+          "unverified_activity": "pause_no_zero_imputation",
+          "resource_balance_status": "not_started_not_settled"
+        },
+        "evidence_scope": "历史冻结原件、可公开访问且许可适合的规范和学术文献、非真实假设例示及协议设计",
+        "activation_status": "not_started",
+        "actual_start_utc": null
       }
     }
   ],
@@ -223,6 +255,33 @@
       "path": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md",
       "commit": "b0a6226df168b782d35c174708a57e9255de2c92",
       "scope": "历史框架及迁移快照"
+    },
+    {
+      "module": "RICM",
+      "series": "CORE",
+      "version": "M-RIA v0.1 / IRRM v0.3",
+      "proposal": "historical-framework",
+      "path": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md",
+      "commit": "b0a6226df168b782d35c174708a57e9255de2c92",
+      "scope": "第九章历史构念与等级的原件依据；不授予候选计算或实验"
+    },
+    {
+      "module": "RICM",
+      "series": "IRRM",
+      "version": "v0.3",
+      "proposal": "RP-004",
+      "path": "proposals/RP-004/v0.3/irrm_engine.py",
+      "commit": "b0a6226df168b782d35c174708a57e9255de2c92",
+      "scope": "仅历史区间汇总方法比较依据，非模型计算依赖；不得移植 IRRM 参数"
+    },
+    {
+      "module": "RICM",
+      "series": "IRRM",
+      "version": "v0.3",
+      "proposal": "RP-004",
+      "path": "proposals/RP-004/v0.3/validate.py",
+      "commit": "b0a6226df168b782d35c174708a57e9255de2c92",
+      "scope": "仅历史构造验证范围及原检查依据，不授权新实验"
     }
   ],
   "series_controls": {
@@ -239,8 +298,16 @@
       "evidence": "docs/research-directions.md"
     },
     "RICM": {
-      "state": "existing",
-      "evidence": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md"
+      "state": "approved",
+      "evidence": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md",
+      "decision": {
+        "id": "R-RICM-001-v0.1-RICM-1-activation-approval-20261224",
+        "status": "approved",
+        "actor": "清然",
+        "date": "2026-12-24",
+        "scope": "RICM-1 第一阶段：定义、测量规程和比较设计；登记启动准备，实际开工另记。",
+        "path": "modules/RICM/reviews/ricm-1-activation-readiness-2026-12-24.md"
+      }
     },
     "G2": {
       "state": "reserve",
