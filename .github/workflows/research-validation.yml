@@ -1,0 +1,85 @@
+name: 研究验证基础设施
+
+on:
+  pull_request:
+    paths:
+      - 'engineering/research_validation/**'
+      - 'engineering/model_contract.py'
+      - 'engineering/v003_registry.py'
+      - 'engineering/v003_platform.py'
+      - 'docs/research-validation-infrastructure.md'
+      - '.github/workflows/research-validation.yml'
+  push:
+    branches: ['research-validation/**']
+    paths:
+      - 'engineering/research_validation/**'
+      - 'engineering/model_contract.py'
+      - 'engineering/v003_registry.py'
+      - 'engineering/v003_platform.py'
+      - 'docs/research-validation-infrastructure.md'
+      - '.github/workflows/research-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  engineering-fixtures:
+    name: 验证工程夹具 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: 八类工程夹具、断点复验与分区隔离
+        run: python -m unittest discover -v -s engineering/research_validation/tests
+      - name: CORE 与 ENG 现有契约兼容
+        run: python -m unittest -v engineering.model_contract_test engineering.v003_registry_test engineering.v003_platform_test
+      - name: 检验公开 CLI 入口及复算结果
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+          from tempfile import TemporaryDirectory
+
+          cli = [sys.executable, "-m", "engineering.research_validation"]
+          with TemporaryDirectory(prefix="mria-validation-ci-") as temp:
+              root = Path(temp) / "demo"
+              args = ["--workdir", str(root / "plan"), "--partition", "validation",
+                      "--dataset", str(root / "datasets" / "validation.jsonl")]
+              result = json.loads(subprocess.check_output(cli + ["demo", "--out", str(root)]))
+              args += ["--lock-sha256", result["lock_sha256"],
+                       "--result-sha256", result["result_sha256"],
+                       "--ledger-sha256", result["ledger_sha256"]]
+              receipt = json.loads(subprocess.check_output(cli + ["verify"] + args))
+              if (receipt != result or result["completed"] != 4 or result["expected"] != 4
+                      or result["scope"] != "engineering-fixture" or result["scientific_result"]
+                      or not result["trusted_complete"]):
+                  raise SystemExit("fixture reproduction/verification failed")
+              print(json.dumps(receipt, ensure_ascii=True, sort_keys=True))
+
+
+  research-validation-gate:
+    name: Research Validation Gate
+    if: always()
+    needs: [engineering-fixtures]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both fixture jobs
+        env:
+          FIXTURE_RESULT: ${{ needs.engineering-fixtures.result }}
+        run: test "$FIXTURE_RESULT" = success
