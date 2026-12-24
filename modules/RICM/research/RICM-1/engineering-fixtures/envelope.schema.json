@@ -1,0 +1,800 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RICM-1 non-executable engineering fixture envelope, v0.1",
+  "description": "Non-executable engineering fixture shape subset only; neither full measurement contract nor model authorization. BOUNDED and OUT_OF_SCOPE and unsupplied complete comparison/endpoint/directional identities are not representable; do not silently coerce them.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/input"
+    },
+    {
+      "$ref": "#/$defs/receipt"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$",
+      "maxLength": 96
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 64
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "maxLength": 40
+    },
+    "utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "maxLength": 20
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048576
+    },
+    "exact_decimal": {
+      "type": "string",
+      "pattern": "^(?:0|-?(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9]))$",
+      "maxLength": 128
+    },
+    "exact_count": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)$",
+      "maxLength": 128
+    },
+    "refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "count"
+            },
+            "exact": {
+              "$ref": "#/$defs/exact_count"
+            },
+            "unit": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "exact",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "decimal"
+            },
+            "exact": {
+              "$ref": "#/$defs/exact_decimal"
+            },
+            "unit": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "exact",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "label"
+            },
+            "label": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "alternative": {
+      "type": "object",
+      "properties": {
+        "alternative_id": {
+          "$ref": "#/$defs/id"
+        },
+        "value": {
+          "$ref": "#/$defs/value"
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/refs"
+        }
+      },
+      "required": [
+        "alternative_id",
+        "value",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "measurement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "known"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            },
+            "evidence_ids": {
+              "$ref": "#/$defs/refs"
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unknown"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "reason",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "conflict"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "alternatives": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/alternative"
+              },
+              "minItems": 2,
+              "maxItems": 32
+            }
+          },
+          "required": [
+            "state",
+            "reason",
+            "alternatives"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "not_applicable"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "applicability_rule_evidence_id": {
+              "$ref": "#/$defs/id"
+            },
+            "evidence_ids": {
+              "$ref": "#/$defs/refs"
+            }
+          },
+          "required": [
+            "state",
+            "reason",
+            "applicability_rule_evidence_id",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/id"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "fixture_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "sha256",
+        "fixture_text"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "source_id": {
+          "$ref": "#/$defs/id"
+        },
+        "start_byte": {
+          "$ref": "#/$defs/offset"
+        },
+        "end_byte_exclusive": {
+          "$ref": "#/$defs/offset"
+        },
+        "excerpt_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "kind": {
+          "enum": [
+            "fixture-text",
+            "fixture-assumption"
+          ]
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "evidence_id",
+        "source_id",
+        "start_byte",
+        "end_byte_exclusive",
+        "excerpt_sha256",
+        "kind",
+        "claim"
+      ],
+      "additionalProperties": false
+    },
+    "rule_pin": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/id"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "membership_rule_evidence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "membership_scheme_version": {
+          "$ref": "#/$defs/id"
+        },
+        "overlap_state": {
+          "enum": [
+            "disjoint_declared",
+            "overlap_declared",
+            "unknown"
+          ]
+        },
+        "denominator": {
+          "$ref": "#/$defs/measurement"
+        }
+      },
+      "required": [
+        "group_id",
+        "membership_rule_evidence_id",
+        "membership_scheme_version",
+        "overlap_state",
+        "denominator"
+      ],
+      "additionalProperties": false
+    },
+    "consequence": {
+      "type": "object",
+      "properties": {
+        "consequence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "group_ids": {
+          "$ref": "#/$defs/refs"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "direction": {
+          "enum": [
+            "burden",
+            "benefit",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/refs"
+        }
+      },
+      "required": [
+        "consequence_id",
+        "group_ids",
+        "description",
+        "direction",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "observation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "consequence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "dimension": {
+          "enum": [
+            "people_distribution",
+            "scope",
+            "restriction_intensity",
+            "duration",
+            "implementation_cost",
+            "reversibility"
+          ]
+        },
+        "facet": {
+          "$ref": "#/$defs/id"
+        },
+        "measurement": {
+          "$ref": "#/$defs/measurement"
+        }
+      },
+      "required": [
+        "observation_id",
+        "consequence_id",
+        "group_id",
+        "dimension",
+        "facet",
+        "measurement"
+      ],
+      "additionalProperties": false
+    },
+    "combination": {
+      "type": "object",
+      "properties": {
+        "combination_id": {
+          "$ref": "#/$defs/id"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "observation_id": {
+                "$ref": "#/$defs/id"
+              },
+              "alternative_id": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "observation_id",
+              "alternative_id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "basis_evidence_ids": {
+          "$ref": "#/$defs/refs"
+        }
+      },
+      "required": [
+        "combination_id",
+        "assignments",
+        "basis_evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "joint_declaration": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "not_provided"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unreviewed_declared_combinations"
+            },
+            "observation_ids": {
+              "$ref": "#/$defs/refs"
+            },
+            "combinations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/combination"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            }
+          },
+          "required": [
+            "state",
+            "observation_ids",
+            "combinations"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "locks": {
+      "type": "object",
+      "properties": {
+        "input_commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "proposal_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "comparison_config_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "authorization_receipt_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "scope": {
+          "const": "RICM1-engineering-interface-only"
+        },
+        "data_permission": {
+          "const": "public_synthetic_fixture_only"
+        }
+      },
+      "required": [
+        "input_commit",
+        "proposal_sha256",
+        "comparison_config_sha256",
+        "authorization_receipt_sha256",
+        "scope",
+        "data_permission"
+      ],
+      "additionalProperties": false
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "RICM1-ENGINEERING-ENVELOPE/0.1"
+        },
+        "kind": {
+          "const": "measurement-input"
+        },
+        "scope": {
+          "const": "engineering-fixture"
+        },
+        "execution": {
+          "const": "NOT_AUTHORIZED"
+        },
+        "locks": {
+          "$ref": "#/$defs/locks"
+        },
+        "comparison": {
+          "type": "object",
+          "properties": {
+            "comparison_id": {
+              "$ref": "#/$defs/id"
+            },
+            "family_id": {
+              "$ref": "#/$defs/id"
+            },
+            "organization_id": {
+              "$ref": "#/$defs/id"
+            },
+            "proposed_rule": {
+              "$ref": "#/$defs/rule_pin"
+            },
+            "baseline": {
+              "$ref": "#/$defs/rule_pin"
+            },
+            "window_start_utc": {
+              "$ref": "#/$defs/utc"
+            },
+            "window_end_utc": {
+              "$ref": "#/$defs/utc"
+            },
+            "implementation_assumption_evidence_id": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "comparison_id",
+            "family_id",
+            "organization_id",
+            "proposed_rule",
+            "baseline",
+            "window_start_utc",
+            "window_end_utc",
+            "implementation_assumption_evidence_id"
+          ],
+          "additionalProperties": false
+        },
+        "evidence_layer": {
+          "type": "object",
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/source"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/evidence"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            }
+          },
+          "required": [
+            "sources",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        "impact_layer": {
+          "type": "object",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/group"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            "consequences": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/consequence"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            "observations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/observation"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            "joint_declaration": {
+              "$ref": "#/$defs/joint_declaration"
+            }
+          },
+          "required": [
+            "groups",
+            "consequences",
+            "observations",
+            "joint_declaration"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "format",
+        "kind",
+        "scope",
+        "execution",
+        "locks",
+        "comparison",
+        "evidence_layer",
+        "impact_layer"
+      ],
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "RICM1-ENGINEERING-ENVELOPE/0.1"
+        },
+        "kind": {
+          "const": "non-evaluation-receipt"
+        },
+        "scope": {
+          "const": "engineering-fixture"
+        },
+        "execution": {
+          "const": "NOT_AUTHORIZED"
+        },
+        "input_raw_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "locks": {
+          "$ref": "#/$defs/locks"
+        },
+        "evidence_layer": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "NOT_ADJUDICATED"
+            },
+            "referenced_evidence_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "referenced_evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "impact_layer": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "NOT_EVALUATED"
+            },
+            "compatible_levels": {
+              "const": null
+            }
+          },
+          "required": [
+            "state",
+            "compatible_levels"
+          ],
+          "additionalProperties": false
+        },
+        "procedure_layer": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "NOT_DETERMINED"
+            },
+            "recommendation": {
+              "const": null
+            }
+          },
+          "required": [
+            "state",
+            "recommendation"
+          ],
+          "additionalProperties": false
+        },
+        "authorization": {
+          "type": "object",
+          "properties": {
+            "executable": {
+              "const": false
+            },
+            "authorized_for_real_use": {
+              "const": false
+            },
+            "scientific_result": {
+              "const": false
+            }
+          },
+          "required": [
+            "executable",
+            "authorized_for_real_use",
+            "scientific_result"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "format",
+        "kind",
+        "scope",
+        "execution",
+        "input_raw_sha256",
+        "locks",
+        "evidence_layer",
+        "impact_layer",
+        "procedure_layer",
+        "authorization"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

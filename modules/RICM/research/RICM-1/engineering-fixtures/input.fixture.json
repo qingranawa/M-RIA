@@ -1,0 +1,318 @@
+{
+  "format": "RICM1-ENGINEERING-ENVELOPE/0.1",
+  "kind": "measurement-input",
+  "scope": "engineering-fixture",
+  "execution": "NOT_AUTHORIZED",
+  "locks": {
+    "input_commit": "4629513f1adb53bc8565f57e92317713d95bca2d",
+    "proposal_sha256": "28a447727c1a7c9fc2e86eb422c16860e4ddc753585fcae998f5d949e2133f09",
+    "authorization_receipt_sha256": "47c8619edef51dad2d7c2ecf7c1030dbe2c38256efffad732f76dbcf58f95004",
+    "scope": "RICM1-engineering-interface-only",
+    "data_permission": "public_synthetic_fixture_only",
+    "comparison_config_sha256": "75f7f975fcf8a9606565e12c06289190fcefee8faf3f8869ee61c2178ef774e4"
+  },
+  "comparison": {
+    "comparison_id": "fixture-comparison-1",
+    "family_id": "fixture-family-1",
+    "organization_id": "fixture-org",
+    "proposed_rule": {
+      "source_id": "src-rule",
+      "version": "fixture-v1",
+      "sha256": "baf4e70ded0833741da090563a4b715a484dd20cd67ff456b422b267b88e08fd"
+    },
+    "baseline": {
+      "source_id": "src-base",
+      "version": "fixture-v1",
+      "sha256": "0319b451879d816bf2f1c02a184d5dce2fc945a8df82d73d276e740e04299d57"
+    },
+    "window_start_utc": "2030-01-01T00:00:00Z",
+    "window_end_utc": "2030-01-02T00:00:00Z",
+    "implementation_assumption_evidence_id": "E-assume"
+  },
+  "evidence_layer": {
+    "sources": [
+      {
+        "source_id": "src-base",
+        "version": "fixture-v1",
+        "sha256": "0319b451879d816bf2f1c02a184d5dce2fc945a8df82d73d276e740e04299d57",
+        "fixture_text": "Fixture baseline: item A has label old.\n"
+      },
+      {
+        "source_id": "src-rule",
+        "version": "fixture-v1",
+        "sha256": "baf4e70ded0833741da090563a4b715a484dd20cd67ff456b422b267b88e08fd",
+        "fixture_text": "Fixture proposal: item A has label new.\n"
+      },
+      {
+        "source_id": "src-pop",
+        "version": "fixture-v1",
+        "sha256": "94a874c445a79191e89eda7a9d4563b9da618d8884c4606fc2a2d78383409619",
+        "fixture_text": "Fixture only: group A denominator twelve abstract tokens.\n"
+      },
+      {
+        "source_id": "src-a",
+        "version": "fixture-v1",
+        "sha256": "ffed4303e9fde300123725bf35a4f977f85ea723675861c07f492667da127690",
+        "fixture_text": "Fixture claim A: slots have values 2 and 4.\n"
+      },
+      {
+        "source_id": "src-b",
+        "version": "fixture-v1",
+        "sha256": "68e93d0d2a45bd62fd75030859026629decc5372bfeb2fee741a4f6c6ffd7b13",
+        "fixture_text": "Fixture claim B: slots have values 3 and 5.\n"
+      },
+      {
+        "source_id": "src-assume",
+        "version": "fixture-v1",
+        "sha256": "b43b7560b2b9f2029a6e870cd78ddae02aca06a42fbbbf763a0e948a77d0d245",
+        "fixture_text": "Fixture assumption: only a symbolic transport case.\n"
+      },
+      {
+        "source_id": "src-na",
+        "version": "fixture-v1",
+        "sha256": "d4878a6e0ea723bb7f0cd6c8d75b2864e77c4380e6c271b9b0a393a8dd86d815",
+        "fixture_text": "Fixture declaration: currency-conversion rate has no monetary currency pair when the recorded attribute is expressed only in time units.\n"
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "E-base",
+        "source_id": "src-base",
+        "start_byte": 0,
+        "end_byte_exclusive": 40,
+        "excerpt_sha256": "0319b451879d816bf2f1c02a184d5dce2fc945a8df82d73d276e740e04299d57",
+        "kind": "fixture-text",
+        "claim": "symbolic base"
+      },
+      {
+        "evidence_id": "E-rule",
+        "source_id": "src-rule",
+        "start_byte": 0,
+        "end_byte_exclusive": 40,
+        "excerpt_sha256": "baf4e70ded0833741da090563a4b715a484dd20cd67ff456b422b267b88e08fd",
+        "kind": "fixture-text",
+        "claim": "symbolic proposal"
+      },
+      {
+        "evidence_id": "E-pop",
+        "source_id": "src-pop",
+        "start_byte": 0,
+        "end_byte_exclusive": 58,
+        "excerpt_sha256": "94a874c445a79191e89eda7a9d4563b9da618d8884c4606fc2a2d78383409619",
+        "kind": "fixture-text",
+        "claim": "denominator and membership fixture"
+      },
+      {
+        "evidence_id": "E-a",
+        "source_id": "src-a",
+        "start_byte": 0,
+        "end_byte_exclusive": 44,
+        "excerpt_sha256": "ffed4303e9fde300123725bf35a4f977f85ea723675861c07f492667da127690",
+        "kind": "fixture-text",
+        "claim": "two slot transport alternatives A"
+      },
+      {
+        "evidence_id": "E-b",
+        "source_id": "src-b",
+        "start_byte": 0,
+        "end_byte_exclusive": 44,
+        "excerpt_sha256": "68e93d0d2a45bd62fd75030859026629decc5372bfeb2fee741a4f6c6ffd7b13",
+        "kind": "fixture-text",
+        "claim": "two slot transport alternatives B"
+      },
+      {
+        "evidence_id": "E-assume",
+        "source_id": "src-assume",
+        "start_byte": 0,
+        "end_byte_exclusive": 52,
+        "excerpt_sha256": "b43b7560b2b9f2029a6e870cd78ddae02aca06a42fbbbf763a0e948a77d0d245",
+        "kind": "fixture-assumption",
+        "claim": "literal comparison assumption"
+      },
+      {
+        "evidence_id": "E-na",
+        "source_id": "src-na",
+        "start_byte": 0,
+        "end_byte_exclusive": 137,
+        "excerpt_sha256": "d4878a6e0ea723bb7f0cd6c8d75b2864e77c4380e6c271b9b0a393a8dd86d815",
+        "kind": "fixture-text",
+        "claim": "This fixture attribute is undefined without a currency pair; not evidence of zero cost or scope exclusion."
+      }
+    ]
+  },
+  "impact_layer": {
+    "groups": [
+      {
+        "group_id": "group-A",
+        "membership_rule_evidence_id": "E-pop",
+        "membership_scheme_version": "fixture-v1",
+        "overlap_state": "unknown",
+        "denominator": {
+          "state": "known",
+          "value": {
+            "kind": "count",
+            "exact": "12",
+            "unit": "fixture-token"
+          },
+          "evidence_ids": [
+            "E-pop"
+          ]
+        }
+      }
+    ],
+    "consequences": [
+      {
+        "consequence_id": "C-1",
+        "group_ids": [
+          "group-A"
+        ],
+        "description": "Symbolic unadjudicated transport record; not an impact finding.",
+        "direction": "unknown",
+        "evidence_ids": [
+          "E-rule",
+          "E-base"
+        ]
+      }
+    ],
+    "observations": [
+      {
+        "observation_id": "O-people",
+        "consequence_id": "C-1",
+        "group_id": "group-A",
+        "dimension": "people_distribution",
+        "facet": "slot-1",
+        "measurement": {
+          "state": "conflict",
+          "reason": "Two fixture strings differ; no adjudication.",
+          "alternatives": [
+            {
+              "alternative_id": "A",
+              "value": {
+                "kind": "count",
+                "exact": "2",
+                "unit": "fixture-token"
+              },
+              "evidence_ids": [
+                "E-a"
+              ]
+            },
+            {
+              "alternative_id": "B",
+              "value": {
+                "kind": "count",
+                "exact": "3",
+                "unit": "fixture-token"
+              },
+              "evidence_ids": [
+                "E-b"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "observation_id": "O-time",
+        "consequence_id": "C-1",
+        "group_id": "group-A",
+        "dimension": "duration",
+        "facet": "slot-2",
+        "measurement": {
+          "state": "conflict",
+          "reason": "Two fixture strings differ; no adjudication.",
+          "alternatives": [
+            {
+              "alternative_id": "A",
+              "value": {
+                "kind": "count",
+                "exact": "4",
+                "unit": "fixture-tick"
+              },
+              "evidence_ids": [
+                "E-a"
+              ]
+            },
+            {
+              "alternative_id": "B",
+              "value": {
+                "kind": "count",
+                "exact": "5",
+                "unit": "fixture-tick"
+              },
+              "evidence_ids": [
+                "E-b"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "observation_id": "O-strength",
+        "consequence_id": "C-1",
+        "group_id": "group-A",
+        "dimension": "restriction_intensity",
+        "facet": "slot-U",
+        "measurement": {
+          "state": "unknown",
+          "reason": "No fixture evidence supplied.",
+          "evidence_ids": []
+        }
+      },
+      {
+        "observation_id": "O-na",
+        "consequence_id": "C-1",
+        "group_id": "group-A",
+        "dimension": "implementation_cost",
+        "facet": "currency-conversion-rate",
+        "measurement": {
+          "state": "not_applicable",
+          "reason": "Currency-conversion rate is not meaningful for the time-only attribute; no monetary currency pair exists; no zero-cost conclusion.",
+          "applicability_rule_evidence_id": "E-na",
+          "evidence_ids": [
+            "E-na"
+          ]
+        }
+      }
+    ],
+    "joint_declaration": {
+      "state": "unreviewed_declared_combinations",
+      "observation_ids": [
+        "O-people",
+        "O-time"
+      ],
+      "combinations": [
+        {
+          "combination_id": "fixture-A",
+          "assignments": [
+            {
+              "observation_id": "O-people",
+              "alternative_id": "A"
+            },
+            {
+              "observation_id": "O-time",
+              "alternative_id": "A"
+            }
+          ],
+          "basis_evidence_ids": [
+            "E-a"
+          ]
+        },
+        {
+          "combination_id": "fixture-B",
+          "assignments": [
+            {
+              "observation_id": "O-people",
+              "alternative_id": "B"
+            },
+            {
+              "observation_id": "O-time",
+              "alternative_id": "B"
+            }
+          ],
+          "basis_evidence_ids": [
+            "E-b"
+          ]
+        }
+      ]
+    }
+  }
+}
