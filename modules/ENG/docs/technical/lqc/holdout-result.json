@@ -1,0 +1,738 @@
+{
+  "by_document_type": {
+    "governance": {
+      "accuracy": 0.7,
+      "excluded": 1,
+      "f1": 0.4,
+      "false_negative_rate": 0.75,
+      "false_positive_rate": 0.0,
+      "fn": 3,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.25,
+      "tn": 6,
+      "total": 11,
+      "tp": 1
+    },
+    "overview": {
+      "accuracy": 0.8,
+      "excluded": 0,
+      "f1": 0.666667,
+      "false_negative_rate": 0.5,
+      "false_positive_rate": 0.0,
+      "fn": 3,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "tn": 9,
+      "total": 15,
+      "tp": 3
+    },
+    "release": {
+      "accuracy": 0.75,
+      "excluded": 0,
+      "f1": 0.666667,
+      "false_negative_rate": 0.5,
+      "false_positive_rate": 0.0,
+      "fn": 3,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "tn": 6,
+      "total": 12,
+      "tp": 3
+    },
+    "research": {
+      "accuracy": 0.75,
+      "excluded": 1,
+      "f1": 0.666667,
+      "false_negative_rate": 0.5,
+      "false_positive_rate": 0.0,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "tn": 4,
+      "total": 9,
+      "tp": 2
+    },
+    "technical": {
+      "accuracy": 0.75,
+      "excluded": 0,
+      "f1": 0.6,
+      "false_negative_rate": 0.571429,
+      "false_positive_rate": 0.0,
+      "fn": 4,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.428571,
+      "tn": 9,
+      "total": 16,
+      "tp": 3
+    }
+  },
+  "by_language": {
+    "en": {
+      "accuracy": 0.785714,
+      "excluded": 0,
+      "f1": 0.666667,
+      "false_negative_rate": 0.5,
+      "false_positive_rate": 0.0,
+      "fn": 6,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.5,
+      "tn": 16,
+      "total": 28,
+      "tp": 6
+    },
+    "zh": {
+      "accuracy": 0.727273,
+      "excluded": 2,
+      "f1": 0.571429,
+      "false_negative_rate": 0.6,
+      "false_positive_rate": 0.0,
+      "fn": 9,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.4,
+      "tn": 18,
+      "total": 35,
+      "tp": 6
+    }
+  },
+  "by_origin": {
+    "contrast_control": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": null,
+      "tn": 8,
+      "total": 8,
+      "tp": 0
+    },
+    "counterfactual": {
+      "accuracy": 0.461538,
+      "excluded": 0,
+      "f1": 0.631579,
+      "false_negative_rate": 0.538462,
+      "false_positive_rate": null,
+      "fn": 14,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 0.461538,
+      "tn": 0,
+      "total": 26,
+      "tp": 12
+    },
+    "repo_excerpt": {
+      "accuracy": 0.962963,
+      "excluded": 2,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "fn": 1,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 26,
+      "total": 29,
+      "tp": 0
+    }
+  },
+  "check": "MQG / LQC",
+  "counterfactuals_by_feature": {
+    "defense": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 2
+    },
+    "defense-alias": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 0
+    },
+    "evasion": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 2
+    },
+    "evasion-alias": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 0
+    },
+    "filler": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 2
+    },
+    "filler-alias": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 0
+    },
+    "independent-overreach": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 1,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 1,
+      "tp": 0
+    },
+    "overreach": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 2
+    },
+    "overreach-alias": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 0
+    },
+    "pseudo-rigor": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 1,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 1,
+      "tp": 0
+    },
+    "repeat": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 2
+    },
+    "repeat-alias": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 0
+    },
+    "summary": {
+      "accuracy": 1.0,
+      "excluded": 0,
+      "f1": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "fn": 0,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 2
+    },
+    "summary-alias": {
+      "accuracy": 0.0,
+      "excluded": 0,
+      "f1": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "fn": 2,
+      "fp": 0,
+      "human_verified": 0,
+      "precision": null,
+      "recall": 0.0,
+      "tn": 0,
+      "total": 2,
+      "tp": 0
+    }
+  },
+  "overall": {
+    "accuracy": 0.754098,
+    "excluded": 2,
+    "f1": 0.615385,
+    "false_negative_rate": 0.555556,
+    "false_positive_rate": 0.0,
+    "fn": 15,
+    "fp": 0,
+    "human_verified": 0,
+    "precision": 1.0,
+    "recall": 0.444444,
+    "tn": 34,
+    "total": 63,
+    "tp": 12
+  },
+  "per_sample": [
+    {
+      "actionable": false,
+      "id": "landing-pages:README.en.md:9",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.en.md:11",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.en.md:24",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.en.md:53",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.md:15",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.md:31",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.md:63",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "release:docs/releases/v0.0.3-engineering.md:5",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "release:docs/releases/v0.0.3-engineering.md:15",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "release:docs/releases/v0.0.3-engineering.md:32",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "release:docs/releases/v0.0.3-engineering.md:38",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "ci-validation:docs/ci/checks.md:3",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "ci-validation:docs/ci/checks.md:35",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "ci-validation:research/validation/README.md:14",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "ci-validation:research/validation/README.md:16",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "ci-validation:research/validation/README.md:18",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "security-policy:SECURITY.md:3",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "security-policy:SECURITY.md:13",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "security-policy:SECURITY.md:15",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "research-governance:docs/governance/research-validation.md:7",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "research-governance:docs/governance/research-validation.md:26",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "research-governance:docs/governance/research-validation.md:31",
+      "warnings": []
+    },
+    {
+      "actionable": null,
+      "id": "research-governance:docs/governance/research-validation.md:57",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "contract:docs/core-model-contract.md:3",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "contract:docs/core-model-contract.md:7",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "contract:docs/core-model-contract.md:17",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "review-management:docs/governance/review-management.md:9",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "review-management:docs/governance/review-management.md:11",
+      "warnings": []
+    },
+    {
+      "actionable": null,
+      "id": "review-management:docs/governance/review-management.md:26",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "release:docs/releases/v0.0.3-engineering.md:5:filler",
+      "warnings": [
+        "LQC-01"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "release:docs/releases/v0.0.3-engineering.md:5:filler-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "release:docs/releases/v0.0.3-engineering.md:15:summary",
+      "warnings": [
+        "LQC-03"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "release:docs/releases/v0.0.3-engineering.md:15:summary-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "release:docs/releases/v0.0.3-engineering.md:32:overreach",
+      "warnings": [
+        "LQC-07"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "release:docs/releases/v0.0.3-engineering.md:32:overreach-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "landing-pages:README.en.md:11:overreach",
+      "warnings": [
+        "LQC-07"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "landing-pages:README.en.md:11:overreach-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "landing-pages:README.en.md:24:filler",
+      "warnings": [
+        "LQC-01"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "landing-pages:README.en.md:24:filler-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "landing-pages:README.en.md:53:summary",
+      "warnings": [
+        "LQC-03"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "landing-pages:README.en.md:53:summary-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "ci-validation:docs/ci/checks.md:35:repeat",
+      "warnings": [
+        "LQC-05"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "ci-validation:docs/ci/checks.md:35:repeat-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "ci-validation:research/validation/README.md:18:evasion",
+      "warnings": [
+        "LQC-04"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "ci-validation:research/validation/README.md:18:evasion-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "security-policy:SECURITY.md:13:defense",
+      "warnings": [
+        "LQC-02"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "security-policy:SECURITY.md:13:defense-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "research-governance:docs/governance/research-validation.md:26:evasion",
+      "warnings": [
+        "LQC-04"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "research-governance:docs/governance/research-validation.md:26:evasion-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "research-governance:docs/governance/research-validation.md:31:repeat",
+      "warnings": [
+        "LQC-05"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "research-governance:docs/governance/research-validation.md:31:repeat-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "contract:docs/core-model-contract.md:3:defense",
+      "warnings": [
+        "LQC-02"
+      ]
+    },
+    {
+      "actionable": true,
+      "id": "contract:docs/core-model-contract.md:3:defense-alias",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "review-management:docs/governance/review-management.md:9:pseudo-rigor",
+      "warnings": []
+    },
+    {
+      "actionable": true,
+      "id": "review-management:docs/governance/review-management.md:11:independent-overreach",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "release:docs/releases/v0.0.3-engineering.md:32:scoped",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.en.md:11:scoped",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "release:docs/releases/v0.0.3-engineering.md:5:concrete-context",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "landing-pages:README.en.md:24:concrete-context",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "contract:docs/core-model-contract.md:3:legal",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "security-policy:SECURITY.md:13:legal",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "research-governance:docs/governance/research-validation.md:26:substantive",
+      "warnings": []
+    },
+    {
+      "actionable": false,
+      "id": "ci-validation:docs/ci/checks.md:35:substantive",
+      "warnings": []
+    }
+  ],
+  "proposed_workflow": "mqg-lqc.yml",
+  "reference": "ai-rubric-v1; not human accuracy",
+  "robustness": {
+    "paired_alias_only": 0,
+    "paired_base_alias_both_hit": 0,
+    "paired_base_alias_total": 12,
+    "paired_base_only": 12,
+    "paired_neither": 0
+  },
+  "rules_version": "0.1.0",
+  "split": "holdout"
+}
