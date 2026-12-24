@@ -34,7 +34,7 @@ jobs:
         run: exit 1
       - name: Record verified documentation-only route
         if: needs.documentation-lane.result == 'success' && needs.documentation-lane.outputs.lane == 'documentation'
-        run: echo "Exact SHA passed the required M-RIA Documentation Gate. Heavy checks are not run for this governance-documentation PR."
+        run: echo "Exact SHA passed the required MQG / EQC / Trusted Documentation Gate. Heavy checks are not run for this governance-documentation PR."
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
@@ -111,26 +111,10 @@ jobs:
           retention-days: 30
 
   documentation-quality-gate:
-    name: Documentation Quality Gate
+    name: MQG / DQC / Required Documentation Result
     if: github.event_name != 'schedule' && always()
     needs: [documentation-validation]
     runs-on: ubuntu-latest
     steps:
       - name: Require Documentation CI checks
         run: test "${{ needs.documentation-validation.result }}" = success
-
-  mqg-dqc-compatibility:
-    name: MQG / DQC / Required Documentation Result
-    needs: [documentation-quality-gate]
-    if: ${{ github.event_name != 'schedule' && always() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Require the original result from this run
-        if: ${{ always() }}
-        env:
-          MQG_ORIGINAL_RESULT: ${{ needs.documentation-quality-gate.result }}
-        run: test "$MQG_ORIGINAL_RESULT" = success
-      - name: Reject cancelled workflow results
-        if: ${{ cancelled() }}
-        run: exit 1
