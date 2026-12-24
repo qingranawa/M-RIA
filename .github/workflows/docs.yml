@@ -2,6 +2,7 @@ name: Documentation CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [main, '**/dev', 'release/v0.0.2']
   schedule:
@@ -12,11 +13,27 @@ permissions:
   contents: read
 
 jobs:
+  documentation-lane:
+    if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
+    uses: ./.github/workflows/governance-documentation.yml
+    with:
+      verify_for_acceptance: true
+    permissions:
+      contents: read
+      pull-requests: read
+
   documentation-validation:
     name: Documentation checks DCI-01–10
-    if: github.event_name != 'schedule'
+    needs: [documentation-lane]
+    if: github.event_name != 'schedule' && always()
     runs-on: ubuntu-latest
     steps:
+      - name: Fail closed if validation or workflow was cancelled
+        if: ${{ cancelled() || needs.documentation-lane.result == 'cancelled' }}
+        run: exit 1
+      - name: Record verified documentation-only route
+        if: needs.documentation-lane.result == 'success' && needs.documentation-lane.outputs.lane == 'documentation'
+        run: echo "Exact SHA passed the required M-RIA Documentation Gate. Heavy checks are not run for this governance-documentation PR."
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
@@ -25,16 +42,18 @@ jobs:
         with:
           python-version: '3.11'
       - name: DCI-01–06 Markdown, terminology, references and version checks
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         run: |
           mkdir -p docs-ci
           python -m engineering integrity > docs-ci/frozen-integrity.json
           python -m unittest research.validation.test_check_index research.validation.test_adapters research.validation.test_docs_check research.validation.test_quality > docs-ci/unit-tests.txt 2>&1
       - name: DCI-07–10 Report, completeness, traceability and deterministic build
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         env:
           DOCS_DIFF_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || format('{0}^', github.sha) }}
         run: python -m research.validation.quality docs --out docs-ci --base "$DOCS_DIFF_BASE" > docs-ci/document-quality-report.log
       - name: Documentation Quality Gate summary
-        if: always()
+        if: always() && (needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation')
         run: |
           if [ -f docs-ci/docs-quality-report.json ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -51,7 +70,7 @@ jobs:
             echo 'Report was not produced; inspect failed step logs and artifact.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        if: always() && (needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation')
         with:
           name: documentation-quality-report
           path: docs-ci/
