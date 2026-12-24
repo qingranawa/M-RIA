@@ -800,5 +800,56 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
         self.assertEqual(self.evaluate()['lane'],'full',self.evaluate())
 
 
+    def test_raw_html_and_other_complex_code_masking_cannot_hide_targets(self):
+        tick=chr(96)
+        samples=(
+            '<a title="'+tick+'" href="missing.md">资源</a> '+tick,
+            '<img alt="'+tick+'" src="missing.png"> '+tick,
+            '<span title="'+tick+'">正文</span> [资源](missing.md) '+tick,
+            chr(92)+tick+' [资源](missing.md) '+tick,
+            '[资源][x'+chr(92)+']]\n\n[x'+chr(92)+']]: missing.md',
+            '[资源](missing&#46;md)',
+            '[资源][多\n行]\n\n[多\n行]: missing.md',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.make_document_update('# 治理\n\n## 1. 通则\n\n'+sample+'\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+    def test_complex_unmodified_sources_cannot_hide_incoming_anchor_changes(self):
+        tick=chr(96)
+        samples=(
+            '<a title="'+tick+'" href="../governance.md#1-通则">治理</a> '+tick,
+            '<span title="'+tick+'">正文</span> [治理](../governance.md#1-通则) '+tick,
+            chr(92)+tick+' [治理](../governance.md#1-通则) '+tick,
+            '[治理][x'+chr(92)+']]\n\n[x'+chr(92)+']]: ../governance.md#1-通则',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                fixture=GovernanceDocumentationGateTest()
+                fixture.setUp()
+                try:
+                    fixture.write(fixture.OTHER,'# 研发\n\n'+sample+'\n')
+                    fixture.base=fixture.commit()
+                    fixture.git('branch','-f','main',fixture.base)
+                    fixture.make_document_update('# 治理\n\n## 1. 新章\n')
+                    self.assertNotEqual(fixture.evaluate()['lane'],'documentation')
+                finally:
+                    fixture.doCleanups()
+
+
+    def test_valid_complex_entity_link_uses_full_not_false_block(self):
+        # GFM resolves this entity to a slash; the target really exists.
+        self.make_document_update('# 治理\n\n## 1. 通则\n\n[资源](governance&#47;development.md)\n')
+        result=self.evaluate()
+        self.assertEqual(result['lane'],'full',result)
+        self.assertTrue(result['issues'],result)
+
+
 if __name__ == '__main__':
     unittest.main()
