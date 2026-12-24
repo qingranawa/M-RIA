@@ -40,7 +40,7 @@
 |---|---|
 | `engineering/research_validation/` | 通用执行、配置锁定、调度、完整性与报告接口；适配层调用 CORE、ENG |
 | `engineering/research_validation/tests/` | 合成夹具、单元测试、失败和异常路径测试 |
-| `.github/workflows/research-validation.yml` | 独立双平台工程门禁，不替换既有检查 |
+| MQG/RVC（`.github/workflows/mqg-rvc.yml`；旧路径为 `.github/workflows/research-validation.yml`） | 独立双平台工程门禁，不替换既有检查 |
 | `docs/research-validation-infrastructure.md` | 工程接口、配置、维护和复现说明 |
 | 授权外部工件目录 | 计划、数据清单和受控快照、原始输出、日志、统计结果及报告，分别存放于 `plan/`、`datasets/`、`raw/`、`logs/`、`statistics/`、`reports/` |
 

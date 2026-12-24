@@ -555,6 +555,76 @@ class EngineeringStatusTest(unittest.TestCase):
 
 
 
+class MQGNamingMigrationTest(unittest.TestCase):
+    def _tree(self, names):
+        return {'.github/workflows/' + name: ('100644', 'blob', str(i+1).zfill(40))
+                for i, name in enumerate(names)}
+
+    def _rule(self, names, *, integration=15368, strict=True):
+        return {'type': 'required_status_checks', 'parameters': {
+            'strict_required_status_checks_policy': strict,
+            'required_status_checks': [{'context': name, 'integration_id': integration}
+                                       for name in names]}}
+
+    def test_strict_main_controls_accept_a_whole_generation_only(self):
+        legacy = ('regression (ubuntu-latest)', 'regression (windows-latest)',
+                  'M-RIA Documentation Gate')
+        current = ('MQG / EQC / Regression (ubuntu-latest)',
+                   'MQG / EQC / Regression (windows-latest)',
+                   'MQG / EQC / Trusted Documentation Gate')
+        for names in (legacy, current, legacy + current):
+            self.assertTrue(g.owned_documentation_checks_required([self._rule(names)]))
+        self.assertFalse(g.owned_documentation_checks_required([self._rule(legacy[:2] + current[2:])]))
+        self.assertFalse(g.owned_documentation_checks_required([self._rule(current, integration=99)]))
+        self.assertFalse(g.owned_documentation_checks_required([self._rule(current, strict=False)]))
+        self.assertFalse(g.owned_documentation_checks_required(
+            [self._rule(current[:2]), self._rule(current[2:])]))
+
+    def test_trusted_workflow_objects_reject_mixed_missing_or_ambiguous_generations(self):
+        legacy = self._tree(('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'))
+        current = self._tree(('mqg-eqc.yml', 'mqg-dqc.yml', 'mqg-sqc.yml', 'mqg-gdc.yml'))
+        self.assertTrue(g._trusted_mqg_workflows_match(legacy, legacy.copy(), legacy.copy()))
+        self.assertTrue(g._trusted_mqg_workflows_match(current, current.copy(), current.copy()))
+        self.assertFalse(g._trusted_mqg_workflows_match(current, current | legacy, current))
+        self.assertFalse(g._trusted_mqg_workflows_match(current, current | {
+            '.github/workflows/docs.yaml': ('100644', 'blob', 'a' * 40)}, current))
+        self.assertFalse(g._trusted_mqg_workflows_match(legacy, current, legacy))
+        for path in current:
+            for entry in (('100755', 'blob', 'a' * 40), ('100644', 'blob', 'b' * 40)):
+                self.assertFalse(g._trusted_mqg_workflows_match(
+                    current, current | {path: entry}, current))
+
+    def test_mqg_paths_require_identity_proof_not_a_wildcard(self):
+        path = '.github/workflows/mqg-eqc.yml'
+        proof = dict(pr=934, state='open', same_repository=True)
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main', changed=[path], **proof))
+        self.assertTrue(g.valid_branch_path('ci/mqg', 'main', changed=[path],
+                                            mqg_ci_verified=True, **proof))
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main',
+            changed=['.github/workflows/mqg-lqc.yml'], mqg_ci_verified=True, **proof))
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main',
+            changed=[g.MQG_ENG_ENTRY], mqg_ci_verified=True, **proof))
+        self.assertTrue(g.valid_branch_path('research-validation/mqg-rvc', 'research-validation/dev',
+            changed=['.github/workflows/research-validation.yml', '.github/workflows/mqg-rvc.yml'], **proof))
+        self.assertFalse(g.valid_branch_path('ci/mqg', 'main',
+            changed=['.github/workflows/mqg-rvc.yml'], mqg_ci_verified=True, **proof))
+
+    def test_exact_active_link_admission_only_during_complete_rename_and_rollback(self):
+        old = self._tree(('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'))
+        new = self._tree(('mqg-eqc.yml', 'mqg-dqc.yml', 'mqg-sqc.yml', 'mqg-gdc.yml'))
+        doc = 'modules/ENG/docs/technical/README.md'
+        paths = set(old) | set(new) | {doc}
+        old[doc] = ('100644', 'blob', '78d82084cde62e4fd369c091d0c17a4c1253cc91')
+        new[doc] = ('100644', 'blob', 'e104feca9fda4951d97d575a8e8c4f4af9342a7f')
+        self.assertTrue(g._mqg_ci_tree_pair_matches(old, new, paths))
+        self.assertTrue(g._mqg_ci_tree_pair_matches(new, old, paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new, paths - {'.github/workflows/docs.yml'}))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new | {doc: ('100644', 'blob', 'a' * 40)}, paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new | {
+            '.github/workflows/acceptance.yml': old['.github/workflows/acceptance.yml']}, paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(old, new, paths | {'README.md'}))
+
+
 class GovernanceDocumentationGateTest(unittest.TestCase):
     DOC = 'docs/governance.md'
     OTHER = 'docs/governance/development.md'
