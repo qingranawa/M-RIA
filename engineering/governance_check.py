@@ -21,6 +21,7 @@ CI_MAIN_WORKFLOWS = frozenset({
     '.github/workflows/docs.yml', '.github/workflows/docs.yaml',
     '.github/workflows/research.yml', '.github/workflows/research.yaml',
     '.github/workflows/governance-documentation.yml',
+    '.github/workflows/acceptance.yml',
 })
 
 
@@ -619,6 +620,21 @@ def _check_governance_markdown(root, baseline, candidate, changed):
     return errors, uncertain
 
 
+def _live_documentation_result_matches(live, event, repository, result):
+    # Reconfirm the same graph after checking signatures and after reading the active rules.
+    try:
+        pr = event['pull_request']
+        return (live.get('number') == result['number'] and live.get('state') == 'open'
+                and live.get('draft') is False and live.get('mergeable') is True
+                and live.get('merge_commit_sha') == result['merge']
+                and same_repository_pr({'repository': event['repository'], 'pull_request': live},
+                                       pr['head']['ref'], pr['base']['ref'], repository)
+                and live['head'].get('sha') == result['head']
+                and live['base'].get('sha') == result['base'])
+    except (AttributeError, KeyError, TypeError):
+        return False
+
+
 def evaluate_governance_documentation(*, root, event, repository, event_name,
                                       trusted_base, merge, read_pr, read_commit,
                                       original=None, frozen_count=331):
@@ -629,7 +645,7 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
     try:
         pr = event.get('pull_request') or {}
         head, base = (pr.get(side) or {} for side in ('head', 'base'))
-        if event_name != 'pull_request_target' or (head.get('ref'), base.get('ref')) != (
+        if event_name not in {'pull_request_target', 'pull_request'} or (head.get('ref'), base.get('ref')) != (
                 GOVERNANCE_DOCUMENTATION_HEAD, 'main'):
             return result
         if not same_repository_pr(event, head['ref'], base['ref'], repository):
@@ -648,13 +664,7 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
             raise ValueError('实际可信运行基线与事件基线不同')
 
         def check_live():
-            live = read_pr(number)
-            if (live.get('number') != number or live.get('state') != 'open'
-                    or live.get('draft') is not False or live.get('mergeable') is not True
-                    or live.get('merge_commit_sha') != merge
-                    or not same_repository_pr({'repository': event['repository'], 'pull_request': live},
-                                              head['ref'], base['ref'], repository)
-                    or live['head'].get('sha') != head_sha or live['base'].get('sha') != base_sha):
+            if not _live_documentation_result_matches(read_pr(number), event, repository, result):
                 raise ValueError('实时 PR 的源、目标或试合并已变化或无法核对')
 
         check_live()
@@ -730,7 +740,27 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
         return result | {'lane': 'blocked', 'reason': str(exc)}
 
 
-def _run_documentation_shadow():
+def owned_documentation_checks_required(rules):
+    # Same GitHub Actions trust as the original matrix: this does not protect against a repo writer
+    # who can replace the workflow. Keep both original required names and require the new Gate.
+    expected = {'M-RIA Documentation Gate', 'regression (ubuntu-latest)', 'regression (windows-latest)'}
+    try:
+        for rule in rules:
+            if rule.get('type') != 'required_status_checks':
+                continue
+            parameters = rule['parameters']
+            if parameters.get('strict_required_status_checks_policy') is not True:
+                continue
+            exact = {entry['context'] for entry in parameters['required_status_checks']
+                     if type(entry.get('integration_id')) is int and entry['integration_id'] == 15368}
+            if expected <= exact:
+                return True
+        return False
+    except (KeyError, AttributeError, TypeError):
+        return False
+
+
+def _run_documentation_shadow(*, acceptance=False):
     from urllib.request import HTTPRedirectHandler, Request, build_opener
 
     class NoRedirect(HTTPRedirectHandler):
@@ -742,8 +772,15 @@ def _run_documentation_shadow():
         if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository):
             raise ValueError('仓库身份无效')
         event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
-        base = os.environ.get('GITHUB_SHA')
-        if base != os.environ.get('GITHUB_WORKFLOW_SHA') or base != _gate_git(
+        event_name = os.environ.get('GITHUB_EVENT_NAME')
+        base = ((event.get('pull_request') or {}).get('base') or {}).get('sha')
+        if event_name == 'pull_request':
+            if os.environ.get('MRIA_MERGE_SHA') != os.environ.get('GITHUB_SHA'):
+                raise ValueError('当前试合并 SHA 不是被验收提交')
+        elif (acceptance or event_name != 'pull_request_target'
+              or base != os.environ.get('GITHUB_SHA') or base != os.environ.get('GITHUB_WORKFLOW_SHA')):
+            raise ValueError('影子门禁未使用目标分支工作流与基线')
+        if not base or base != _gate_git(
                 ROOT, 'rev-parse', 'HEAD^{commit}').decode('ascii').strip():
             raise ValueError('工作流、工作树或可信基线不一致')
 
@@ -762,26 +799,50 @@ def _run_documentation_shadow():
 
         result = evaluate_governance_documentation(
             root=ROOT, event=event, repository=repository,
-            event_name=os.environ.get('GITHUB_EVENT_NAME'), trusted_base=base,
+            event_name=event_name, trusted_base=base,
             merge=os.environ.get('MRIA_MERGE_SHA'), read_pr=lambda n: get(f'pulls/{n}'),
             read_commit=lambda sha: get(f'commits/{sha}'))
+        if event_name == 'pull_request' and result['lane'] == 'documentation':
+            # Ordinary PR jobs use read-only permissions and run the base checker.
+            # Verify the actual workflow commit has exactly the gate files from
+            # the trusted base and the checked merge, before emitting any lane.
+            workflow_sha = os.environ.get('GITHUB_WORKFLOW_SHA', '')
+            if not re.fullmatch(r'[0-9a-f]{40}', workflow_sha):
+                raise ValueError('无法核验当前工作流提交')
+            trees = [_gate_tree(ROOT, sha) for sha in (base, result['merge'], workflow_sha)]
+            for name in ('governance-documentation.yml', 'acceptance.yml', 'research.yml', 'docs.yml'):
+                path = '.github/workflows/' + name
+                entry = trees[0].get(path)
+                if (not entry or entry[:2] != ('100644', 'blob')
+                        or any(tree.get(path) != entry for tree in trees[1:])):
+                    raise ValueError('实际工作流与可信基线不一致')
+        if acceptance and result['lane'] == 'documentation':
+            if not owned_documentation_checks_required(get('rules/branches/main')):
+                result.update(lane='full', reason='三个 GitHub Actions 必需检查或严格最新基线策略尚未同时生效')
+            elif not _live_documentation_result_matches(get(f"pulls/{result['number']}"), event, repository, result):
+                result.update(lane='blocked', reason='读取保护规则后 PR 的源、目标或试合并已变化')
     except (KeyError, OSError, ValueError, subprocess.SubprocessError):
         result = {'lane': 'blocked', 'reason': '无法从可信运行基线读取 PR 与 Git 对象'}
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if acceptance and result['lane'] == 'documentation':
+        with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
+            output.write('lane=documentation\n')
     return int(result['lane'] == 'blocked')
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--documentation-shadow', action='store_true')
+    gate = parser.add_mutually_exclusive_group()
+    gate.add_argument('--documentation-shadow', action='store_true')
+    gate.add_argument('--documentation-acceptance', action='store_true')
     parser.add_argument('--head')
     parser.add_argument('--base')
     parser.add_argument('--pr', type=int)
     parser.add_argument('--state')
     parser.add_argument('--changed', action='append')
     args = parser.parse_args()
-    if args.documentation_shadow:
-        return _run_documentation_shadow()
+    if args.documentation_shadow or args.documentation_acceptance:
+        return _run_documentation_shadow(acceptance=args.documentation_acceptance)
     same_repository = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
