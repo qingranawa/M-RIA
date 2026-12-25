@@ -115,6 +115,20 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('ci/identity', 'main', pr=901, state='open',
                                              same_repository=True, changed=['.mailmap']))
 
+    def test_documentation_index_is_exact_full_gate_path(self):
+        doc = 'docs/README.md'
+        proof = dict(pr=201, state='open', same_repository=True,
+                     new_governance_documents_verified=True)
+        self.assertNotIn(doc, g.GOVERNANCE_DOCUMENTATION_FILES)
+        for head, base in (('CORE/dev', 'governance/integration'),
+                           ('governance/integration', 'main')):
+            self.assertTrue(g.valid_branch_path(head, base, changed=[doc], **proof))
+            self.assertFalse(g.valid_branch_path(head, base, changed=[doc]))
+            self.assertFalse(g.valid_branch_path(head, base, changed=[doc + '.bak'], **proof))
+            self.assertFalse(g.valid_branch_path(head, base, changed=[doc, 'standards/model.md'], **proof))
+        self.assertFalse(g.valid_branch_path('ci/docs-index', 'main', changed=[doc], **proof))
+        self.assertFalse(g.valid_branch_path('CORE/docs-index', 'main', changed=[doc], **proof))
+
     def test_ricm_conditional_record_is_one_exact_group_not_general_admission(self):
         paths = {
             'docs/governance/proposals.md', 'engineering/governance_registry.json',

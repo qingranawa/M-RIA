@@ -45,7 +45,8 @@ CI_MAIN_WORKFLOWS = MQG_CANONICAL_WORKFLOWS | frozenset({
 # CONTRIBUTING.md alone keeps its existing documentation admission.
 MAE_GOVERNANCE_DOC = 'docs/governance/mae.md'
 VALIDATION_STRATEGY_DOC = 'docs/governance/research-validation.md'
-NEW_GOVERNANCE_DOCUMENTS = frozenset({MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC})
+DOCUMENTATION_INDEX = 'docs/README.md'
+NEW_GOVERNANCE_DOCUMENTS = frozenset({MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC, DOCUMENTATION_INDEX})
 REVIEWED_GOVERNANCE_CONTENT_BLOBS = {
     '.mailmap': (None, '0869127890533776b52ab948de77132c867db1b1'),
     'CONTRIBUTING.md': ('674b638ca9f43ef2ce9492a6ccf41a1b1b4e9d8a',
@@ -488,9 +489,10 @@ GOVERNANCE_DOCUMENTATION_FILES = frozenset({
     'docs/governance/development.md', 'docs/governance/review-management.md',
     'docs/governance/proposal-management.md', 'engineering/GOVERNANCE.md',
 })
-# Exactly the existing governance admission plus the two separately registered
-# documents; the one-use reviewed group is checked outside this path set.
+# Exact governance admission, including the full-gate-only documentation index;
+# the one-use reviewed group is checked outside this path set.
 GOVERNANCE_INTEGRATION_FILES = GOVERNANCE_DOCUMENTATION_FILES | frozenset({
+    DOCUMENTATION_INDEX,
     'docs/governance/branch-management.md', 'engineering/governance_check.py',
     'engineering/governance_test.py', 'engineering/governance_registry.json',
 })
