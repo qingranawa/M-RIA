@@ -900,6 +900,88 @@ class V004ExactReleaseSyncTest(unittest.TestCase):
         self.assertFalse(self.verify(self.candidate(core=newer_core)))
 
 
+class MQGLQCShadowRouteTest(unittest.TestCase):
+    OLD = MQGNamingMigrationGitTest.OLD
+    FROZEN = MQGNamingMigrationGitTest.FROZEN
+
+    def setUp(self):
+        MQGNamingMigrationGitTest.setUp(self)
+        for path in g.MQG_LEGACY_WORKFLOWS:
+            (self.root / path).unlink()
+        for path in g.MQG_CANONICAL_WORKFLOWS:
+            self.write(path, "# unchanged public workflow\n")
+        self.base = self.commit()
+
+    git = MQGNamingMigrationGitTest.git
+    write = MQGNamingMigrationGitTest.write
+    commit = MQGNamingMigrationGitTest.commit
+    WORKFLOW = ".github/workflows/mqg-lqc.yml"
+    SOURCE = "ci/mqg-lqc-shadow"
+
+    def verify_lqc(self, head, trial_tree=None, *, draft=False):
+        if trial_tree is None:
+            trial_tree = self.git('rev-parse', head + '^{tree}')
+        merge = self.git('commit-tree', trial_tree, '-p', self.base, '-p', head,
+                         '-m', 'fixture shadow merge')
+        self.git('switch', '-q', '--detach', merge)
+        event = {'pull_request': {'base': {'sha': self.base}, 'head': {'sha': head}, 'draft': draft}}
+        with patch.dict(os.environ, {'GITHUB_SHA': merge}):
+            return g._mqg_ci_pr_matches(self.root, event, {self.WORKFLOW})
+
+    def test_explicit_shadow_name_does_not_grant_any_wider_path(self):
+        requirements = dict(pr=42, state="open", same_repository=True, mqg_ci_verified=True)
+        self.assertTrue(g.valid_branch_path(self.SOURCE, "main", changed=[self.WORKFLOW], **requirements))
+        for head, base, changed in [
+            ("ci/mqg-other", "main", [self.WORKFLOW]),
+            (self.SOURCE, "main", [self.WORKFLOW, self.OLD]),
+            (self.SOURCE, "main", [self.OLD]),
+            (self.SOURCE, "research-validation/dev", [self.WORKFLOW]),
+        ]:
+            self.assertFalse(g.valid_branch_path(head, base, changed=changed, **requirements))
+        for wrong in ({"same_repository": False}, {"state": "closed"}, {"mqg_ci_verified": False}):
+            self.assertFalse(g.valid_branch_path(
+                self.SOURCE, "main", changed=[self.WORKFLOW], **(requirements | wrong)))
+
+    def test_exact_shadow_addition_and_deletion_both_verify(self):
+        self.write(self.WORKFLOW, "name: reviewed shadow\n")
+        source = self.commit()
+        blob = self.git("rev-parse", source + ":" + self.WORKFLOW)
+        with patch.object(g, "MQG_LQC_SHADOW_BLOB", blob):
+            self.assertTrue(self.verify_lqc(source))
+            self.assertFalse(self.verify_lqc(source, draft=True))
+            self.git("switch", "-q", "--detach", source)
+            self.base = source
+            self.git("rm", self.WORKFLOW)
+            self.assertTrue(self.verify_lqc(self.commit()))
+
+    def test_shadow_rejects_unreviewed_or_substituted_workflow(self):
+        self.write(self.WORKFLOW, "name: reviewed shadow\n")
+        head = self.commit()
+        blob = self.git("rev-parse", head + ":" + self.WORKFLOW)
+        self.write(self.WORKFLOW, "name: another workflow\n")
+        different = self.commit()
+        with patch.object(g, "MQG_LQC_SHADOW_BLOB", blob):
+            self.assertFalse(self.verify_lqc(head, self.git("rev-parse", different + "^{tree}")))
+            self.assertFalse(self.verify_lqc(different))
+
+    def test_shadow_rejects_executable_mode_and_temporary_out_of_scope_history(self):
+        self.write(self.WORKFLOW, "name: reviewed shadow\n")
+        self.git("add", self.WORKFLOW)
+        self.git("config", "core.filemode", "false")
+        self.git("update-index", "--chmod=+x", self.WORKFLOW)
+        self.git("commit", "-qm", "fixture executable")
+        head = self.git("rev-parse", "HEAD")
+        blob = self.git("rev-parse", head + ":" + self.WORKFLOW)
+        with patch.object(g, "MQG_LQC_SHADOW_BLOB", blob):
+            self.assertFalse(self.verify_lqc(head))
+            self.git("switch", "-q", "--detach", self.base)
+            self.write(self.FROZEN, "# Unapproved temporary file\n")
+            self.commit()
+            self.write(self.FROZEN, "# Frozen\n")
+            self.write(self.WORKFLOW, "name: reviewed shadow\n")
+            self.assertFalse(self.verify_lqc(self.commit()))
+
+
 class ResearchValidationProtectedMainSyncTest(unittest.TestCase):
     BRANCH = 'research-validation/sync-main'
     TARGET = 'research-validation/dev'
