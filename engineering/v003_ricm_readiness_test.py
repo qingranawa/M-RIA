@@ -179,3 +179,26 @@ class ReadinessTest(unittest.TestCase):
         self.assertEqual(help_result.returncode, 0)
         self.assertIn(b"usage:", help_result.stdout)
         self.assertEqual(help_result.stderr, b"")
+
+
+def load_tests(_loader, tests, _pattern):
+    """Collect the fixed candidate's synthetic checks alongside readiness regressions."""
+    fixtures = Path(__file__).resolve().parents[1] / (
+        "modules/RICM/research/RICM-1/drafts/R-RICM-001-v0.2/engineering-fixtures"
+    )
+    fixture_modules = ("check_coverage", "test_coverage")
+    if any(name in sys.modules for name in fixture_modules):
+        raise RuntimeError("RICM synthetic fixture module names already in use")
+    previous_path = sys.path[:]
+    try:
+        candidate = unittest.TestLoader().discover(
+            str(fixtures), pattern="test_coverage.py", top_level_dir=str(fixtures)
+        )
+    finally:
+        sys.path[:] = previous_path
+        for name in fixture_modules:
+            sys.modules.pop(name, None)
+    if candidate.countTestCases() != 27:
+        raise RuntimeError("expected all 27 RICM synthetic coverage tests")
+    tests.addTests(candidate)
+    return tests
