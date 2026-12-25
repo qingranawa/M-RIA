@@ -24,6 +24,9 @@ MQG_CANONICAL_WORKFLOWS = frozenset('.github/workflows/' + name for name in (
     'mqg-eqc.yml', 'mqg-dqc.yml', 'mqg-sqc.yml', 'mqg-gdc.yml',
 ))
 MQG_LEGACY_YAML_ALIASES = frozenset({'.github/workflows/docs.yaml', '.github/workflows/research.yaml'})
+MQG_LQC_SHADOW_BRANCH = 'ci/mqg-lqc-shadow'
+MQG_LQC_SHADOW_WORKFLOW = '.github/workflows/mqg-lqc.yml'
+MQG_LQC_SHADOW_BLOB = '13b217c4a512b6587dd78c5d92cbde2a9335de73'
 MQG_ENG_ENTRY = 'modules/ENG/docs/technical/README.md'
 # This is the exact active link repair, not an admission for arbitrary module docs.
 MQG_ENG_ENTRY_BLOBS = ('78d82084cde62e4fd369c091d0c17a4c1253cc91',
@@ -425,6 +428,9 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     if (base == 'main' and re.fullmatch(r'ci/[^/\s]+', head)
             and same_repository is True and type(pr) is int and pr > 0 and state == 'open' and changed):
         paths = set(changed)
+        if head == MQG_LQC_SHADOW_BRANCH or MQG_LQC_SHADOW_WORKFLOW in paths:
+            return (head == MQG_LQC_SHADOW_BRANCH and mqg_ci_verified is True
+                    and paths == {MQG_LQC_SHADOW_WORKFLOW})
         if MQG_ENG_ENTRY in paths:
             return mqg_ci_verified is True and paths == MQG_REF_MIGRATION_PATHS
         return (paths <= CI_MAIN_WORKFLOWS
@@ -535,6 +541,12 @@ def _mqg_ci_tree_pair_matches(before, after, paths):
     first, last = _mqg_workflow_family(before), _mqg_workflow_family(after)
     if not first or not last:
         return False
+    if MQG_LQC_SHADOW_WORKFLOW in paths:
+        reviewed = ('100644', 'blob', MQG_LQC_SHADOW_BLOB)
+        pair = (before.get(MQG_LQC_SHADOW_WORKFLOW), after.get(MQG_LQC_SHADOW_WORKFLOW))
+        return (paths == {MQG_LQC_SHADOW_WORKFLOW} and first == last == MQG_CANONICAL_WORKFLOWS
+                and all(before[p] == after[p] for p in first)
+                and pair in {(None, reviewed), (reviewed, None)})
     if MQG_ENG_ENTRY not in paths:
         return paths <= CI_MAIN_WORKFLOWS
     if paths != MQG_REF_MIGRATION_PATHS or first == last:
@@ -572,6 +584,11 @@ def _mqg_ci_pr_matches(root, event, changed):
                         f'{common}..{head}').decode('ascii').splitlines()
     if not commits or len(commits) > 100:
         return False
+    if declared == {MQG_LQC_SHADOW_WORKFLOW}:
+        # First-stage rollout and rollback cannot hide another source commit.
+        return (event['pull_request'].get('draft') is False and common == base and commits == [head]
+                and _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split()
+                == [head, base])
     diff_args = ('diff', '--no-ext-diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z')
     for sha in commits:
         # Net source changes conceal edits reverted by a later source commit.
@@ -1480,7 +1497,7 @@ def main():
                 changed = set(args.changed)
                 base_sha = (payload.get('pull_request') or {}).get('base', {}).get('sha')
                 try:
-                    if (changed & (MQG_CANONICAL_WORKFLOWS | {MQG_ENG_ENTRY})
+                    if (changed & (MQG_CANONICAL_WORKFLOWS | {MQG_ENG_ENTRY, MQG_LQC_SHADOW_WORKFLOW})
                             or changed & (MQG_LEGACY_WORKFLOWS | MQG_LEGACY_YAML_ALIASES)
                             and _gate_tree(ROOT, base_sha).keys() & MQG_CANONICAL_WORKFLOWS):
                         mqg_ci_verified = same_repository and _mqg_ci_pr_matches(ROOT, payload, changed)
