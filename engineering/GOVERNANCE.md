@@ -14,6 +14,19 @@ CI 从 PR 事件取得编号、状态、目标和实际变更路径，核验三�
 
 影子日志应记录 PR 编号、head、base、试合并提交、变更路径、已验签提交数与冻结原件数。核对本次提交身份后解释分类：`documentation` 为严格治理文档候选，`full` 保留完整验收，`blocked` 表示证据或文档检查失败。影子结果只供审查。遇到启动失败，先查实际工作流事件与运行注释；公开仓保留默认事件安全限制。
 
-启用正式门禁前，核实同一生效分支规则中的 `M-RIA Documentation Gate`、`regression (ubuntu-latest)` 和 `regression (windows-latest)` 均指定 GitHub Actions 来源并要求严格最新基线。检查作业的实际步骤：合格文档 PR 仍须完成两平台提交树与冻结原件核验，其他 PR 须完成原有完整回归、研究及文档检查。
+核实主线必需状态 `MQG / EQC / Trusted Documentation Gate`、`MQG / EQC / Regression (ubuntu-latest)`、`MQG / EQC / Regression (windows-latest)` 均来自 GitHub Actions 且要求严格最新基线。旧完整组名仅用于兼容历史流程，不将新旧状态混成一组，不在本分支启用主线治理文档的快速路径。检查作业的实际步骤：合格文档 PR 仍须完成两平台提交树与冻结原件核验，其他 PR 须完成原有完整回归、研究及文档检查。
 
 证据缺失、PR 提交变化、规则漂移或门禁异常时恢复完整验收。停用时先关闭 `MRIA_DOCUMENTATION_FAST_PATH`，确认待合并 PR 已按当前基线重新获得完整验收，再调整相关必需状态或严格策略。
+
+## 本分支 MQG 标识
+
+本分支工作流按主线 MQG 规范命名；只改变显示名、入口文件及其精确调用引用，不改变运行条件、权限、作业 ID、检查内容或工件。GitHub 历史记录和冻结版本保留原名。
+
+| 工作流 | 现行文件 | 旧文件（历史索引） |
+| --- | --- | --- |
+| MQG/EQC | `mqg-eqc.yml` | `acceptance.yml` |
+| MQG/SQC | `mqg-sqc.yml` | `research.yml` |
+| MQG/DQC | `mqg-dqc.yml` | `docs.yml` |
+| MQG/GDC | `mqg-gdc.yml` | `governance-documentation.yml` |
+
+RCI-01–10、DCI-01–10 仍是既有报告、证据及规则索引。研究与文档聚合展示 MQG 名称；外链诊断继续只作建议。本分支不配置单独的必需状态集合；主线和独立研究验证分支的既有严格规则保持原样。LQC 的主线七天非阻断试点不随此次命名迁移扩展。

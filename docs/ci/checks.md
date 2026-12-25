@@ -1,4 +1,6 @@
-# Research and Documentation CI
+# MQG / SQC and MQG / DQC
+
+The RCI-01–10 and DCI-01–10 identifiers below are unchanged evidence and schema keys; they are not workflow names.
 
 `ci/acceptance-matrix.json` is the machine-readable, versioned acceptance map for all twenty checks. Each quality run creates a separate ten-check report and an `acceptance-matrix-report.json` that adds current statuses and marks the other workflow as not run. `ERROR` blocks, `WARNING` asks for review, and `NOTICE` states an explicitly unmigrated or externally dependent scope.
 
