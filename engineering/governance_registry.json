@@ -176,7 +176,8 @@
       "path": "modules/RICM/research/proposals/R-RICM-001/v0.1",
       "status": "in_research",
       "versions": [
-        "v0.1"
+        "v0.1",
+        "v0.2"
       ],
       "conditional_approval": {
         "status": "approved_pending_activation",
