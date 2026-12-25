@@ -4,15 +4,17 @@ from datetime import datetime
 
 def inspect(cal, val, lock, unblind):
     # Missing identifiers cannot establish either independence or a timeline.
-    if not cal or not val or any(
+    if any(not isinstance(group, (list, tuple)) or not group for group in (cal, val)) or any(
         not isinstance(x, dict)
         or not isinstance(x.get('id'), str) or not x['id'].strip()
         or not isinstance(x.get('cluster'), str) or not x['cluster'].strip()
         for group in (cal, val) for x in group
     ):
         return 'STOP_INCOMPLETE_COHORT'
-    ids = ({x['id'] for x in group} for group in (cal, val))
-    a, b = ids
+    a, b = ({x['id'] for x in group} for group in (cal, val))
+    # RP-005 requires unique enrollment IDs before any cohort comparison.
+    if len(a) != len(cal) or len(b) != len(val):
+        return 'STOP_DUPLICATE_CASE'
     clusters = ({x['cluster'] for x in group} for group in (cal, val))
     ca, cb = clusters
     if a & b or ca & cb:
@@ -39,6 +41,7 @@ def main():
     lock = '2026-01-01T12:00:00+00:00'
     later = '2026-01-02T12:00:00+00:00'
     exercise('separate_and_ordered', inspect(calibration, validation, lock, later), 'TABLETOP_OK')
+    exercise('duplicate_enrollment', inspect(calibration * 2, validation, lock, later), 'STOP_DUPLICATE_CASE')
     exercise('same_case', inspect(calibration, [{'id': 'C-01', 'cluster': 'V-cluster'}], lock, later), 'STOP_OVERLAP')
     exercise('same_cluster', inspect(calibration, [{'id': 'V-01', 'cluster': 'C-cluster'}], lock, later), 'STOP_OVERLAP')
     exercise('no_lock', inspect(calibration, validation, None, later), 'STOP_LOCK_ORDER')
