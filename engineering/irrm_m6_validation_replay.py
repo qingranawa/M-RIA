@@ -6,6 +6,7 @@ authorize a parameter lock, admit cases, assess real isolation or decide GJ-2/GJ
 """
 import argparse
 import json
+from collections import Counter
 from copy import deepcopy
 from fractions import Fraction
 
@@ -17,6 +18,21 @@ APPROVE = frozenset("AB")
 PENDING = frozenset("CD")
 LOCKED_AT = "2026-01-04T00:00:00Z"
 VALIDATION_AT = "2026-01-05T00:00:00Z"
+
+# RP-005 v0.4 §6.2. Rows are predictions; columns are reference A/B/C/D/E.
+# Keep this audit table independent of the frozen pilot.compare under review.
+_EXACT, _APPROVAL, _REJECTION, _PENDING, _STARTUP = (
+    "exact", "discordant_approval", "discordant_rejection",
+    "uncertainty_or_investigation_difference", "startup_authorization_difference",
+)
+_REFERENCE_ORDER = "ABCDE"
+_LOSS_BY_PREDICTION = {
+    "A": (_EXACT, _STARTUP, _PENDING, _PENDING, _APPROVAL),
+    "B": (_STARTUP, _EXACT, _PENDING, _PENDING, _APPROVAL),
+    "C": (_PENDING, _PENDING, _EXACT, _PENDING, _PENDING),
+    "D": (_PENDING, _PENDING, _PENDING, _EXACT, _PENDING),
+    "E": (_REJECTION, _REJECTION, _PENDING, _PENDING, _EXACT),
+}
 
 
 def _require(condition, message):
@@ -75,6 +91,34 @@ def cluster_sensitivity(roster, comparable):
     return result
 
 
+def _comparison_metrics(pilot, rows, loss, predict):
+    """Reproduce the frozen report's losses without its difference classifier."""
+    counts, transitions = Counter(), Counter()
+    cases = []
+    total = Fraction(0)
+    for detail, original in rows:
+        predicted = predict(original)
+        reference, decision = detail["reference_consensus"], predicted["G1"]
+        _require(type(reference) is str and reference in DECISIONS
+                 and type(decision) is str and decision in DECISIONS, "invalid validation decision")
+        reason = _LOSS_BY_PREDICTION[decision][_REFERENCE_ORDER.index(reference)]
+        counts[reason] += 1
+        transitions[decision + ">" + reference] += 1
+        total += loss[reason]
+        cases.append({
+            "case_id": detail["case_id"], "cluster_id": detail["cluster_id"],
+            "stratum": detail["group"], "reference": reference,
+            "prediction": {key: predicted[key] for key in ("bounds", "I", "V08", "V", "G1")},
+            "difference": reason,
+        })
+    n = len(cases)
+    return {
+        "n": n, "loss_total": str(total), "mean_loss": str(total / n) if n else None,
+        "counts": dict(counts), "decision_to_reference": dict(transitions),
+        "cases": pilot.out(cases),
+    }
+
+
 def _recompute(context, manifest, registry, calibration, lock):
     plan, pilot, joint = context.plan, context.pilot, context.joint
     _require(plan["mode"] == manifest["mode"] == preflight.MODE
@@ -125,8 +169,8 @@ def _recompute(context, manifest, registry, calibration, lock):
     _require(len(rows) + sum(excluded.values()) == len(val_roster), "validation partition mismatch")
 
     selected = lock["selected"]
-    candidate = preflight._comparison_metrics(pilot, rows, loss, lambda record: joint.predict(pilot, record, selected))
-    baseline = preflight._comparison_metrics(pilot, rows, loss, lambda record: record["results"]["C"])
+    candidate = _comparison_metrics(pilot, rows, loss, lambda record: joint.predict(pilot, record, selected))
+    baseline = _comparison_metrics(pilot, rows, loss, lambda record: record["results"]["C"])
     choices = {
         incoming["case_id"]: (incoming["reference"], incoming["prediction"]["G1"], standing["prediction"]["G1"])
         for incoming, standing in zip(candidate["cases"], baseline["cases"])

@@ -159,6 +159,60 @@ class LockedValidationReplayTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, field):
                     self.validation.check_report(report, self.bundle["independent"])
 
+    def test_independent_replay_rejects_shared_frozen_loss_classification_fault(self):
+        from unittest.mock import patch
+
+        compare = self.context.pilot.compare
+
+        def relabel_pending(prediction, reference):
+            category = compare(prediction, reference)
+            if category == "uncertainty_or_investigation_difference":
+                return "startup_authorization_difference"
+            return category
+
+        # No frozen bytes are edited. The production-path mutation leaves the
+        # five ratios alone while changing the reasons of the existing cases.
+        with patch.object(self.context.pilot, "compare", relabel_pending):
+            with self.assertRaisesRegex(ValueError, "selected_metrics mismatch"):
+                self.validation.replay(self.context)
+
+    def test_all_25_ordered_decisions_keep_separate_loss_categories(self):
+        from fractions import Fraction
+
+        expected = {
+            "exact": {"AA", "BB", "CC", "DD", "EE"},
+            "discordant_approval": {"AE", "BE"},
+            "discordant_rejection": {"EA", "EB"},
+            "uncertainty_or_investigation_difference": {
+                "AC", "AD", "BC", "BD", "CA", "CB", "CD", "CE",
+                "DA", "DB", "DC", "DE", "EC", "ED",
+            },
+            "startup_authorization_difference": {"AB", "BA"},
+        }
+        all_codes = [p + r for p in "ABCDE" for r in "ABCDE"]
+        literal_category = {code: category for category, codes in expected.items() for code in codes}
+        report = getattr(self.validation, "_comparison_metrics", None)
+        self.assertTrue(callable(report), "independent report comparison is unavailable")
+        rows = [
+            ({"case_id": code, "cluster_id": code, "group": "fixture", "reference_consensus": code[1]},
+             {"bounds": [Fraction(0), Fraction(1)], "I": 0, "V08": 0, "V": 0, "G1": code[0]})
+            for code in all_codes
+        ]
+        losses = dict(zip(expected, map(Fraction, (0, "1/3", "2/5", "3/7", "4/11"))))
+        actual = report(self.context.pilot, rows, losses, lambda record: record)
+        self.assertEqual(actual["n"], 25)
+        self.assertEqual(actual["counts"], {category: len(codes) for category, codes in expected.items()})
+        self.assertEqual(actual["decision_to_reference"], {p + ">" + r: 1 for p, r in all_codes})
+        self.assertEqual([(row["case_id"], row["difference"]) for row in actual["cases"]],
+                         [(code, literal_category[code]) for code in all_codes])
+        self.assertEqual({p + r: self.context.pilot.compare(p, r) for p, r in all_codes},
+                         literal_category)
+        self.assertEqual(actual["loss_total"], "1352/165")
+        self.assertEqual(actual["mean_loss"], "1352/4125")
+        empty = report(self.context.pilot, [], losses, lambda record: record)
+        self.assertEqual(empty, {"n": 0, "counts": {}, "decision_to_reference": {}, "cases": [],
+                                 "loss_total": "0", "mean_loss": None})
+
     def test_exact_rates_keep_separate_denominators_and_c_d(self):
         pairs = (("A", "E"), ("B", "C"), ("E", "A"), ("E", "D"), ("C", "C"))
         metrics = self.validation.rates_from_pairs(pairs, enrolled=8)
