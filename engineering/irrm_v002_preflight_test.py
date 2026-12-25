@@ -11,6 +11,14 @@ from engineering import irrm_v002_preflight as audit
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def load_tests(loader, tests, pattern):
+    # The dual-platform construction suite names this module explicitly.
+    from engineering import irrm_order_design_test
+
+    tests.addTests(loader.loadTestsFromModule(irrm_order_design_test, pattern=pattern))
+    return tests
+
+
 class ReplayTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
