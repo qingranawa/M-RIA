@@ -97,7 +97,8 @@ def _initialize(path, meta, initial, total, *, restricted=False):
 
 
 @contextmanager
-def _checkpoint(out, partition, lock, count, *, create, prior=None, allow_empty=False):
+def _checkpoint(out, partition, lock, count, *, create, prior=None, allow_empty=False,
+                read_snapshot=False):
     root = _subdir(out, partition, create)
     raw = _subdir(root, "raw", create)
     # The guard transaction releases on abrupt process exit; do not clear PID locks.
@@ -125,6 +126,9 @@ def _checkpoint(out, partition, lock, count, *, create, prior=None, allow_empty=
                 _initialize(path, meta, initial, count, restricted=True)
                 empty_recovered = True
             with closing(sqlite3.connect(path, timeout=0)) as db:
+                if read_snapshot:
+                    db.execute("PRAGMA query_only=ON")
+                    db.execute("BEGIN")
                 state = journal.audit(db, meta, initial, count)
                 yield root, db, meta, state, empty_recovered
     except sqlite3.DatabaseError as error:
@@ -416,12 +420,14 @@ def report(out, partition, dataset_path, lock_sha256):
         return summary
 
 
-def verify(out, partition, dataset_path, lock_sha256, expected_result_sha256, expected_ledger_sha256):
-    """Require both independently retained result and resource-ledger roots."""
+@contextmanager
+def _verified_partition(out, partition, dataset_path, lock_sha256,
+                        expected_result_sha256, expected_ledger_sha256):
     out, plan, variations = load_plan(out, lock_sha256)
     cases = load_partition(dataset_path, partition, plan, variations)
     total = integer(len(cases.cases) * variations, 1, MAX_UNITS, "unit count")
-    with _checkpoint(out, partition, lock_sha256, total, create=False) as (root, db, _, state, _):
+    with _checkpoint(out, partition, lock_sha256, total, create=False, read_snapshot=True
+                     ) as (root, db, _, state, _):
         result = _summary(db, plan, partition, cases, variations, lock_sha256, state)
         if not sha_text(expected_result_sha256) or result["result_sha256"] != expected_result_sha256:
             raise FrameworkError("result digest does not match external anchor")
@@ -430,4 +436,38 @@ def verify(out, partition, dataset_path, lock_sha256, expected_result_sha256, ex
         for name, path in _export_paths(root):
             if canonical(_read_artifact(path)) != canonical(_export_value(name, db, result)):
                 raise FrameworkError("checkpoint export differs from recomputed result or ledger")
-        return result
+        yield result, db, plan, cases, variations
+
+
+def verify(out, partition, dataset_path, lock_sha256, expected_result_sha256, expected_ledger_sha256):
+    """Require both independently retained result and resource-ledger roots."""
+    with _verified_partition(out, partition, dataset_path, lock_sha256,
+                             expected_result_sha256, expected_ledger_sha256) as verified:
+        return verified[0]
+
+
+def verify_fixture_rows(out, partition, dataset_path, lock_sha256, expected_checkpoint, *, max_rows):
+    """Return a bounded trusted-complete snapshot of verified fixture Unit/result pairs.
+
+    Read from the same transaction as the audit; never reopen the DB after verify().
+    The caller keeps the trusted checkpoint outside the execution workspace.
+    """
+    fields(expected_checkpoint, _ANCHOR_FIELDS, "external fixture snapshot checkpoint")
+    integer(max_rows, 1, MAX_UNITS, "maximum snapshot rows")
+    with _verified_partition(out, partition, dataset_path, lock_sha256,
+                             expected_checkpoint["result_sha256"],
+                             expected_checkpoint["ledger_sha256"]) as verified:
+        result, db, plan, cases, variations = verified
+        if (type(expected_checkpoint["ledger_events"]) is not int
+                or checkpoint_anchor(result) != expected_checkpoint
+                or not result["trusted_complete"] or result["completed"] > max_rows):
+            raise FrameworkError("fixture snapshot is incomplete, untrusted or exceeds the row cap")
+        rows, byte_count = [], 0
+        for index, payload in db.execute("SELECT ordinal,payload FROM results ORDER BY ordinal"):
+            byte_count += len(payload)
+            if byte_count > 8 * MAX_ITEM_BYTES:
+                raise FrameworkError("fixture snapshot exceeds byte cap")
+            unit = make_unit(plan["config"], partition, cases.cases[index // variations],
+                             index, variations, plan["seed_domain"])
+            rows.append((unit, parse(payload)))
+        return rows
