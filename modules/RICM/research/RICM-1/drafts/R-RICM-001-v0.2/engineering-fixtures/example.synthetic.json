@@ -1,0 +1,94 @@
+{
+  "purpose": "synthetic_fixture",
+  "epoch": {
+    "start": "2099-01-01T00:00:00Z",
+    "end": "2099-01-01T08:00:00Z",
+    "authority_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+  },
+  "inventory": [
+    {
+      "id": "example-1",
+      "actor": "synthetic-ai-1",
+      "pool": "execution_ai_s",
+      "start": "2099-01-01T00:00:00Z",
+      "end": "2099-01-01T00:01:00Z",
+      "dispatch_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+      "enforced_limit": null
+    },
+    {
+      "id": "example-2",
+      "actor": "synthetic-ai-2",
+      "pool": "execution_ai_s",
+      "start": "2099-01-01T00:00:00Z",
+      "end": "2099-01-01T00:01:00Z",
+      "dispatch_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+      "enforced_limit": null
+    },
+    {
+      "id": "example-3",
+      "actor": "synthetic-ai-review",
+      "pool": "review_ai_s",
+      "start": "2099-01-01T00:00:00Z",
+      "end": "2099-01-01T02:00:00Z",
+      "dispatch_sha256": "0000000000000000000000000000000000000000000000000000000000000004",
+      "enforced_limit": {
+        "reserved_s": 7200,
+        "precommit_sha256": "0000000000000000000000000000000000000000000000000000000000000005"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "example-1",
+      "basis": "measured",
+      "amount": 45,
+      "evidence_sha256": "000000000000000000000000000000000000000000000000000000000000000b"
+    },
+    {
+      "id": "example-2",
+      "basis": "activity_upper",
+      "amount": 60,
+      "evidence_sha256": "000000000000000000000000000000000000000000000000000000000000000c"
+    },
+    {
+      "id": "example-3",
+      "basis": "enforced_upper",
+      "amount": 7200,
+      "evidence_sha256": "000000000000000000000000000000000000000000000000000000000000000d"
+    }
+  ],
+  "coverage": {
+    "execution_ai_s": {
+      "inventory_sha256": "9c55ef327aa44a1621b6b5fab310cea565698ad485b8909d450894ae5b0c8d44",
+      "independent_review_sha256": "000000000000000000000000000000000000000000000000000000000000001e",
+      "settlement_sha256": "691275251a00a56de35357993d63a991127abc934f8c60cab6c38ce3caa1cab0"
+    },
+    "review_ai_s": {
+      "inventory_sha256": "f2e80a5d0f5944b95722ddde8d00d7a87607f84db1f68407d8ee6db0f5950019",
+      "independent_review_sha256": "000000000000000000000000000000000000000000000000000000000000001f",
+      "settlement_sha256": "eb4a1e1df19a23a282457bbd1a126677fa10519555b46807485091989bc7f8c3"
+    },
+    "human_s": {
+      "inventory_sha256": "ca8896d6714695104ccafcdcb97d926be71be61dbf69edc2173d3e83b6ef99ea",
+      "independent_review_sha256": "0000000000000000000000000000000000000000000000000000000000000020",
+      "settlement_sha256": "56770595d12233f9144000d05f3fe888e806b663befb9f7d95bda95688801b7c"
+    },
+    "procurement_fen": {
+      "inventory_sha256": "dfa63c5b2a2966b0d22c04d79b10175417bff4feec79ebdc3d0e80512cf99d58",
+      "independent_review_sha256": "0000000000000000000000000000000000000000000000000000000000000021",
+      "settlement_sha256": "c00ae212442a2828eb91c5b609289c3f98459901fd46c7778047295d6ba3c82b"
+    }
+  },
+  "zero_human": {
+    "policy_sha256": "0000000000000000000000000000000000000000000000000000000000000028",
+    "admission_audit_sha256": "0000000000000000000000000000000000000000000000000000000000000029",
+    "independent_review_sha256": "000000000000000000000000000000000000000000000000000000000000002a",
+    "inventory_sha256": "2e3010300957e56362b395171e546e31dc99bbc9753806f78e5b82bc71137747"
+  },
+  "next_request": {
+    "execution_ai_s": 0,
+    "review_ai_s": 0,
+    "human_s": 0,
+    "procurement_fen": 0
+  }
+}
