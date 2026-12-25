@@ -1,0 +1,121 @@
+{
+  "artifact_sha256": {
+    "jr02_flags_r2.py": "2538d29a1e4783c5270078877e8c38b3ee06f549e05fe0317be87fcee22f8b59",
+    "r2-development-OO.log": "35fbf7091f2c29d3fd5d12972bb5c4ea0597346ac69bda86fda6cc71fa0aa2e4",
+    "r2-development-ordinary.log": "35fbf7091f2c29d3fd5d12972bb5c4ea0597346ac69bda86fda6cc71fa0aa2e4",
+    "r2-notes.md": "07643eb6090477841433ae62b02268fc93bd103c2169ffb30f1c5c76c53a4248"
+  },
+  "batch": "JR02-V02-NEW-EVIDENCE-2026-12-25",
+  "environment": {
+    "dependencies": "Python standard library only",
+    "machine": "x86_64",
+    "platform": "macOS-15.8.3-x86_64-i386-64bit",
+    "python_executable": "<python-env>/python/bin/python3.11",
+    "python_version": "3.11.18 (main, Dec 15 2026, 20:33:26) [Clang 23.1.3 ]"
+  },
+  "history_v17": "not recovered or reconstructed",
+  "human_research": "none",
+  "input_sha256": {
+    "implementation-receipt.json": "3e4d33dfd21edf26c0c3fb2526c00a5c08da23d1ef739050126b903ce1a25c40",
+    "jr02-new-notes.md": "730225c53148d5133b53f8141a53cb9313523f6cbae4c355dfea76c85831dacf",
+    "jr02_flags.py": "eb34231eb8915518ca16c383c4018bcea0c37655541917cfed41e4b85cd0c51c",
+    "plan-r2.json": "35ea528d7f285a03fa83939d736a6a656674cf91adceefbf9a54f171fa0cb7e9",
+    "plan.json": "b8e76d55e3ae2f5463163f7ad246cb09f332e5f0fbd9d3ca63cac0062c1d1177"
+  },
+  "old_16h_account": "unchanged/unsettled",
+  "ordinary_OO_stdout_bytes_and_exit_equal": true,
+  "outside_procurement": "none",
+  "r1_independent_exploration": "parent reported E16 [0.0,-0.0] mismatch; 19/20 boundary, exit 1 retained, no retroactive pass",
+  "r1_regression_scope": "old six construction development records only; not new independent evidence",
+  "r2_development_count_locked": 4,
+  "r2_heldout_count_not_read": 8,
+  "r2_heldout_digest_as_stated_in_plan_only": "becc50f4a7fdc326909292fa83538d890471867f82d5ba60c818174a8d5bb055",
+  "resources": {
+    "absolute_deadline_utc": "2026-12-25T13:10:15.000000Z",
+    "actual_window_start_utc": "2026-12-25T13:05:15.000000Z",
+    "basis": "Full observable start-to-receipt-generation interval rounded upward; no waiting deducted; not measured actual active-token duration; parent may add separately observed handoff.",
+    "both_implementation_windows_upper_bound_seconds_through_receipts": 271,
+    "evidence_recorded_through_utc": "2026-12-25T13:06:31.230805Z",
+    "r1_previous_reported_upper_bound_seconds_through_receipt": 194,
+    "r2_cap_seconds": 300,
+    "r2_conservative_activity_upper_bound_seconds_through_receipt": 77
+  },
+  "review": "not performed by executor; shared model/platform/Mac disclosed",
+  "revision": "r2 exploratory engineering correction after observed r1 exploration failure E16; r1 prereg, results, failure remain unchanged",
+  "runs": [
+    {
+      "argv": [
+        "<python-env>/python/bin/python3.11",
+        "-E",
+        "-B",
+        "<batch-dir>/jr02_flags_r2.py",
+        "<batch-dir>/plan-r2.json"
+      ],
+      "cwd": "<batch-dir>/jr02-r2-dev-4qyqryim",
+      "development_and_regression_pass": true,
+      "empty_cwd_removed_after_run": true,
+      "end_utc": "2026-12-25T13:06:31.186695Z",
+      "exit_code": 0,
+      "mode": "ordinary",
+      "start_utc": "2026-12-25T13:06:31.144079Z",
+      "stderr_bytes": 0,
+      "stderr_raw_base64": "",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 4972,
+      "stdout_file": "r2-development-ordinary.log",
+      "stdout_sha256": "35fbf7091f2c29d3fd5d12972bb5c4ea0597346ac69bda86fda6cc71fa0aa2e4",
+      "summary": {
+        "r1_development_regression_only": {
+          "cases": 6,
+          "failed": [],
+          "passed": 6
+        },
+        "r2_development": {
+          "cases": 4,
+          "failed": [],
+          "passed": 4
+        }
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "<python-env>/python/bin/python3.11",
+        "-E",
+        "-B",
+        "-OO",
+        "<batch-dir>/jr02_flags_r2.py",
+        "<batch-dir>/plan-r2.json"
+      ],
+      "cwd": "<batch-dir>/jr02-r2-dev-ctfg7b_n",
+      "development_and_regression_pass": true,
+      "empty_cwd_removed_after_run": true,
+      "end_utc": "2026-12-25T13:06:31.230152Z",
+      "exit_code": 0,
+      "mode": "-OO",
+      "start_utc": "2026-12-25T13:06:31.187579Z",
+      "stderr_bytes": 0,
+      "stderr_raw_base64": "",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 4972,
+      "stdout_file": "r2-development-OO.log",
+      "stdout_sha256": "35fbf7091f2c29d3fd5d12972bb5c4ea0597346ac69bda86fda6cc71fa0aa2e4",
+      "summary": {
+        "r1_development_regression_only": {
+          "cases": 6,
+          "failed": [],
+          "passed": 6
+        },
+        "r2_development": {
+          "cases": 4,
+          "failed": [],
+          "passed": 4
+        }
+      },
+      "timed_out": false
+    }
+  ],
+  "scientific_acceptance": "not granted; construction-only engineering correction",
+  "seat": "jirrm-ai-replay-executor-01",
+  "status": "R2_DEVELOPMENT_AND_R1_REGRESSION_ONLY_PASS"
+}

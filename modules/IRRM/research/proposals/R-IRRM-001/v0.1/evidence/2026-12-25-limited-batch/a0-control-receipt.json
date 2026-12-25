@@ -1,0 +1,105 @@
+{
+  "accounting_method": "Ceiling of actual parent dispatch to report closure immediately before receipt write, including all intervening waits and setup. Not exact AI-active time or an estimate based on other seats. Receipt write/readback and handoff can be accounted separately if needed; no purported idle deduction.",
+  "approved_merge_as_recorded": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+  "authorized_seconds": 1800,
+  "authorized_window_deadline_utc": "2026-12-25T13:31:03+00:00",
+  "authorized_window_start_utc": "2026-12-25T13:01:03+00:00",
+  "auxiliary_failures": [
+    "Initial URL-only-project assertion rejected four expected and preregistered context references; categorized as background links, not followed, no extra run input identified."
+  ],
+  "batch": "IRRM-A0A1-2026-12-25",
+  "conservative_a0_wall_clock_upper_bound_seconds": 141,
+  "development_denominator": 5,
+  "development_sha256": "6dea3107ad2bcf740af410fdd44d9cb437fa4ce6bfa682b98508d49be8d5c2d4",
+  "externally_supplied_expected_pins": {
+    "a1-proof.md": "63d8462fa39d5378ac1ffd0af186f61245a3a3e14bb7e06881b02f885cdc6b6f",
+    "a1_bounds.py": "17e2c37379eaef5417def177952725983caa750ea1f2405bb2b083c3da70ca31",
+    "plan.json": "16ca7ddb3afeb8dd3a75a12e4adcb2da65e8fbdcf0299b9d265eabf25dc59975"
+  },
+  "first_read_only_command_utc": "2026-12-25T13:01:25+00:00",
+  "heldout_commitment_visible": "5df79ddcf362864bf755b03007c9eaa083c62da8dbf25dd162555552e096ab7b",
+  "heldout_count_visible": 12,
+  "heldout_inputs_or_answers_read": false,
+  "independence_limits": "Distinct A0 role, not an independent scientific/technical A1 reviewer. Shared model/platform and common Mac workspace; no OS, statistical, or human independence claim.",
+  "negative_controls": [
+    {
+      "control": "A0 verification guard; append one ASCII space to plan bytes in memory",
+      "mutated_sha256": "57ae5b4de6553dbfd6b38ed76dd840294e10f7914949e65b24b9f6da5ee05cf3",
+      "observed": "STOP_PLAN_SHA_MISMATCH"
+    },
+    {
+      "control": "A0 verification guard; append one newline to submitted code bytes in memory",
+      "mutated_sha256": "3d416158b7f1dbbf6a367074146ae582fcf80bd83ac76243a99518d37380f407",
+      "observed": "STOP_SUBMISSION_SHA_MISMATCH"
+    },
+    {
+      "control": "Frozen A1 loader; in-memory read_bytes stand-in returns mutated plan, raises if parent property consulted",
+      "mutated_sha256": "57ae5b4de6553dbfd6b38ed76dd840294e10f7914949e65b24b9f6da5ee05cf3",
+      "observed": "RuntimeError: plan hash mismatch, before any further path read"
+    }
+  ],
+  "no_external_procurement": true,
+  "no_original_modification": true,
+  "no_real_scoring_or_model_execution": true,
+  "no_remote_write": true,
+  "not_verified": [
+    "OS/account/private storage enforcement or independent access logs",
+    "external timestamp/authorship or prior absence of any disclosure",
+    "keeper release correctness or exactly one future/past unblinding",
+    "statistical, human, or scientific independence",
+    "A1 theoretical proof or heldout outcomes",
+    "individual frozen originals or full 54-slot control exercise"
+  ],
+  "originals_sha256": {
+    "a1-development.log": "1fa52e52a5fd87afdb26b8940a3940c2e8cfd5401dd2a331b05156e078447815",
+    "a1-proof.md": "63d8462fa39d5378ac1ffd0af186f61245a3a3e14bb7e06881b02f885cdc6b6f",
+    "a1-receipt.json": "5dfa0c8fd7023b10d23754258dd7ca1195a5c8f43c5e0d69d55fb97f8a588484",
+    "a1_bounds.py": "17e2c37379eaef5417def177952725983caa750ea1f2405bb2b083c3da70ca31",
+    "approval.md": "2bdd45defeaceb59287e055e9674d44572d24c686b2a375d0d78903507e25e13",
+    "canonical.md": "ee6c1e0d3cacc28670321f58d686eb4447721ea7c523e16435f031a7f244e8f8",
+    "evidence-track.md": "9b4681097e91b5e24e0ec2b22e036751d82bb9bab276ab5de871152421078d6a",
+    "freeze-registry.json": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50",
+    "plan.json": "16ca7ddb3afeb8dd3a75a12e4adcb2da65e8fbdcf0299b9d265eabf25dc59975",
+    "seal-receipt.json": "127b74ddafa8c5711c674c61a6acdc872bbcf51f4c6a063ee35a3e41cb51794a"
+  },
+  "replay": [
+    {
+      "argv": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "-B",
+        "a1_bounds.py",
+        "plan.json"
+      ],
+      "byte_exact_original_match": true,
+      "exit_code": 0,
+      "optimize": 0,
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 3084,
+      "stdout_sha256": "aeca5ac2972b20fd9fc2530c8a2afa56af074abbf0ab3358dfa70975cceb2038"
+    },
+    {
+      "argv": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "-OO",
+        "-B",
+        "a1_bounds.py",
+        "plan.json"
+      ],
+      "byte_exact_original_match": true,
+      "exit_code": 0,
+      "optimize": 2,
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 3084,
+      "stdout_sha256": "73a8e6e2544b3264520d317b531b83e8c64ddd4b659bb01b44ab6bb06c2a3b5f"
+    }
+  ],
+  "replay_cross_mode": "only optimization-level header differs",
+  "report_sha256": "c68f792ab59f2a4dd07e6ca43fa7e89764cd2510756c6bc937f710ba1d02421e",
+  "role": "irrm-a0-engineering-control-seat",
+  "schema": "R-IRRM-001-v0.1-A0-control-receipt",
+  "status": "VISIBLE_PACKET_INTEGRITY_AND_REPLAY_PASS_ISOLATION_NOT_VERIFIED",
+  "upper_budget_remaining_before_handoff_seconds": 1659,
+  "work_product_sealed_before_receipt_utc": "2026-12-25T13:03:23.690770+00:00"
+}

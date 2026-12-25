@@ -1,0 +1,221 @@
+{
+  "schema": "mria-limited-batch-archive-v1",
+  "batch": "IRRM-A0A1-2026-12-25",
+  "authorization_commit": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+  "archive_scope": "candidate theoretical and construction evidence only",
+  "source_dependencies": {
+    "canonical.md": {
+      "source_commit": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+      "repo_path": "modules/IRRM/research/proposals/R-IRRM-001/v0.1/proposal.md",
+      "source_sha256": "ee6c1e0d3cacc28670321f58d686eb4447721ea7c523e16435f031a7f244e8f8"
+    },
+    "evidence-track.md": {
+      "source_commit": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+      "repo_path": "modules/IRRM/research/AI-evidence-track/v0.1/proposal.md",
+      "source_sha256": "9b4681097e91b5e24e0ec2b22e036751d82bb9bab276ab5de871152421078d6a"
+    },
+    "approval.md": {
+      "source_commit": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+      "repo_path": "modules/IRRM/reviews/R-IRRM-001-v0.1-limited-approval-and-lock-2026-12-25.md",
+      "source_sha256": "2bdd45defeaceb59287e055e9674d44572d24c686b2a375d0d78903507e25e13"
+    },
+    "freeze-registry.json": {
+      "source_commit": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+      "repo_path": "engineering/baseline_registry.json",
+      "source_sha256": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50"
+    }
+  },
+  "artifacts": {
+    "independent-review.md": {
+      "original_sha256": "0e0fbe64342dfb27efc7621e65add128e2f4aba46cc74440cf49f49f0f1b2010",
+      "archived_sha256": "0e0fbe64342dfb27efc7621e65add128e2f4aba46cc74440cf49f49f0f1b2010",
+      "original_bytes": 6820,
+      "archive_bytes": 6820,
+      "transformations": []
+    },
+    "independent-reproduce.py": {
+      "original_sha256": "e7115a151289a14969b87a5005c7b28053ba0fdba85828536e7ece6785ca7da5",
+      "archived_sha256": "f019026b297e03ead55be64c24b7c369c4445656908f26e684aebe37a392805a",
+      "original_bytes": 10323,
+      "archive_bytes": 10322,
+      "transformations": [
+        "source batch path -> script parent",
+        "consumed synthetic holdout path -> archive filename"
+      ]
+    },
+    "independent-run.py": {
+      "original_sha256": "6a8866eb6bce05f86c9335dc5a666b38d3fa3b470f50a9bb6575171d7b9e723a",
+      "archived_sha256": "2ffe375f9ed4893d9f3cb4531e33eceff764be4ac206a86f11dca1fdcb338ce1",
+      "original_bytes": 1450,
+      "archive_bytes": 1415,
+      "transformations": [
+        "source batch path -> script parent",
+        "local interpreter path -> sys.executable"
+      ]
+    },
+    "independent-run-record.json": {
+      "original_sha256": "ac1298d21616225c816042c062f40e1645cc7392806340e0579244dfcc84ea69",
+      "archived_sha256": "f424ab85c8064b70dd8545b273f5cec9ce1d5ba1ce2133a3b324a49cff71fc11",
+      "original_bytes": 4299,
+      "archive_bytes": 4109,
+      "transformations": [
+        "private absolute paths replaced by category labels"
+      ]
+    },
+    "independent-ordinary.log": {
+      "original_sha256": "46abe05b7eaf139f2e2b40a818517946baebd7c4fd944526806016b284fef23c",
+      "archived_sha256": "72f23d12fa545190126dac2a34d09150b475822fd111645c33c25aa6621142d6",
+      "original_bytes": 329792,
+      "archive_bytes": 329656,
+      "transformations": [
+        "private absolute paths replaced by category labels"
+      ]
+    },
+    "independent-ordinary.stderr": {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archived_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "archive_bytes": 0,
+      "transformations": []
+    },
+    "independent-OO.log": {
+      "original_sha256": "02894c7c53681192ed04c062424f869543d04704e2be9900b2139f3b91dbb1d0",
+      "archived_sha256": "803dafbfb909931cec30f799d1a71d023cdca2880b0c4b06f446080f15916e44",
+      "original_bytes": 329792,
+      "archive_bytes": 329656,
+      "transformations": [
+        "private absolute paths replaced by category labels"
+      ]
+    },
+    "independent-OO.stderr": {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archived_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "archive_bytes": 0,
+      "transformations": []
+    },
+    "attempt1-independent-OO.log": {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archived_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "archive_bytes": 0,
+      "transformations": []
+    },
+    "attempt1-independent-OO.stderr": {
+      "original_sha256": "5d4c07cfbe25e5b621528c5fde28c19548586631698f59fb06d5b1f3e2d0e796",
+      "archived_sha256": "7d97a651a0ece87fb5ba174c737b21c7d9c79ba3da10c0d2998b25230809fedc",
+      "original_bytes": 195,
+      "archive_bytes": 178,
+      "transformations": [
+        "private absolute paths replaced by category labels"
+      ]
+    },
+    "attempt1-independent-ordinary.log": {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archived_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "archive_bytes": 0,
+      "transformations": []
+    },
+    "attempt1-independent-ordinary.stderr": {
+      "original_sha256": "5d4c07cfbe25e5b621528c5fde28c19548586631698f59fb06d5b1f3e2d0e796",
+      "archived_sha256": "7d97a651a0ece87fb5ba174c737b21c7d9c79ba3da10c0d2998b25230809fedc",
+      "original_bytes": 195,
+      "archive_bytes": 178,
+      "transformations": [
+        "private absolute paths replaced by category labels"
+      ]
+    },
+    "attempt1-independent-reproduce.py": {
+      "original_sha256": "aa9d8ebd9849360cca6231c0bf3150909c9ff6e9c26ec46b8520b0f0fb7643f0",
+      "archived_sha256": "06120b4cd0eb0ff988d113619f832e5008320b6057985809258ea62556e02626",
+      "original_bytes": 10322,
+      "archive_bytes": 10321,
+      "transformations": [
+        "source batch path -> script parent",
+        "consumed synthetic holdout path -> archive filename"
+      ]
+    },
+    "attempt1-independent-run-record.json": {
+      "original_sha256": "069df766f1931539377f274f12962ad441169303dd45e46835712acf74476f2e",
+      "archived_sha256": "71a5e1c9dde6315cb8f26adca22c73c9d2511289e306c8b7da15e09cedc48d31",
+      "original_bytes": 1714,
+      "archive_bytes": 1524,
+      "transformations": [
+        "private absolute paths replaced by category labels"
+      ]
+    },
+    "plan.json": {
+      "original_sha256": "16ca7ddb3afeb8dd3a75a12e4adcb2da65e8fbdcf0299b9d265eabf25dc59975",
+      "archived_sha256": "16ca7ddb3afeb8dd3a75a12e4adcb2da65e8fbdcf0299b9d265eabf25dc59975",
+      "original_bytes": 3101,
+      "archive_bytes": 3101,
+      "transformations": []
+    },
+    "seal-receipt.json": {
+      "original_sha256": "127b74ddafa8c5711c674c61a6acdc872bbcf51f4c6a063ee35a3e41cb51794a",
+      "archived_sha256": "127b74ddafa8c5711c674c61a6acdc872bbcf51f4c6a063ee35a3e41cb51794a",
+      "original_bytes": 464,
+      "archive_bytes": 464,
+      "transformations": []
+    },
+    "independent-review-receipt.json": {
+      "original_sha256": "feae08f3ef14f858d9bf72a8037e6135eacf0e76828f2769d4a2d89c092f33c3",
+      "archived_sha256": "feae08f3ef14f858d9bf72a8037e6135eacf0e76828f2769d4a2d89c092f33c3",
+      "original_bytes": 2091,
+      "archive_bytes": 2091,
+      "transformations": []
+    },
+    "a0-control-receipt.json": {
+      "original_sha256": "3792f6b67da9108a4f050edcaf57cf269eea7472deaf40882ef1c6837058b824",
+      "archived_sha256": "3792f6b67da9108a4f050edcaf57cf269eea7472deaf40882ef1c6837058b824",
+      "original_bytes": 5487,
+      "archive_bytes": 5487,
+      "transformations": []
+    },
+    "a1-receipt.json": {
+      "original_sha256": "5dfa0c8fd7023b10d23754258dd7ca1195a5c8f43c5e0d69d55fb97f8a588484",
+      "archived_sha256": "5dfa0c8fd7023b10d23754258dd7ca1195a5c8f43c5e0d69d55fb97f8a588484",
+      "original_bytes": 4312,
+      "archive_bytes": 4312,
+      "transformations": []
+    },
+    "a1-development.log": {
+      "original_sha256": "1fa52e52a5fd87afdb26b8940a3940c2e8cfd5401dd2a331b05156e078447815",
+      "archived_sha256": "1fa52e52a5fd87afdb26b8940a3940c2e8cfd5401dd2a331b05156e078447815",
+      "original_bytes": 8700,
+      "archive_bytes": 8700,
+      "transformations": []
+    },
+    "a1-proof.md": {
+      "original_sha256": "63d8462fa39d5378ac1ffd0af186f61245a3a3e14bb7e06881b02f885cdc6b6f",
+      "archived_sha256": "63d8462fa39d5378ac1ffd0af186f61245a3a3e14bb7e06881b02f885cdc6b6f",
+      "original_bytes": 6528,
+      "archive_bytes": 6528,
+      "transformations": []
+    },
+    "a1_bounds.py": {
+      "original_sha256": "17e2c37379eaef5417def177952725983caa750ea1f2405bb2b083c3da70ca31",
+      "archived_sha256": "17e2c37379eaef5417def177952725983caa750ea1f2405bb2b083c3da70ca31",
+      "original_bytes": 7065,
+      "archive_bytes": 7065,
+      "transformations": []
+    },
+    "a0-control-report.md": {
+      "original_sha256": "c68f792ab59f2a4dd07e6ca43fa7e89764cd2510756c6bc937f710ba1d02421e",
+      "archived_sha256": "c68f792ab59f2a4dd07e6ca43fa7e89764cd2510756c6bc937f710ba1d02421e",
+      "original_bytes": 5301,
+      "archive_bytes": 5301,
+      "transformations": []
+    },
+    "heldout-key.json": {
+      "original_sha256": "5df79ddcf362864bf755b03007c9eaa083c62da8dbf25dd162555552e096ab7b",
+      "archived_sha256": "5df79ddcf362864bf755b03007c9eaa083c62da8dbf25dd162555552e096ab7b",
+      "original_bytes": 1172,
+      "archive_bytes": 1172,
+      "transformations": [],
+      "status": "already disclosed; consumed synthetic holdout; must not be reused as new blind sample"
+    }
+  },
+  "private_originals": "Original raw artifacts remain in authorized independent custody. Path-only textual transformations and script locator changes are explicitly listed. Original SHA-256 refers to the sealed private original, archived SHA-256 to this public version. No scientific experiment was rerun during archival."
+}

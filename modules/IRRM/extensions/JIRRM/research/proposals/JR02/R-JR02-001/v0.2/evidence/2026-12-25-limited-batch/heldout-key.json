@@ -1,0 +1,213 @@
+[
+  {
+    "case": {
+      "id": "V1",
+      "observed": "missing",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        0
+      ],
+      "event_ids": [
+        "a"
+      ]
+    },
+    "reference": [
+      "MISSING_EVENT_NOT_ZERO"
+    ]
+  },
+  {
+    "case": {
+      "id": "V2",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        0
+      ],
+      "event_ids": [
+        "b"
+      ]
+    },
+    "reference": []
+  },
+  {
+    "case": {
+      "id": "V3",
+      "observed": "observed",
+      "authorization": "invalid",
+      "identity": "resolved",
+      "interval": [
+        1,
+        4
+      ],
+      "event_ids": [
+        "c"
+      ]
+    },
+    "reference": [
+      "AUTHORIZATION_NOT_COMPARABLE"
+    ]
+  },
+  {
+    "case": {
+      "id": "V4",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        1,
+        4
+      ],
+      "event_ids": [
+        "d"
+      ]
+    },
+    "reference": []
+  },
+  {
+    "case": {
+      "id": "V5",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "undecided",
+      "interval": [
+        0,
+        1
+      ],
+      "event_ids": [
+        "e"
+      ]
+    },
+    "reference": [
+      "UNDECIDED_EVIDENCE_IDENTITY"
+    ]
+  },
+  {
+    "case": {
+      "id": "V6",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        1
+      ],
+      "event_ids": [
+        "f"
+      ]
+    },
+    "reference": []
+  },
+  {
+    "case": {
+      "id": "V7",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        5,
+        4
+      ],
+      "event_ids": [
+        "g"
+      ]
+    },
+    "reference": [
+      "INVALID_OR_UNKNOWN_ENDPOINT"
+    ]
+  },
+  {
+    "case": {
+      "id": "V8",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        4,
+        5
+      ],
+      "event_ids": [
+        "h"
+      ]
+    },
+    "reference": []
+  },
+  {
+    "case": {
+      "id": "V9",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        0
+      ],
+      "event_ids": [
+        "i",
+        "i"
+      ]
+    },
+    "reference": [
+      "DUPLICATE_EVENT"
+    ]
+  },
+  {
+    "case": {
+      "id": "V10",
+      "observed": "missing",
+      "authorization": "unknown",
+      "identity": "undecided",
+      "interval": null,
+      "event_ids": [
+        "j",
+        "j"
+      ]
+    },
+    "reference": [
+      "AUTHORIZATION_NOT_COMPARABLE",
+      "DUPLICATE_EVENT",
+      "INVALID_OR_UNKNOWN_ENDPOINT",
+      "MISSING_EVENT_NOT_ZERO",
+      "UNDECIDED_EVIDENCE_IDENTITY"
+    ]
+  },
+  {
+    "case": {
+      "id": "V11",
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        false,
+        1
+      ],
+      "event_ids": [
+        "k"
+      ]
+    },
+    "reference": [
+      "INVALID_OR_UNKNOWN_ENDPOINT"
+    ]
+  },
+  {
+    "case": {
+      "id": "V12",
+      "observed": "unknown",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        0
+      ],
+      "event_ids": [
+        "l"
+      ]
+    },
+    "reference": [
+      "MISSING_EVENT_NOT_ZERO"
+    ]
+  }
+]

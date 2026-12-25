@@ -1,0 +1,26 @@
+{
+  "batch": "IRRM-A0A1-2026-12-25",
+  "result": "A1 mathematics and independent finite-configuration technical review pass; A0 isolation limited/unknown; no formal science acceptance",
+  "work_started_utc": "2026-12-25T13:05:26+00:00",
+  "evidence_recorded_through_utc": "2026-12-25T13:08:12.119297+00:00",
+  "conservative_window_seconds": 167,
+  "review_cap_ai_seconds": 2400,
+  "absolute_deadline_utc": "2026-12-25T13:45:26Z",
+  "basis": "Full dispatch through evidence recording, rounded upward, no wait deductions; parent may separately record observed final handoff time. No ledger write or implementation mutation.",
+  "artifact_sha256": {
+    "independent-review.md": "0e0fbe64342dfb27efc7621e65add128e2f4aba46cc74440cf49f49f0f1b2010",
+    "independent-reproduce.py": "e7115a151289a14969b87a5005c7b28053ba0fdba85828536e7ece6785ca7da5",
+    "independent-run.py": "6a8866eb6bce05f86c9335dc5a666b38d3fa3b470f50a9bb6575171d7b9e723a",
+    "independent-run-record.json": "ac1298d21616225c816042c062f40e1645cc7392806340e0579244dfcc84ea69",
+    "independent-ordinary.log": "46abe05b7eaf139f2e2b40a818517946baebd7c4fd944526806016b284fef23c",
+    "independent-ordinary.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "independent-OO.log": "02894c7c53681192ed04c062424f869543d04704e2be9900b2139f3b91dbb1d0",
+    "independent-OO.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "attempt1-independent-OO.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "attempt1-independent-OO.stderr": "5d4c07cfbe25e5b621528c5fde28c19548586631698f59fb06d5b1f3e2d0e796",
+    "attempt1-independent-ordinary.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "attempt1-independent-ordinary.stderr": "5d4c07cfbe25e5b621528c5fde28c19548586631698f59fb06d5b1f3e2d0e796",
+    "attempt1-independent-reproduce.py": "aa9d8ebd9849360cca6231c0bf3150909c9ff6e9c26ec46b8520b0f0fb7643f0",
+    "attempt1-independent-run-record.json": "069df766f1931539377f274f12962ad441169303dd45e46835712acf74476f2e"
+  }
+}

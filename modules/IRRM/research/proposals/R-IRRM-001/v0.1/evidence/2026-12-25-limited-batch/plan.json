@@ -1,0 +1,81 @@
+{
+  "batch": "IRRM-A0A1-2026-12-25",
+  "approved_merge": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+  "tree": "a94ea9459b0683360c35a87aa8b6dd88efbe2c47",
+  "study": "A1 theoretical: sharp lower/upper probability of k-or-more erroneous seats given n exchangeable Bernoulli errors with identical marginal p and no independence assumption; finite exact rational bounds, prove sharpness, show consistency neither accuracy nor independence. This is not a scientific acceptance criterion or actual IRRM score. Develop a pure function bounds(n,k,p); exact fractions, reject invalid n,k,p, no n independent Bernoulli assumption. Independent keeper enumerates feasible two-point support of number of errors as reference; do not expose heldout until hash of submitted code/proof fixed. A0 technical control: after initial development report, use independent seat to verify heldout release only after implementation hash, record position/role constraints, disagreement/failed results; no real data. If actual platform isolation not provably enforced, report that limitation.",
+  "source_hashes": {
+    "canonical.md": {
+      "path": "modules/IRRM/research/proposals/R-IRRM-001/v0.1/proposal.md",
+      "sha256": "ee6c1e0d3cacc28670321f58d686eb4447721ea7c523e16435f031a7f244e8f8"
+    },
+    "evidence-track.md": {
+      "path": "modules/IRRM/research/AI-evidence-track/v0.1/proposal.md",
+      "sha256": "9b4681097e91b5e24e0ec2b22e036751d82bb9bab276ab5de871152421078d6a"
+    },
+    "approval.md": {
+      "path": "modules/IRRM/reviews/R-IRRM-001-v0.1-limited-approval-and-lock-2026-12-25.md",
+      "sha256": "2bdd45defeaceb59287e055e9674d44572d24c686b2a375d0d78903507e25e13"
+    },
+    "freeze-registry.json": {
+      "path": "engineering/baseline_registry.json",
+      "sha256": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50"
+    }
+  },
+  "development": [
+    {
+      "n": 3,
+      "k": 2,
+      "p": "0",
+      "reference": [
+        "0",
+        "0"
+      ]
+    },
+    {
+      "n": 3,
+      "k": 2,
+      "p": "1/3",
+      "reference": [
+        "0",
+        "1/2"
+      ]
+    },
+    {
+      "n": 5,
+      "k": 3,
+      "p": "2/5",
+      "reference": [
+        "0",
+        "2/3"
+      ]
+    },
+    {
+      "n": 7,
+      "k": 4,
+      "p": "1/7",
+      "reference": [
+        "0",
+        "1/4"
+      ]
+    },
+    {
+      "n": 5,
+      "k": 3,
+      "p": "1",
+      "reference": [
+        "1",
+        "1"
+      ]
+    }
+  ],
+  "heldout_count": 12,
+  "heldout_sha256": "5df79ddcf362864bf755b03007c9eaa083c62da8dbf25dd162555552e096ab7b",
+  "roles": "IRRM executor uses only development packet, independent reviewer later receives keeper holdout. Same model/platform caveat. No shared access intentionally offered; do not assert OS-level isolation without proof.",
+  "budget": {
+    "a0": 1800,
+    "a1": 2400,
+    "review": 2400,
+    "coordination": 600
+  },
+  "stop": "If any source altered, reference exposed prematurely, invalid cases masked, non-reproducible, budget exceeded, halt and record. No A2, no real scoring, no model parameter change. Use Python stdlib only; no purchase."
+}

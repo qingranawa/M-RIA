@@ -1,0 +1,4 @@
+  File "<batch-dir>/independent-reproduce.py", line 91
+    return (sum(dist.values(),Q(0))==1 and all(v>=0 for v in dist.values())
+           ^
+SyntaxError: '(' was never closed

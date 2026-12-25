@@ -1,0 +1,7 @@
+{"actual":[],"case":"D1","error":null,"expected":[],"pass":true}
+{"actual":["MISSING_EVENT_NOT_ZERO"],"case":"D2","error":null,"expected":["MISSING_EVENT_NOT_ZERO"],"pass":true}
+{"actual":["AUTHORIZATION_NOT_COMPARABLE"],"case":"D3","error":null,"expected":["AUTHORIZATION_NOT_COMPARABLE"],"pass":true}
+{"actual":["UNDECIDED_EVIDENCE_IDENTITY"],"case":"D4","error":null,"expected":["UNDECIDED_EVIDENCE_IDENTITY"],"pass":true}
+{"actual":["INVALID_OR_UNKNOWN_ENDPOINT"],"case":"D5","error":null,"expected":["INVALID_OR_UNKNOWN_ENDPOINT"],"pass":true}
+{"actual":["AUTHORIZATION_NOT_COMPARABLE","DUPLICATE_EVENT","INVALID_OR_UNKNOWN_ENDPOINT","MISSING_EVENT_NOT_ZERO","UNDECIDED_EVIDENCE_IDENTITY"],"case":"D6","error":null,"expected":["AUTHORIZATION_NOT_COMPARABLE","DUPLICATE_EVENT","INVALID_OR_UNKNOWN_ENDPOINT","MISSING_EVENT_NOT_ZERO","UNDECIDED_EVIDENCE_IDENTITY"],"pass":true}
+{"development_cases":6,"failed":[],"passed":6}
