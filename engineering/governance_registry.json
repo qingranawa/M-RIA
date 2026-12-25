@@ -118,7 +118,8 @@
       "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
       "status": "in_research",
       "versions": [
-        "v0.1"
+        "v0.1",
+        "v0.2"
       ],
       "conditional_approval": {
         "id": "JR01-JR02-2026-12-06",
@@ -168,6 +169,17 @@
         "pr_14_merge_commit": "3e62d3658230416526980c24e137950babbcf8d9",
         "continuation_status": "pending_resource_reconciliation; not accepted"
       }
+    },
+    {
+      "id": "R-IRRM-001",
+      "series": "IRRM",
+      "version": "v0.1",
+      "path": "modules/IRRM/research/proposals/R-IRRM-001/v0.1",
+      "status": "candidate",
+      "versions": [
+        "v0.1"
+      ],
+      "release_decision": null
     }
   ],
   "modules": [
