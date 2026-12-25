@@ -52,7 +52,7 @@ M-RIA 实行项目负责人负责制。项目负责人决定内部治理制度�
 
 [M-RIA 质量门禁体系（MQG）](../engineering/GOVERNANCE.md#m-ria-质量门禁体系-mqg)登记自动检查的命名、职责、适用范围、保护等级及维护责任。修改检查行为与迁移名称须分别审议；状态保护在新检查真实生效前保持原样。
 
-[MGB（M-RIA Gate for Branches）分支专属门禁体系](../engineering/GOVERNANCE.md#mgb-分支专属门禁) 隶属于 MQG。BS-MGB（Branch-Specific MGB，独有 MGB）指各分支独有的质量门禁，是 MGB 下的类别名称，不构成额外层级。各 BS-MGB 采用 `<分支简称>-MGB` 命名，不加 BS 前缀；三术语不得混用。
+MQG 统一定义和管理 QC（Quality Check，质量检查）。[MGB（M-RIA Gate for Branches）分支门禁适配体系](../engineering/GOVERNANCE.md#mgb-分支专属门禁) 隶属于 MQG。各独有 MGB 按分支职责从 MQG 中选取、复用和适配所需 QC，采用 `<分支简称>-MGB` 命名，不设额外管理层级。基本原则为统一定义、分支适配、按需执行。
 
 ## 模块化研发治理
 

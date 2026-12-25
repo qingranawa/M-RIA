@@ -20,7 +20,7 @@ CI 从 PR 事件取得编号、状态、目标和实际变更路径，核验三�
 
 ## M-RIA 质量门禁体系 MQG
 
-MQG（M-RIA Quality Gate，M-RIA 质量门禁体系）管理仓库自动质量检查，不改变研究验收、授权或正式裁定。一个实际工作流对应一个唯一英文简称；其中的矩阵、作业、内部检查号和聚合状态不是新工作流，也不因命名而拆分。登记英文全称、中文名称、职责、触发范围、阻断等级、维护责任与状态。
+MQG（M-RIA Quality Gate）是 M-RIA 统一质量门禁体系，统一定义和管理所有 QC（Quality Check，质量检查）。QC 是具体质量检查单元，包括 EQC、SQC、DQC、GDC、RVC、LQC 等。一个实际工作流对应一个唯一英文简称；其中的矩阵、作业、内部检查号和聚合状态不是新工作流，也不因命名而拆分。登记英文全称、中文名称、职责、触发范围、阻断等级、维护责任与状态。
 
 工作流显示名使用 `MQG / <简称>`，文件为 `mqg-<小写简称>.yml`，治理引用为 `MQG/<简称>`。作业显示名以 `MQG / <简称> / <作业>` 标明来源；复用工作流的上下游作业用各自前缀，矩阵状态保留维度标识。无必要不改 Job ID、依赖和工件口径。CI 平台实际检查名称与工作流显示名分别验证。
 
@@ -54,13 +54,13 @@ LQC 第一阶段于 2026-12-25 经 [#144](https://github.com/qingranawa/M-RIA/pu
 
 ### MGB 分支专属门禁
 
-MQG（M-RIA Quality Gate）是 M-RIA 统一质量门禁体系；MGB（M-RIA Gate for Branches）是 MQG 下辖的分支专属门禁体系；BS-MGB（Branch-Specific MGB，独有 MGB）是 MGB 体系下各分支独有质量门禁的统一类别名称。
+MGB（M-RIA Gate for Branches）是 MQG 下辖的分支门禁适配体系。独有 MGB（Branch-Specific MGB）指某一分支在该体系下的门禁适配，仅为描述性术语，不设额外管理层级。
 
-MQG 下辖 MGB 体系，MGB 包含各分支的 BS-MGB。BS-MGB 是类别，不构成额外的管理层级。MGB 专指分支专属门禁体系，不用于指代单个分支的独有门禁；MQG、MGB、BS-MGB 不得混用。
+MQG 统一定义和管理 QC；MGB 负责分支适配，各独有 MGB 隶属于 MGB，根据自身职责从 MQG 中选取、复用和适配所需 QC。QC 与 MGB 分别表示检查单元和分支适配体系，不得混用。
 
-各 BS-MGB 采用 `<分支简称>-MGB` 命名，不增加 BS 前缀：
+各独有 MGB 采用 `<分支简称>-MGB` 命名：
 
-| 分支／研发系列 | 独有门禁（BS-MGB） |
+| 分支／研发系列 | 独有 MGB |
 | --- | --- |
 | CORE | CORE-MGB |
 | ENG | ENG-MGB |
@@ -69,6 +69,6 @@ MQG 下辖 MGB 体系，MGB 包含各分支的 BS-MGB。BS-MGB 是类别，不�
 | RICM | RICM-MGB |
 | governance/integration | GOV-MGB |
 
-各分支可根据自身职责设置其 BS-MGB 的检查内容、触发条件及门禁要求，依现行 MQG 登记与治理程序实施。MGB 管理分支维度的门禁体系；MQG 各专项工作流的名称和职责维持原有登记。JIRRM 的研发分支归属遵循[现行分支管理](../docs/governance/branch-management.md)。
+MQG 的基本治理原则为 **统一定义、分支适配、按需执行**。各独有 MGB 可依分支职责确定 QC 的适用范围、触发条件及强制要求，复用既有检查能力，避免重复建设和运行无关 CI。具体调整依现行 MQG 登记与治理程序实施；JIRRM 的研发分支归属遵循[现行分支管理](../docs/governance/branch-management.md)。
 
-本次登记为命名规范，不新增或调整工作流、文件名、实际检查内容、触发机制、分支保护及强制状态。各名称不代表对应专属工作流已经部署。
+本次登记仅明确术语、体系关系和治理原则，不新增或调整工作流、文件名、检查名称、检查内容、触发机制、分支保护及强制状态。
