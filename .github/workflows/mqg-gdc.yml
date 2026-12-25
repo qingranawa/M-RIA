@@ -1,4 +1,4 @@
-name: Governance Documentation Gate (shadow)
+name: MQG / GDC
 
 on:
   workflow_call:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   documentation-gate-shadow:
-    name: Governance Documentation Gate (shadow)
+    name: MQG / GDC / Shadow
     if: github.event_name == 'pull_request' && inputs.verify_for_acceptance != true
     concurrency:
       group: governance-documentation-shadow-${{ github.event.pull_request.number }}
@@ -73,7 +73,7 @@ jobs:
           python -m engineering.governance_check --documentation-shadow
 
   verified-documentation-lane:
-    name: Verify exact governance-documentation lane
+    name: MQG / GDC / Trusted Documentation Lane
     # Disabled by default. The trusted base code also independently reads the
     # active ruleset and validates the exact PR merge; repo variables alone cannot skip.
     if: inputs.verify_for_acceptance == true && vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft

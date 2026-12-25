@@ -1,4 +1,4 @@
-name: Documentation CI
+name: MQG / DQC
 
 on:
   pull_request:
@@ -14,8 +14,9 @@ permissions:
 
 jobs:
   documentation-lane:
+    name: MQG / DQC / Trusted Governance Lane
     if: vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' && github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft
-    uses: ./.github/workflows/governance-documentation.yml
+    uses: ./.github/workflows/mqg-gdc.yml
     with:
       verify_for_acceptance: true
     permissions:
@@ -23,7 +24,7 @@ jobs:
       pull-requests: read
 
   documentation-validation:
-    name: Documentation checks DCI-01–10
+    name: MQG / DQC / DCI-01–10
     needs: [documentation-lane]
     if: github.event_name != 'schedule' && always()
     runs-on: ubuntu-latest
@@ -33,7 +34,7 @@ jobs:
         run: exit 1
       - name: Record verified documentation-only route
         if: needs.documentation-lane.result == 'success' && needs.documentation-lane.outputs.lane == 'documentation'
-        run: echo "Exact SHA passed the required M-RIA Documentation Gate. Heavy checks are not run for this governance-documentation PR."
+        run: echo "Exact SHA passed the required MQG / EQC / Trusted Documentation Gate. Heavy checks are not run for this governance-documentation PR."
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
@@ -78,7 +79,7 @@ jobs:
           retention-days: 30
 
   external-link-advisory:
-    name: DCI-05 external link advisory
+    name: MQG / DQC / External Link Advisory
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -110,7 +111,7 @@ jobs:
           retention-days: 30
 
   documentation-quality-gate:
-    name: Documentation Quality Gate
+    name: MQG / DQC / Required Documentation Result
     if: github.event_name != 'schedule' && always()
     needs: [documentation-validation]
     runs-on: ubuntu-latest
