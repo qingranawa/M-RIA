@@ -214,5 +214,13 @@ class EvidenceImportTest(unittest.TestCase):
         self.assertNotIn(b"DO-NOT-ECHO", bad.stderr)
 
 
+def load_tests(loader, standard_tests, pattern):
+    # Include the non-operational replay evidence checker in the existing
+    # JR02_EVIDENCE regression lane, without changing its scope or thresholds.
+    from engineering import jr02_replay_evidence_candidate_test
+    standard_tests.addTests(loader.loadTestsFromModule(jr02_replay_evidence_candidate_test))
+    return standard_tests
+
+
 if __name__ == "__main__":
     unittest.main()
