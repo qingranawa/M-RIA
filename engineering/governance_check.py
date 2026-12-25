@@ -17,6 +17,15 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
 SERIES = {'CORE','IRRM','JR','RICM','G2','G3','POST','EVD','PART','CFG','SEC','AI','ENG','DEV'}
 MODULES = SERIES - {'JR'}
+MQG_LEGACY_WORKFLOWS = frozenset('.github/workflows/' + name for name in (
+    'acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml',
+))
+
+MQG_CANONICAL_WORKFLOWS = frozenset('.github/workflows/' + name for name in (
+    'mqg-eqc.yml', 'mqg-dqc.yml', 'mqg-sqc.yml', 'mqg-gdc.yml',
+))
+
+MQG_LEGACY_YAML_ALIASES = frozenset({'.github/workflows/docs.yaml', '.github/workflows/research.yaml'})
 CI_MAIN_WORKFLOWS = frozenset({
     '.github/workflows/docs.yml', '.github/workflows/docs.yaml',
     '.github/workflows/research.yml', '.github/workflows/research.yaml',
@@ -741,9 +750,12 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
 
 
 def owned_documentation_checks_required(rules):
-    # Same GitHub Actions trust as the original matrix: this does not protect against a repo writer
-    # who can replace the workflow. Keep both original required names and require the new Gate.
-    expected = {'M-RIA Documentation Gate', 'regression (ubuntu-latest)', 'regression (windows-latest)'}
+    # A complete generation must come from one strict GitHub Actions rule.
+    # Individual old/new checks cannot be assembled into a third, unreviewed gate.
+    legacy = {'M-RIA Documentation Gate', 'regression (ubuntu-latest)', 'regression (windows-latest)'}
+    canonical = {'MQG / EQC / Trusted Documentation Gate',
+                 'MQG / EQC / Regression (ubuntu-latest)',
+                 'MQG / EQC / Regression (windows-latest)'}
     try:
         for rule in rules:
             if rule.get('type') != 'required_status_checks':
@@ -753,11 +765,26 @@ def owned_documentation_checks_required(rules):
                 continue
             exact = {entry['context'] for entry in parameters['required_status_checks']
                      if type(entry.get('integration_id')) is int and entry['integration_id'] == 15368}
-            if expected <= exact:
+            if legacy <= exact or canonical <= exact:
                 return True
         return False
     except (KeyError, AttributeError, TypeError):
         return False
+
+
+def _mqg_workflow_family(tree):
+    present = tree.keys() & (MQG_LEGACY_WORKFLOWS | MQG_CANONICAL_WORKFLOWS)
+    if (present not in (MQG_LEGACY_WORKFLOWS, MQG_CANONICAL_WORKFLOWS)
+            or tree.keys() & MQG_LEGACY_YAML_ALIASES
+            or any(tree[path][:2] != ('100644', 'blob') for path in present)):
+        return None
+    return present
+
+def _trusted_mqg_workflows_match(base, merge, executing):
+    paths = _mqg_workflow_family(base)
+    return bool(paths and all(_mqg_workflow_family(tree) == paths
+                              and all(tree[path] == base[path] for path in paths)
+                              for tree in (merge, executing)))
 
 
 def _run_documentation_shadow(*, acceptance=False):
@@ -810,12 +837,8 @@ def _run_documentation_shadow(*, acceptance=False):
             if not re.fullmatch(r'[0-9a-f]{40}', workflow_sha):
                 raise ValueError('无法核验当前工作流提交')
             trees = [_gate_tree(ROOT, sha) for sha in (base, result['merge'], workflow_sha)]
-            for name in ('governance-documentation.yml', 'acceptance.yml', 'research.yml', 'docs.yml'):
-                path = '.github/workflows/' + name
-                entry = trees[0].get(path)
-                if (not entry or entry[:2] != ('100644', 'blob')
-                        or any(tree.get(path) != entry for tree in trees[1:])):
-                    raise ValueError('实际工作流与可信基线不一致')
+            if not _trusted_mqg_workflows_match(*trees):
+                raise ValueError('实际工作流与可信基线不一致')
         if acceptance and result['lane'] == 'documentation':
             if not owned_documentation_checks_required(get('rules/branches/main')):
                 result.update(lane='full', reason='三个 GitHub Actions 必需检查或严格最新基线策略尚未同时生效')
