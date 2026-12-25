@@ -1,0 +1,97 @@
+{
+  "batch": "JR02-V02-NEW-EVIDENCE-2026-12-25",
+  "revision": "r2 exploratory engineering correction after observed r1 exploration failure E16; r1 prereg, results, failure remain unchanged",
+  "original_plan_sha256": "b8e76d55e3ae2f5463163f7ad246cb09f332e5f0fbd9d3ca63cac0062c1d1177",
+  "original_code_sha256": "eb34231eb8915518ca16c383c4018bcea0c37655541917cfed41e4b85cd0c51c",
+  "reason": "Original heldout12 passed but independent exploration found signed numeric zero serialization mismatch (E16). Avoid choosing ambiguous arbitrary JSON numeric identity; new fixture-only contract explicitly limits event IDs to nonempty stable strings in a JSON list. Not a change of scientific model or historical criterion.",
+  "scope": "assess(record) returns status FIXTURE_CHECK if event_ids is a list of nonempty strings; otherwise REJECT_INVALID_EVENT_ID_INPUT and structurally_eligible=false, preserves independently computable four other flags and no duplicate/uniqueness claim from invalid data. For valid arrays exact string equality only; empty array conveys no duplicate but not proof of real events. Keep original flags() for valid shape and behavior unchanged. structurally_eligible means only fixture control, not actual comparability or science. No aggregation weights, real data, history reconstruction.",
+  "development": [
+    {
+      "case": {
+        "id": "R2D1",
+        "event_ids": [
+          0.0,
+          -0.0
+        ],
+        "observed": "observed",
+        "authorization": "valid",
+        "identity": "resolved",
+        "interval": [
+          0,
+          1
+        ]
+      },
+      "expected": {
+        "status": "REJECT_INVALID_EVENT_ID_INPUT",
+        "flags": [],
+        "structurally_eligible": false
+      }
+    },
+    {
+      "case": {
+        "id": "R2D2",
+        "event_ids": [
+          "x",
+          "x"
+        ],
+        "observed": "observed",
+        "authorization": "valid",
+        "identity": "resolved",
+        "interval": [
+          0,
+          1
+        ]
+      },
+      "expected": {
+        "status": "FIXTURE_CHECK",
+        "flags": [
+          "DUPLICATE_EVENT"
+        ],
+        "structurally_eligible": false
+      }
+    },
+    {
+      "case": {
+        "id": "R2D3",
+        "event_ids": null,
+        "observed": "missing",
+        "authorization": "invalid",
+        "identity": "undecided",
+        "interval": null
+      },
+      "expected": {
+        "status": "REJECT_INVALID_EVENT_ID_INPUT",
+        "flags": [
+          "AUTHORIZATION_NOT_COMPARABLE",
+          "INVALID_OR_UNKNOWN_ENDPOINT",
+          "MISSING_EVENT_NOT_ZERO",
+          "UNDECIDED_EVIDENCE_IDENTITY"
+        ],
+        "structurally_eligible": false
+      }
+    },
+    {
+      "case": {
+        "id": "R2D4",
+        "event_ids": [
+          "z"
+        ],
+        "observed": "observed",
+        "authorization": "valid",
+        "identity": "resolved",
+        "interval": [
+          0,
+          1
+        ]
+      },
+      "expected": {
+        "status": "FIXTURE_CHECK",
+        "flags": [],
+        "structurally_eligible": true
+      }
+    }
+  ],
+  "heldout_count": 8,
+  "heldout_sha256": "becc50f4a7fdc326909292fa83538d890471867f82d5ba60c818174a8d5bb055",
+  "validation": "ordinary/-OO each new development; independent reviewer after code hash tests new withheld set and retests r1 cases as regression only, report prior failure not as science pass. Stop on ambiguity, failure, drift, missing evidence or budget."
+}

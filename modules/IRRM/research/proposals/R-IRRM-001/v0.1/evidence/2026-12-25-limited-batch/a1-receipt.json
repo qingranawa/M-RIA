@@ -1,0 +1,85 @@
+{
+  "accounting_method": "Full wall-clock implementation window from actual parent-issued start to completed implementation outputs, rounded up; conservative maximum, not exact active-model time; includes setup and all intervening idle/tool waits without deduction. Parent may close and account for subsequent evidence handoff separately with actual timestamps.",
+  "approved_merge": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+  "artifacts": {
+    "a1-development.log": {
+      "bytes": 8700,
+      "sha256": "1fa52e52a5fd87afdb26b8940a3940c2e8cfd5401dd2a331b05156e078447815"
+    },
+    "a1-proof.md": {
+      "bytes": 6528,
+      "sha256": "63d8462fa39d5378ac1ffd0af186f61245a3a3e14bb7e06881b02f885cdc6b6f"
+    },
+    "a1_bounds.py": {
+      "bytes": 7065,
+      "sha256": "17e2c37379eaef5417def177952725983caa750ea1f2405bb2b083c3da70ca31"
+    }
+  },
+  "authorized_a1_seconds": 2400,
+  "authorized_window_deadline_utc": "2026-12-25T13:36:59+00:00",
+  "authorized_window_start_utc": "2026-12-25T12:56:59+00:00",
+  "batch": "IRRM-A0A1-2026-12-25",
+  "conservative_implementation_window_seconds": 186,
+  "dependencies": "Python standard library only. Independent AI role may share model family, platform, training or other hidden dependencies; procedural separation is not statistical independence. No claim of proven OS-level isolation.",
+  "external_procurement": "none by this executor",
+  "failure": null,
+  "heldout_access": "not requested, opened, searched, or executed; plan only exposes heldout count and commitment, not rows",
+  "historical_admission": "Unchanged. No claim regarding true M05-E/GJ readiness or scientific release.",
+  "human_research": "none performed by this executor; not a statement of global ledger",
+  "implementation_outputs_complete_utc": "2026-12-25T13:00:04.464297+00:00",
+  "locked_development_denominator": 5,
+  "remaining_a1_upper_budget_before_handoff_seconds": 2214,
+  "role": "irrm-ai-research-executor-01",
+  "runs": [
+    {
+      "argv": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "-B",
+        "a1_bounds.py",
+        "plan.json"
+      ],
+      "ended_utc": "2026-12-25T13:00:04.280288+00:00",
+      "exit_code": 0,
+      "requested_optimize": 0,
+      "started_utc": "2026-12-25T13:00:04.226454+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_size": 0,
+      "stdout_sha256": "aeca5ac2972b20fd9fc2530c8a2afa56af074abbf0ab3358dfa70975cceb2038",
+      "stdout_size": 3084
+    },
+    {
+      "argv": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "-OO",
+        "-B",
+        "a1_bounds.py",
+        "plan.json"
+      ],
+      "ended_utc": "2026-12-25T13:00:04.462692+00:00",
+      "exit_code": 0,
+      "requested_optimize": 2,
+      "started_utc": "2026-12-25T13:00:04.280504+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_size": 0,
+      "stdout_sha256": "73a8e6e2544b3264520d317b531b83e8c64ddd4b659bb01b44ab6bb06c2a3b5f",
+      "stdout_size": 3084
+    }
+  ],
+  "schema": "R-IRRM-001-v0.1-A1-implementation-receipt",
+  "scope": "Mathematical A1 only, synthetic locked development inputs. No A2, real rating, science-gate change, or independent-review claim.",
+  "source_sha256_after": {
+    "approval.md": "2bdd45defeaceb59287e055e9674d44572d24c686b2a375d0d78903507e25e13",
+    "canonical.md": "ee6c1e0d3cacc28670321f58d686eb4447721ea7c523e16435f031a7f244e8f8",
+    "evidence-track.md": "9b4681097e91b5e24e0ec2b22e036751d82bb9bab276ab5de871152421078d6a",
+    "freeze-registry.json": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50",
+    "plan.json": "16ca7ddb3afeb8dd3a75a12e4adcb2da65e8fbdcf0299b9d265eabf25dc59975"
+  },
+  "source_sha256_before": {
+    "approval.md": "2bdd45defeaceb59287e055e9674d44572d24c686b2a375d0d78903507e25e13",
+    "canonical.md": "ee6c1e0d3cacc28670321f58d686eb4447721ea7c523e16435f031a7f244e8f8",
+    "evidence-track.md": "9b4681097e91b5e24e0ec2b22e036751d82bb9bab276ab5de871152421078d6a",
+    "freeze-registry.json": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50",
+    "plan.json": "16ca7ddb3afeb8dd3a75a12e4adcb2da65e8fbdcf0299b9d265eabf25dc59975"
+  },
+  "status": "DEVELOPMENT_PASS_PENDING_INDEPENDENT_REVIEW"
+}

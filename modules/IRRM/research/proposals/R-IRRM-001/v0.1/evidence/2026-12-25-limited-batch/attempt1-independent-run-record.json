@@ -1,0 +1,49 @@
+{
+  "runs": [
+    {
+      "mode": "ordinary",
+      "argv": [
+        "<python-env>/python/bin/python3.11",
+        "-E",
+        "-B",
+        "<batch-dir>/independent-reproduce.py"
+      ],
+      "cwd": "<temporary-workdir>",
+      "start_utc": "2026-12-25T13:06:50.092832+00:00",
+      "end_utc": "2026-12-25T13:06:50.118374+00:00",
+      "exit": 1,
+      "stdout": "independent-ordinary.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 0,
+      "stderr": "independent-ordinary.stderr",
+      "stderr_sha256": "5d4c07cfbe25e5b621528c5fde28c19548586631698f59fb06d5b1f3e2d0e796",
+      "stderr_bytes": 195,
+      "summaries": []
+    },
+    {
+      "mode": "OO",
+      "argv": [
+        "<python-env>/python/bin/python3.11",
+        "-E",
+        "-B",
+        "-OO",
+        "<batch-dir>/independent-reproduce.py"
+      ],
+      "cwd": "<temporary-workdir>",
+      "start_utc": "2026-12-25T13:06:50.119168+00:00",
+      "end_utc": "2026-12-25T13:06:50.144777+00:00",
+      "exit": 1,
+      "stdout": "independent-OO.log",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 0,
+      "stderr": "independent-OO.stderr",
+      "stderr_sha256": "5d4c07cfbe25e5b621528c5fde28c19548586631698f59fb06d5b1f3e2d0e796",
+      "stderr_bytes": 195,
+      "summaries": []
+    }
+  ],
+  "python": "Python 3.11.18",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "same_exit": true,
+  "same_stdout": true
+}

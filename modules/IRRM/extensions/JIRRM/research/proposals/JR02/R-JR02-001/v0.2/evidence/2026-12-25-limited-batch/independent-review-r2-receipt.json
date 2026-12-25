@@ -1,0 +1,20 @@
+{
+  "batch": "JR02-V02-NEW-EVIDENCE-2026-12-25",
+  "result": "r2 fixture-contract scoped technical pass; r1 failure E16 kept; no scientific acceptance",
+  "work_started_utc": "2026-12-25T13:08:41+00:00",
+  "evidence_recorded_through_utc": "2026-12-25T13:10:13.632198+00:00",
+  "conservative_window_seconds": 93,
+  "window_cap_seconds": 300,
+  "absolute_deadline_utc": "2026-12-25T13:13:41Z",
+  "basis": "Dispatch through evidence recording rounded upward; no deductions for wait, parent may record real final handoff separately. No account or implementation writes.",
+  "artifact_sha256": {
+    "independent-review-r2.md": "900302b9d3e5179cd67a73399c207cc8c578459a97300f217625c6301c0cbdce",
+    "independent-reproduce-r2.py": "8c3ab0d5950453b5a4b963175e38d5e0ff4f141acc5307e348b48284308df459",
+    "independent-run-r2.py": "9b613c8f01b20e18593707214dc27c8d62544dacfba67d110304d9147f40a705",
+    "independent-run-r2-record.json": "63e3e75e2f73a628ba541e405b299d05ddde4bda2e902abb5bfe1ff040ee0429",
+    "independent-r2-ordinary.log": "f1aab179652f1596a0924595087e635f6eba06f9c95c0ceb2bd97beed7384110",
+    "independent-r2-ordinary.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "independent-r2-OO.log": "f1aab179652f1596a0924595087e635f6eba06f9c95c0ceb2bd97beed7384110",
+    "independent-r2-OO.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "batch": "JR02-V02-NEW-EVIDENCE-2026-12-25",
+  "approved_merge": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4",
+  "tree": "a94ea9459b0683360c35a87aa8b6dd88efbe2c47",
+  "history_condition": "Original 16h balance not established and full v17/4th review unavailable after actual original thread, Git object and Library searches, no new verified balance. Separate approved batch; no history reconstruction.",
+  "research_scope": "Pure theoretical/construct validation of structural sentinels in exact candidate; not JIRI/IRI model implementation or new scientific criteria. Formalize the set of failure flags as independent predicates and prove no missing/downgrade through other simultaneous failures; discuss equality/shared event identity versus unknown without selecting aggregation rules. Implement pure checker flags(record) returning sorted exact flag set under preregistered rules. All E cases retained, empty flags means fixture control eligible, not actual scientific validity; never derive history v17. No real data, weights or thresholds.",
+  "source_hashes": {
+    "canonical.md": {
+      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2/proposal.md",
+      "sha256": "a7b6644365fdf2f983892121313a4dcc9c6b158106b18603a101657e8a4fdb8d"
+    },
+    "recovery-candidate.md": {
+      "path": "modules/IRRM/extensions/JIRRM/docs/governance/jr02-ai-autonomy-recovery-candidate.md",
+      "sha256": "daa33b9127a0b5eb058ff739cdaad6d175c2e8d07f78f4b2de1c22108d60907d"
+    },
+    "approval.md": {
+      "path": "modules/IRRM/extensions/JIRRM/reviews/R-JR02-001-v0.2-limited-approval-and-lock-2026-12-25.md",
+      "sha256": "7f244acb908aa3f4ca0977783ca7f0015d357c2d8e88161d516826c2ffdddb4e"
+    },
+    "prior-theory.md": {
+      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1/proposal.md",
+      "sha256": "6b0adf217312036e132cbb11ec302475fc19e93f552be6fefd9e12400af5e512"
+    },
+    "frozen-registry.json": {
+      "path": "engineering/baseline_registry.json",
+      "sha256": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50"
+    }
+  },
+  "rules": [
+    "MISSING_EVENT_NOT_ZERO iff observed is not observed; interval zero cannot clear missing status",
+    "AUTHORIZATION_NOT_COMPARABLE iff authorization is not valid",
+    "UNDECIDED_EVIDENCE_IDENTITY iff identity is not resolved",
+    "INVALID_OR_UNKNOWN_ENDPOINT iff interval is not a two-element int list (booleans invalid) with lo<=hi",
+    "DUPLICATE_EVENT iff same event id appears within event_ids; record duplication, do not silently drop it."
+  ],
+  "development": [
+    {
+      "case": {
+        "id": "D1",
+        "observed": "observed",
+        "authorization": "valid",
+        "identity": "resolved",
+        "interval": [
+          0,
+          2
+        ],
+        "event_ids": [
+          "a"
+        ]
+      },
+      "reference": []
+    },
+    {
+      "case": {
+        "id": "D2",
+        "observed": "missing",
+        "authorization": "valid",
+        "identity": "resolved",
+        "interval": [
+          0,
+          0
+        ],
+        "event_ids": [
+          "b"
+        ]
+      },
+      "reference": [
+        "MISSING_EVENT_NOT_ZERO"
+      ]
+    },
+    {
+      "case": {
+        "id": "D3",
+        "observed": "observed",
+        "authorization": "invalid",
+        "identity": "resolved",
+        "interval": [
+          2,
+          3
+        ],
+        "event_ids": [
+          "c"
+        ]
+      },
+      "reference": [
+        "AUTHORIZATION_NOT_COMPARABLE"
+      ]
+    },
+    {
+      "case": {
+        "id": "D4",
+        "observed": "observed",
+        "authorization": "valid",
+        "identity": "undecided",
+        "interval": [
+          0,
+          3
+        ],
+        "event_ids": [
+          "d"
+        ]
+      },
+      "reference": [
+        "UNDECIDED_EVIDENCE_IDENTITY"
+      ]
+    },
+    {
+      "case": {
+        "id": "D5",
+        "observed": "observed",
+        "authorization": "valid",
+        "identity": "resolved",
+        "interval": [
+          3,
+          2
+        ],
+        "event_ids": [
+          "e"
+        ]
+      },
+      "reference": [
+        "INVALID_OR_UNKNOWN_ENDPOINT"
+      ]
+    },
+    {
+      "case": {
+        "id": "D6",
+        "observed": "missing",
+        "authorization": "unknown",
+        "identity": "undecided",
+        "interval": null,
+        "event_ids": [
+          "f",
+          "f"
+        ]
+      },
+      "reference": [
+        "AUTHORIZATION_NOT_COMPARABLE",
+        "DUPLICATE_EVENT",
+        "INVALID_OR_UNKNOWN_ENDPOINT",
+        "MISSING_EVENT_NOT_ZERO",
+        "UNDECIDED_EVIDENCE_IDENTITY"
+      ]
+    }
+  ],
+  "heldout_count": 12,
+  "heldout_sha256": "80d52161e0d32c996e3966d8358058b3147e01ee8df645f51f67e0f63c3f6d63",
+  "run": "Use Python 3.11 where available; ordinary and -OO (separate process and directories) on development list, outputs/exit codes byte-for-byte. Independent reviewer later receives heldout only after hashed implementation; repeat actual normal/-OO, retain all failed/unknown cases. No empirical extrapolation.",
+  "roles": "root keeper/input preparation only, executor sees allowed development packet, blind review receives locked heldout after artifact hash; shared model/platform/no enforced separate OS identity disclosed.",
+  "budget": {
+    "input": 1800,
+    "implementation": 2400,
+    "review": 2400,
+    "coordination": 600
+  },
+  "stop": "Missing hashes, scope change, any control escapes, old evidence mislabeled, incorrect count, disagreement/unverified or budget limit -> stop and preserve evidence. No formal JR02 acceptance."
+}

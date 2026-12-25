@@ -1,0 +1,157 @@
+{
+  "runs": [
+    {
+      "mode": "ordinary",
+      "argv": [
+        "<python-env>/python/bin/python3.11",
+        "-E",
+        "-B",
+        "<batch-dir>/independent-reproduce.py"
+      ],
+      "cwd": "<temporary-workdir>",
+      "start_utc": "2026-12-25T13:06:57.917320+00:00",
+      "end_utc": "2026-12-25T13:06:58.557750+00:00",
+      "exit": 0,
+      "stdout": "independent-ordinary.log",
+      "stdout_sha256": "46abe05b7eaf139f2e2b40a818517946baebd7c4fd944526806016b284fef23c",
+      "stdout_bytes": 329792,
+      "stderr": "independent-ordinary.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "summaries": [
+        {
+          "count": 12,
+          "failures": [],
+          "group": "prespecified_heldout",
+          "passed": 12
+        },
+        {
+          "count": 5,
+          "failures": [],
+          "group": "development_replay",
+          "passed": 5
+        },
+        {
+          "count": 1378,
+          "failures": [],
+          "group": "exploration_exact_grid",
+          "passed": 1378
+        },
+        {
+          "count": 60,
+          "failures": [],
+          "group": "exploration_joint_construction",
+          "passed": 60
+        },
+        {
+          "count": 50,
+          "failures": [],
+          "group": "exploration_invalid_api",
+          "passed": 50
+        },
+        {
+          "count": 6,
+          "failures": [],
+          "group": "exploration_exact_input",
+          "passed": 6
+        },
+        {
+          "count": 3,
+          "failures": [],
+          "group": "exploration_bound_entrypoint",
+          "passed": 3
+        },
+        {
+          "development_failed": [],
+          "entrypoint_failed": [],
+          "exact_input_failed": [],
+          "grid_failed": [],
+          "heldout_count": 12,
+          "heldout_failed": [],
+          "invalid_failed": [],
+          "joint_failed": [],
+          "result": "PASS"
+        }
+      ]
+    },
+    {
+      "mode": "OO",
+      "argv": [
+        "<python-env>/python/bin/python3.11",
+        "-E",
+        "-B",
+        "-OO",
+        "<batch-dir>/independent-reproduce.py"
+      ],
+      "cwd": "<temporary-workdir>",
+      "start_utc": "2026-12-25T13:06:58.561059+00:00",
+      "end_utc": "2026-12-25T13:06:59.251310+00:00",
+      "exit": 0,
+      "stdout": "independent-OO.log",
+      "stdout_sha256": "02894c7c53681192ed04c062424f869543d04704e2be9900b2139f3b91dbb1d0",
+      "stdout_bytes": 329792,
+      "stderr": "independent-OO.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_bytes": 0,
+      "summaries": [
+        {
+          "count": 12,
+          "failures": [],
+          "group": "prespecified_heldout",
+          "passed": 12
+        },
+        {
+          "count": 5,
+          "failures": [],
+          "group": "development_replay",
+          "passed": 5
+        },
+        {
+          "count": 1378,
+          "failures": [],
+          "group": "exploration_exact_grid",
+          "passed": 1378
+        },
+        {
+          "count": 60,
+          "failures": [],
+          "group": "exploration_joint_construction",
+          "passed": 60
+        },
+        {
+          "count": 50,
+          "failures": [],
+          "group": "exploration_invalid_api",
+          "passed": 50
+        },
+        {
+          "count": 6,
+          "failures": [],
+          "group": "exploration_exact_input",
+          "passed": 6
+        },
+        {
+          "count": 3,
+          "failures": [],
+          "group": "exploration_bound_entrypoint",
+          "passed": 3
+        },
+        {
+          "development_failed": [],
+          "entrypoint_failed": [],
+          "exact_input_failed": [],
+          "grid_failed": [],
+          "heldout_count": 12,
+          "heldout_failed": [],
+          "invalid_failed": [],
+          "joint_failed": [],
+          "result": "PASS"
+        }
+      ]
+    }
+  ],
+  "python": "Python 3.11.18",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "same_exit": true,
+  "same_stdout": false
+}

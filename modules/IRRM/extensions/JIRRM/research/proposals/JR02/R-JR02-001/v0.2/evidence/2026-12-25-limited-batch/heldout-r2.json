@@ -1,0 +1,172 @@
+[
+  {
+    "case": {
+      "id": "R2V1",
+      "event_ids": [
+        true
+      ],
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        1
+      ]
+    },
+    "expected": {
+      "status": "REJECT_INVALID_EVENT_ID_INPUT",
+      "flags": [],
+      "structurally_eligible": false
+    }
+  },
+  {
+    "case": {
+      "id": "R2V2",
+      "event_ids": [
+        1,
+        "1"
+      ],
+      "observed": "missing",
+      "authorization": "valid",
+      "identity": "undecided",
+      "interval": [
+        5,
+        3
+      ]
+    },
+    "expected": {
+      "status": "REJECT_INVALID_EVENT_ID_INPUT",
+      "flags": [
+        "INVALID_OR_UNKNOWN_ENDPOINT",
+        "MISSING_EVENT_NOT_ZERO",
+        "UNDECIDED_EVIDENCE_IDENTITY"
+      ],
+      "structurally_eligible": false
+    }
+  },
+  {
+    "case": {
+      "id": "R2V3",
+      "event_ids": [
+        ""
+      ],
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        1
+      ]
+    },
+    "expected": {
+      "status": "REJECT_INVALID_EVENT_ID_INPUT",
+      "flags": [],
+      "structurally_eligible": false
+    }
+  },
+  {
+    "case": {
+      "id": "R2V4",
+      "event_ids": "x",
+      "observed": "observed",
+      "authorization": "unknown",
+      "identity": "resolved",
+      "interval": [
+        0,
+        0
+      ]
+    },
+    "expected": {
+      "status": "REJECT_INVALID_EVENT_ID_INPUT",
+      "flags": [
+        "AUTHORIZATION_NOT_COMPARABLE"
+      ],
+      "structurally_eligible": false
+    }
+  },
+  {
+    "case": {
+      "id": "R2V5",
+      "event_ids": [
+        {
+          "id": "x"
+        }
+      ],
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        1
+      ]
+    },
+    "expected": {
+      "status": "REJECT_INVALID_EVENT_ID_INPUT",
+      "flags": [],
+      "structurally_eligible": false
+    }
+  },
+  {
+    "case": {
+      "id": "R2V6",
+      "event_ids": [],
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        1
+      ]
+    },
+    "expected": {
+      "status": "FIXTURE_CHECK",
+      "flags": [],
+      "structurally_eligible": true
+    }
+  },
+  {
+    "case": {
+      "id": "R2V7",
+      "event_ids": [
+        "A",
+        "a"
+      ],
+      "observed": "observed",
+      "authorization": "valid",
+      "identity": "resolved",
+      "interval": [
+        0,
+        1
+      ]
+    },
+    "expected": {
+      "status": "FIXTURE_CHECK",
+      "flags": [],
+      "structurally_eligible": true
+    }
+  },
+  {
+    "case": {
+      "id": "R2V8",
+      "event_ids": [
+        "n",
+        "n"
+      ],
+      "observed": "missing",
+      "authorization": "invalid",
+      "identity": "undecided",
+      "interval": null
+    },
+    "expected": {
+      "status": "FIXTURE_CHECK",
+      "flags": [
+        "AUTHORIZATION_NOT_COMPARABLE",
+        "DUPLICATE_EVENT",
+        "INVALID_OR_UNKNOWN_ENDPOINT",
+        "MISSING_EVENT_NOT_ZERO",
+        "UNDECIDED_EVIDENCE_IDENTITY"
+      ],
+      "structurally_eligible": false
+    }
+  }
+]

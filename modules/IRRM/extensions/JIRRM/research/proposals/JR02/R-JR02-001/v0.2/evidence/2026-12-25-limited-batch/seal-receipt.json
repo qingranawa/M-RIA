@@ -1,0 +1,9 @@
+{
+  "actual_started_at_utc": "2026-12-25T12:58:47.826580+00:00",
+  "sealing_closed_at_utc": "2026-12-25T12:58:47.829956+00:00",
+  "coordination_seconds_conservative": 1,
+  "plan_sha256": "b8e76d55e3ae2f5463163f7ad246cb09f332e5f0fbd9d3ca63cac0062c1d1177",
+  "heldout_sha256": "80d52161e0d32c996e3966d8358058b3147e01ee8df645f51f67e0f63c3f6d63",
+  "source": "0158534698509aada2d0c1ee99de20d39501221c",
+  "approved_merge": "e0ea7e883e46f65bd678512ea98c0088f8dfbba4"
+}
