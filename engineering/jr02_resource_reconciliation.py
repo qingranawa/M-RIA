@@ -45,6 +45,12 @@ def utc(value):
     except ValueError:
         raise ValueError("invalid UTC timestamp") from None
 
+# Registered opening and role change (historical records faaf4a0 and 1e70a12).
+# The change in assignment did not reset the shared cap.
+OPENED_AT = utc("2026-12-06T07:17:33Z")
+DOT_CUTOVER_AT = utc("2026-12-14T08:22:41Z")
+HISTORICAL_WORKFLOWS = frozenset(("luna_execution", "sol_review"))
+
 
 def reconcile(manifest):
     if not exact_fields(manifest, {"format", "purpose", "as_of_utc", "coverage_evidence", "activities"}):
@@ -54,6 +60,8 @@ def reconcile(manifest):
     if manifest["purpose"] not in ("synthetic", "private_reconciliation"):
         raise ValueError("unrecognized manifest purpose")
     as_of = utc(manifest["as_of_utc"])
+    if as_of < OPENED_AT:
+        raise ValueError("cutoff predates the registered opening")
     coverage = manifest["coverage_evidence"]
     if not exact_fields(coverage, WORKFLOWS) or any(
         ref is not None and not nonblank(ref) for ref in coverage.values()
@@ -87,6 +95,13 @@ def reconcile(manifest):
         start, end = utc(item["start_utc"]), utc(item["end_utc"])
         if not (start < end <= as_of):
             raise ValueError(f"receipt {index}: activity interval is invalid or after the cutoff")
+        if start < OPENED_AT:
+            raise ValueError(f"receipt {index}: activity predates the registered opening")
+        if workflow in HISTORICAL_WORKFLOWS:
+            if end > DOT_CUTOVER_AT:
+                raise ValueError(f"receipt {index}: historical workflow crosses its assignment end")
+        elif start < DOT_CUTOVER_AT:
+            raise ValueError(f"receipt {index}: Dot workflow predates its assignment")
         span = (end - start) // timedelta(seconds=1)
         charge = item["charged_seconds"]
         if type(charge) is not int or not (0 < charge <= span):

@@ -22,10 +22,11 @@ def manifest(complete=False):
 
 
 def entry(lane="luna_execution", number=1, seconds=60):
+    day = "2026-12-14" if lane.startswith("dot_") else "2026-12-06"
     return {
         "id": f"synthetic-{number}", "workflow": lane, "session": f"example-{lane}",
         "task": "synthetic administrative fixture", "input_sha256": "0"*64,
-        "start_utc": "2030-01-01T00:00:00Z", "end_utc": "2030-01-01T00:02:00Z",
+        "start_utc": day + "T09:00:00Z", "end_utc": day + "T09:02:00Z",
         "charged_seconds": seconds, "method": "measured", "evidence": "synthetic-receipt",
     }
 
@@ -84,7 +85,7 @@ class ResourceReconciliationTest(unittest.TestCase):
             with self.subTest(seconds=seconds):
                 data = manifest(True)
                 item = entry(seconds=seconds)
-                item["end_utc"] = "2030-01-01T17:00:00Z"
+                item["end_utc"] = "2026-12-07T09:00:00Z"
                 data["activities"] = [item]
                 out = self.output(data)
                 self.assertEqual(out["state"], state)
@@ -93,7 +94,7 @@ class ResourceReconciliationTest(unittest.TestCase):
     def test_incomplete_above_cap_still_flags_subtotal(self):
         data = manifest()
         item = entry(seconds=57601)
-        item["end_utc"] = "2030-01-01T17:00:00Z"
+        item["end_utc"] = "2026-12-07T09:00:00Z"
         data["activities"] = [item]
         out = self.output(data)
         self.assertEqual(out["state"], "above_cap")
@@ -132,8 +133,8 @@ class ResourceReconciliationTest(unittest.TestCase):
     def test_accepts_adjacent_intervals_for_one_workflow(self):
         data = manifest(True)
         next_entry = entry(number=2)
-        next_entry["start_utc"] = "2030-01-01T00:02:00Z"
-        next_entry["end_utc"] = "2030-01-01T00:03:00Z"
+        next_entry["start_utc"] = "2026-12-06T09:02:00Z"
+        next_entry["end_utc"] = "2026-12-06T09:03:00Z"
         data["activities"] = [next_entry, entry()]
         self.assertEqual(self.output(data)["claimed_total_seconds"], 120)
 
@@ -151,6 +152,33 @@ class ResourceReconciliationTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
                 self.assertNotIn("synthetic-receipt", result.stderr)
+
+    def test_rejects_activity_outside_the_workflow_assignment(self):
+        cases = (
+            ("luna_execution", "2026-12-06T07:17:32Z", "2026-12-06T07:18:32Z"),
+            ("luna_execution", "2026-12-14T08:22:41Z", "2026-12-14T08:23:41Z"),
+            ("sol_review", "2026-12-14T08:22:00Z", "2026-12-14T08:23:00Z"),
+            ("dot_execution", "2026-12-06T08:00:00Z", "2026-12-06T08:01:00Z"),
+            ("dot_review", "2026-12-14T08:22:40Z", "2026-12-14T08:23:40Z"),
+        )
+        for lane, start, end in cases:
+            with self.subTest(lane=lane, start=start, end=end):
+                data = manifest(True)
+                row = entry(lane)
+                row.update(start_utc=start, end_utc=end)
+                data["activities"] = [row]
+                result = self.run_tool(data)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn("example-", result.stderr)
+
+    def test_role_cutover_allows_adjacent_activities_without_losing_their_charge(self):
+        data = manifest(True)
+        before, after = entry("luna_execution", 1), entry("dot_execution", 2)
+        before.update(start_utc="2026-12-14T08:21:41Z", end_utc="2026-12-14T08:22:41Z")
+        after.update(start_utc="2026-12-14T08:22:41Z", end_utc="2026-12-14T08:23:41Z")
+        data["activities"] = [before, after]
+        self.assertEqual(self.output(data)["claimed_total_seconds"], 120)
 
     def test_duplicate_keys_nonfinite_and_self_authorization_are_rejected(self):
         data = manifest()

@@ -166,6 +166,18 @@ class EvidenceImportTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_pack(activity("one"), activity("two"))
 
+    def test_role_mismatch_invalidates_even_complete_coverage(self):
+        for row in (
+            activity("misdated", "dot_execution"),
+            activity("misdated", "luna_execution",
+                     start="2026-12-14T08:21:41Z", end="2026-12-14T08:22:42Z"),
+        ):
+            lane = row["activity"]["workflow"]
+            proofs = [coverage(w, ["misdated"] if w == lane else []) for w in ledger.WORKFLOWS]
+            with self.subTest(lane=lane):
+                with self.assertRaises(ValueError):
+                    self.run_pack(row, *proofs)
+
     def test_at_and_above_shared_cap_reported_without_candidate_balance(self):
         args = {"start": "2026-12-06T08:00:00Z", "end": "2026-12-07T08:00:00Z"}
         for charge, state in ((ledger.CAP_SECONDS, "at_cap"), (ledger.CAP_SECONDS + 1, "above_cap")):
