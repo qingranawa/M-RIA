@@ -16,6 +16,13 @@ def load_tests(loader, tests, pattern):
     from engineering import irrm_order_design_test
 
     tests.addTests(loader.loadTestsFromModule(irrm_order_design_test, pattern=pattern))
+    ai_fixture_dir = ROOT / "modules" / "IRRM" / "research" / "AI-evidence-track" / "v0.1"
+    ai_controls = unittest.TestLoader().discover(
+        str(ai_fixture_dir), pattern="test_synthetic_blind_controls.py"
+    )
+    if not ai_controls.countTestCases():
+        raise RuntimeError("missing IRRM synthetic AI-blind control tests")
+    tests.addTests(ai_controls)
     return tests
 
 
