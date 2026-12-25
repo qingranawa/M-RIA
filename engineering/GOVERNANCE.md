@@ -31,7 +31,7 @@ MQG（M-RIA Quality Gate，M-RIA 质量门禁体系）管理仓库自动质量�
 | MQG/DQC | Documentation Quality Check／文档质量检查 | `mqg-dqc.yml`；`docs.yml` | PR、现有开发及发行匹配分支推送、计划及手动执行；DCI-01–10 与外链诊断 | 文档聚合为 research-validation/dev 必需；外链诊断保持建议；ENG 维护，CORE 管理文档规范 | 已部署 |
 | MQG/GDC | Governance Documentation Check／治理文档检查 | `mqg-gdc.yml`；`governance-documentation.yml` | main PR 影子核验和 SQC、DQC 的可信复用；判定可用的文档验收方式 | 影子不作合并授权，不替换 EQC 中的必需可信作业；CORE 维护策略，ENG 维护集成 | 已部署 |
 | MQG/RVC | Research Validation Check／研究验证检查 | `mqg-rvc.yml`；`research-validation.yml` | 设施专属开发分支与适用发行 PR、设施路径推送；双平台工程夹具、分区和工件复验 | 设施聚合状态为 research-validation/dev 必需；研究验证设施维护者与 ENG | 已部署在设施分支 |
-| MQG/LQC | Language Quality Check／语言质量检查 | `mqg-lqc.yml`（研究命名，未部署） | 双语语言质量规则原型与独立验证 | 尚无必需状态；LQC 独立专项 | 研究中 |
+| MQG/LQC | Language Quality Check／语言质量检查 | `mqg-lqc.yml` | main 公共文档变更及有限手动观察，仅读增量 Git 文档对象并记录聚合计数、覆盖异常与耗时；不调用外部模型 | 非阻断、不设为必需；ENG 维护，CORE 维护试点边界 | 第一阶段已批准，待上线验证 |
 
 新增、实质修改或废弃检查应说明职责、适用分支、触发、权限、责任与退出条件，按现有治理路径独立评审、测试及记录；修改科学判据须另按研究程序。规划中只记录批准范围；研究中不接入生产；已部署须有对应运行证据；已废弃保留最后版本、替代关系及生效日，简称不分配给不同职责。
 
