@@ -50,8 +50,10 @@
 ## 5. 研发治理
 
 - [项目治理与规范变更](governance.md)：负责人职责、工程与科学验收边界及路线。
+- [M-RIA 项目基本定义与研发总纲](governance.md#m-ria-项目基本定义与研发总纲)：项目性质、领域、三层体系、通用研究流程与材料格式。
 - [统一术语、命名及编号登记](governance/development.md#统一术语与编号规范)：模型版本、研究阶段、研究系列、GOV 与 RES 编号及历史兼容清单。
-- [仓库目录职责与迁移映射](governance/development.md#仓库结构盘点与迁移映射)：五大模块、全局目录、历史兼容及待授权迁移。
+- [仓库目录职责与迁移映射](governance/development.md#仓库结构盘点与迁移映射)：三大核心目录、五大支撑目录、全量历史兼容及待授权迁移。
+- [研究模块内部结构与材料归属](governance/development.md#研究模块内部结构与材料归属)：五模块详细目录、提案、阶段、标准、实验及验证材料的组织。
 - [统一成果交付与登记](governance/review-management.md#统一成果交付与登记)：成果类别、首批候选、准入及实际版本化交付。
 - [研发与模块治理](governance/development.md) · [分支与集成](governance/branch-management.md) · [分支归属与迁移记录](governance/branch-inventory.md)。
 - [研发系列登记册](governance/series.md) · [研究提案登记册](governance/proposals.md) · [提案管理](governance/proposal-management.md)。
@@ -73,6 +75,7 @@
 - [v0.0.3 工程发布审查](releases/v0.0.3-engineering.md)。
 - [v0.0.4 工程发行审查](releases/v0.0.4-engineering.md)。
 - [GitHub Releases](https://github.com/qingranawa/M-RIA/releases) · [变更记录](../CHANGELOG.md) · [历史归档](../archives/)。
+- [GitHub Release 双轨发行制度](governance/review-management.md#github-release-发行制品规范)：完整源码、可用成果、独立模型包、版本清单与签名校验。
 
 ## 8. 如何查看正在研发的内容
 
