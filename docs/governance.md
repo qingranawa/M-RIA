@@ -56,5 +56,9 @@ MQG 统一定义和管理 QC（Quality Check，质量检查）。[MGB（M-RIA Ga
 
 ## 模块化研发治理
 
+[统一术语与编号规范](governance/development.md#统一术语与编号规范) 是科学模型版本、研究阶段、科学研究系列、治理文件和治理决议的统一登记入口，明确各编号的含义、独立性及历史兼容办法。
+
+[目录职责与迁移映射](governance/development.md#仓库结构盘点与迁移映射) 明确全局治理、模块、共享工程及历史兼容区域的目标结构和分阶段迁移条件。[统一成果交付与登记](governance/review-management.md#统一成果交付与登记) 管理实际成果包的准入、版本、依赖、证据及发布状态。
+
 - [研发系列登记册](governance/series.md)与[提案登记册](governance/proposals.md)
 - [研发与模块治理](governance/development.md)、[分支管理](governance/branch-management.md)、[提案管理](governance/proposal-management.md)、[分级审议与发布](governance/review-management.md)

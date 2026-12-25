@@ -50,6 +50,9 @@
 ## 5. 研发治理
 
 - [项目治理与规范变更](governance.md)：负责人职责、工程与科学验收边界及路线。
+- [统一术语、命名及编号登记](governance/development.md#统一术语与编号规范)：模型版本、研究阶段、研究系列、GOV 与 RES 编号及历史兼容清单。
+- [仓库目录职责与迁移映射](governance/development.md#仓库结构盘点与迁移映射)：五大模块、全局目录、历史兼容及待授权迁移。
+- [统一成果交付与登记](governance/review-management.md#统一成果交付与登记)：成果类别、首批候选、准入及实际版本化交付。
 - [研发与模块治理](governance/development.md) · [分支与集成](governance/branch-management.md) · [分支归属与迁移记录](governance/branch-inventory.md)。
 - [研发系列登记册](governance/series.md) · [研究提案登记册](governance/proposals.md) · [提案管理](governance/proposal-management.md)。
 - [分级审议与发布](governance/review-management.md) · [全仓审议状态](../reviews/STATUS.md) · [贡献指南](../CONTRIBUTING.md)。
