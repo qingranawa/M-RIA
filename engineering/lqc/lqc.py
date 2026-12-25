@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 CHECK_NAME = "MQG / LQC"
 PROPOSED_WORKFLOW = "mqg-lqc.yml"
-RULE_VERSION = "0.1.1"
+RULE_VERSION = "0.1.2"
 MAX_FILE_BYTES = 512 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
 MAX_FILES = 200
@@ -34,18 +34,26 @@ PHRASES = {
     "LQC-01": re.compile(
         r"(?:值得注意的是[，,:：]?\s*这(?:一)?点(?:十分|非常|尤其|相当)?重要"
         r"|众所周知[，,:：]?\s*这项工作意义重大"
-        r"|it is worth noting that (?:this|that) is (?:very |particularly |quite )?important)",
+        r"|(?:应当|需要)引起重视的是[，,:：]\s*这(?:件事|一点)的意义(?:自然|确实)?不容低估"
+        r"|it is worth noting that (?:this|that) is (?:very |particularly |quite )?important"
+        r"|(?:this|that) point (?:most )?(?:certainly |clearly )?deserves (?:our |close )?attention)",
         re.IGNORECASE,
     ),
     "LQC-03": re.compile(
         r"(?:(?:综上所述|总而言之)[，,:：]?\s*这为(?:未来|后续)(?:研究|发展|工作)奠定了坚实基础"
-        r"|(?:in conclusion|overall),?\s+(?:this lays|the results provide) a solid foundation for future work)",
+        r"|(?:由此可见|总的来说)[，,:：]\s*后续(?:建设|研究|工作)有了(?:扎实|稳固|良好)的起点"
+        r"|(?:in conclusion|overall),?\s+(?:this lays|the results provide) a solid foundation for future work"
+        r"|(?:taken together|all in all|overall),?\s+we (?:now )?have a "
+        r"(?:promising|solid) springboard for (?:what comes next|future work))",
         re.IGNORECASE,
     ),
     "LQC-04": re.compile(
         r"(?:这(?:一)?问题不宜一概而论[，,；;]?\s*仍需结合实际情况综合研判"
         r"|具体问题需要具体分析[，,；;]?\s*仍应结合实际情况综合研判"
-        r"|it depends on the specific circumstances and should be considered in context)",
+        r"|(?:至于(?:规模|范围|影响)(?:的)?(?:含义|解释)[，,]\s*)?"
+        r"(?:还是|不妨)先(?:姑且)?放在具体语境里讨论为妥"
+        r"|it depends on the specific circumstances and should be considered in context"
+        r"|the nuances of each (?:situation|case) warrant a more nuanced approach)",
         re.IGNORECASE,
     ),
 }
@@ -58,9 +66,29 @@ MESSAGES = {
     "LQC-07": "构造测试与普遍现实有效性出现在同一断言；人工核对证据及推断范围。",
 }
 DEFENSE = re.compile(
-    r"(?:不构成\s*(?:保证|背书|承诺|认可|担保)|\bnot\s+(?:a\s+|an\s+)?"
-    r"(?:guarantee|endorsement|commitment|promise|warranty)\b)", re.IGNORECASE
+    r"(?:不构成\s*(?P<zh>保证|背书|承诺|认可|担保|允诺)|\bnot\s+(?:an?\s+)?"
+    r"(?P<en>guarantee|endorsement|commitment|promise|warranty|imprimatur|undertaking)\b)",
+    re.IGNORECASE,
 )
+DEFENSE_GROUP = {
+    spelling: category
+    for category, spellings in {
+        "guarantee": ("保证", "担保", "guarantee", "warranty"),
+        "endorsement": ("背书", "认可", "endorsement", "imprimatur"),
+        "commitment": ("承诺", "允诺", "commitment", "promise", "undertaking"),
+    }.items()
+    for spelling in spellings
+}
+GROUPED_DEFENSE_ZH = re.compile(
+    r"(?:该|此|本)(?:内容|说明|文档|材料)只供(?:阅览|参考)[，,]\s*任何"
+    r"(?P<terms>[^。！？;；]{1,180}?)(?:均|都)与(?:此|本材料)无涉"
+)
+GROUPED_DEFENSE_EN = re.compile(
+    r"nothing (?:here|in this (?:note|document|summary)) should be (?:taken|read|treated) as "
+    r"(?P<terms>[^.!?;]{1,180}?)(?: of any kind)?", re.IGNORECASE
+)
+DEFENSE_SEPARATOR = re.compile(r"\s*(?:[,，、]\s*(?:(?:or|and)\s+)?|[和或及]|\s+(?:and|or)\s+)\s*",
+                               re.IGNORECASE)
 SYNTHETIC = re.compile(
     r"(?:构造(?:测试|实验|演练)|合成(?:测试|实验|数据)|\bsynthetic (?:tests?|experiments?|fixtures?)\b)",
     re.IGNORECASE,
@@ -90,10 +118,10 @@ BULLET = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])\s+")
 INLINE = re.compile(r"(\x60+)([^\x60\n]*?)\1|(?<=\])\([^)\n]{0,4096}\)|<https?://[^>\n]+>")
 COMMENT = re.compile(r"<!--|-->")
 EXAMPLE_CONTEXT = re.compile(
-    r"(?:^|[。.!?;；])\s*(?:示例|例句|反例|对照例|例如|(?:counter)?example)"
+    r"(?:^|[。.!?;；])\s*(?:示例|例句|反例|对照例|例如|(?:counter)?example|for example)"
     r"[:：,，]\s*(?:从\s*)?", re.IGNORECASE,
 )
-EXAMPLE_QUOTE = re.compile(r'“[^“”]{1,1000}”|「[^「」]{1,1000}」|『[^『』]{1,1000}』|"[^"]{1,1000}"')
+EXAMPLE_QUOTE = re.compile(r'“[^“”]{1,1000}”|‘[^‘’]{1,1000}’|「[^「」]{1,1000}」|『[^『』]{1,1000}』|"[^"]{1,1000}"')
 EXAMPLE_JOIN = re.compile(r"\s*(?:改为|改写为|替换为|→|to|versus)\s*", re.IGNORECASE)
 LINE_LIMIT = 24_000
 
@@ -184,12 +212,28 @@ def _sentences(line):
 def _is_overclaim(sentence):
     source = SYNTHETIC.search(sentence)
     proof = PROOF.search(sentence)
+    if source is None or proof is None or source.end() > proof.start():
+        return False
+    scope = UNIVERSAL_REAL.search(sentence, proof.end())
     # Only direct positive synthetic -> universal external assertion.
-    return (source is not None and proof is not None and source.end() <= proof.start()
-            and UNIVERSAL_REAL.search(sentence, proof.end()) is not None
+    return (scope is not None
             and not NEGATED.search(sentence) and not CONDITIONAL.search(sentence)
-            and not EPISTEMIC.search(sentence, source.end(), proof.start())
+            and not EPISTEMIC.search(sentence, source.end(), scope.start())
             and not sentence.endswith(("?", "？")))
+
+
+def _is_defensive_stack(phrase):
+    separate = {DEFENSE_GROUP[(m["zh"] or m["en"]).casefold()] for m in DEFENSE.finditer(phrase)}
+    if len(separate) >= 3:
+        return True
+    grouped = GROUPED_DEFENSE_ZH.fullmatch(phrase) or GROUPED_DEFENSE_EN.fullmatch(phrase)
+    if grouped is None:
+        return False
+    terms = [
+        DEFENSE_GROUP.get(re.sub(r"^an?\s+", "", item.strip().casefold()))
+        for item in DEFENSE_SEPARATOR.split(grouped["terms"])
+    ]
+    return None not in terms and len(set(terms)) >= 3
 
 
 def scan(path, text):
@@ -209,7 +253,7 @@ def scan(path, text):
             end = start + len(clean)
             phrase = clean.rstrip("。！？.!?").strip()
             rules = [rid for rid, pattern in PHRASES.items() if pattern.fullmatch(phrase)]
-            if len({m.group().lower() for m in DEFENSE.finditer(phrase)}) >= 3:
+            if _is_defensive_stack(phrase):
                 rules.append("LQC-02")
             if _is_overclaim(clean):
                 rules.append("LQC-07")

@@ -22,6 +22,49 @@ class TextTests(unittest.TestCase):
         self.assertEqual(self.rules("It is worth noting that this is particularly important."), {"LQC-01"})
         self.assertEqual(self.rules("值得注意的是，Windows 有 1 项预期跳过。"), set())
 
+    def test_narrow_paraphrases_keep_concrete_followthrough(self):
+        examples = (
+            ("应当引起重视的是，这件事的意义自然不容低估。", "LQC-01"),
+            ("This point certainly deserves our attention.", "LQC-01"),
+            ("由此可见，后续研究有了稳固的起点。", "LQC-03"),
+            ("All in all, we have a promising springboard for what comes next.", "LQC-03"),
+            ("The nuances of each case warrant a more nuanced approach.", "LQC-04"),
+            ("还是先放在具体语境里讨论为妥。", "LQC-04"),
+        )
+        for text, rule in examples:
+            with self.subTest(text=text):
+                self.assertEqual(self.rules(text), {rule})
+        for text in (
+            "应当引起重视的是，这次遗漏了两条独立样本。",
+            "This point certainly deserves our attention because audit logs are incomplete.",
+            "由此可见，后续研究有了统一的 12 例基线。",
+            "All in all, the dependency audit gives us a stable starting point for validation.",
+            "The nuances of each case warrant a more nuanced approach when consent is uncertain.",
+            "还是先放在具体语境里讨论为妥，接下来比较两组数据采集条件。",
+            "The rehearsal outcomes were useful, but cannot establish real-world validity.",
+            "演练结果可能表明记录完整，实际机构的适用性仍待验证。",
+            "这个四层模型分别记载研究类型、来源、资源和结论状态。",
+            "A four-layer registry separates evidence, provenance, decisions and review status.",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.rules(text))
+
+    def test_generic_grouped_disclaimers_count_distinct_concepts(self):
+        self.assertEqual(self.rules("本说明只供参考，任何担保、认可和允诺均与此无涉。"), {"LQC-02"})
+        self.assertEqual(self.rules(
+            "Nothing in this note should be read as a promise, an endorsement, or a guarantee."
+        ), {"LQC-02"})
+        for text in (
+            "不构成保证，不构成担保，不构成保证。",
+            "Nothing here should be taken as a promise, a commitment, or an undertaking of any kind.",
+            "Nothing in this note should be read as a release, authorization, or permission to unblind.",
+            "Nothing in this note should be read as a guarantee that the measured effects generalize.",
+            "本说明只供参考，任何真实样本访问、解盲和裁定均与此无涉。",
+            "不是知情同意，不是审批，不是研究阶段裁定。",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.rules(text))
+
     def test_scoped_disclaimer_is_not_penalized(self):
         self.assertEqual(self.rules("本诊断不构成 GJ-1 裁定，不改变冻结阈值，不授予真实数据访问权限。"), set())
         self.assertEqual(self.rules("Synthetic tests are not evidence of empirical effectiveness."), set())
@@ -55,6 +98,8 @@ class TextTests(unittest.TestCase):
             "样本量有限，公开日期未知；未复核数据时不应扩大推断。",
             "The reviewers may disagree because no real cases were tested.",
             "The framework uses a multidimensional, multistage calibration taxonomy.",
+            "Synthetic tests demonstrate that the method may be effective in every real setting.",
+            "构造测试证实模型可能在所有真实组织中有效。",
         ):
             with self.subTest(text=text):
                 self.assertFalse(self.rules(text))
@@ -102,6 +147,18 @@ class TextTests(unittest.TestCase):
         self.assertEqual(self.rules(
             "作者断言：“构造测试证明所有真实组织有效”。"
         ), {"LQC-07"})
+
+    def test_typographic_examples_exempt_only_the_marked_quote(self):
+        suffix = "Synthetic tests prove this is effective in all real organizations."
+        for marker, quotes in (("Counterexample:", "“”"), ("For example,", "“”"),
+                               ("Counterexample:", "‘’")):
+            text = f'{marker} {quotes[0]}{suffix}{quotes[1]} Then an assertion follows. {suffix}'
+            with self.subTest(marker=marker, quotes=quotes):
+                hits = scan("a.md", text)
+                self.assertEqual([(hit.rule, hit.column) for hit in hits],
+                                 [("LQC-07", text.rindex(suffix) + 1)])
+        self.assertEqual(self.rules(f'The author claims: “{suffix}”'), {"LQC-07"})
+        self.assertFalse(self.rules(f'Example: “{suffix}”'))
 
     def test_preserve_line_and_columns_after_comment(self):
         text = "<!--memo--> 值得注意的是，这一点十分重要。"
