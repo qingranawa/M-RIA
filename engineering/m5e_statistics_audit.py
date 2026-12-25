@@ -406,6 +406,74 @@ def joint_yield_scenarios():
     }
 
 
+def _ordered_cluster_sizes(sizes):
+    if (not isinstance(sizes, (tuple, list)) or not 1 <= len(sizes) <= 2000
+            or any(type(n) is not int or n <= 0 for n in sizes) or sum(sizes) > 100_000):
+        raise ValueError("positive integral cluster sizes, at most 2000 clusters and 100000 cases")
+    return sorted(sizes, reverse=True)
+
+
+def _max_cluster_zero(sizes, total, risk):
+    # Independent clusters; in cluster i the error count is at most m_i times
+    # its nonzero indicator. Equality is attainable with all-or-none errors.
+    # The concave log-product is maximized at q_i = max(0, 1 - level / m_i),
+    # where q_i=P(any error), and sum(m_i * q_i) = total * risk.
+    target = total * risk
+    mass, weight = 0, 1
+    for i, size in enumerate(sizes, 1):
+        mass += size
+        weight *= size
+        level = (mass - target) / i
+        if i == len(sizes) or level >= sizes[i]:
+            return level ** i / weight
+
+
+def max_zero_error_probability(cluster_sizes, risk):
+    """Maximum P(no error) for expected case-weighted error rate at least risk.
+
+    Fixed complete class counts; clusters independent, but risks and dependence
+    within clusters unrestricted. This is a planning model, not a study verdict.
+    """
+    sizes = _ordered_cluster_sizes(cluster_sizes)
+    if not isinstance(risk, Fraction) or not 0 <= risk <= 1:
+        raise ValueError("risk must be an exact fraction between zero and one")
+    return _max_cluster_zero(sizes, sum(sizes), risk)
+
+
+def cluster_zero_error_upper(cluster_sizes, alpha):
+    """Invert the zero-error test and round the upper limit up to 1e-6."""
+    sizes = _ordered_cluster_sizes(cluster_sizes)
+    if not isinstance(alpha, Fraction) or not 0 < alpha < 1:
+        raise ValueError("alpha must be an exact fraction strictly between zero and one")
+    total, scale = sum(sizes), 10**6
+    lo, hi = 0, scale
+    while hi - lo > 1:
+        mid = (hi + lo) // 2
+        if _max_cluster_zero(sizes, total, Fraction(mid, scale)) <= alpha:
+            hi = mid
+        else:
+            lo = mid
+    return Fraction(hi, scale)
+
+
+def cluster_zero_error_scenarios():
+    alpha = Fraction(1, 40)  # same illustrative Bonferroni allocation as above
+    rows = []
+    for name, sizes in (
+        ("singletons", (1,) * 72),
+        ("equal_groups", (4,) * 18),
+        ("unequal_groups", (8,) * 5 + (2,) * 16),
+    ):
+        upper = cluster_zero_error_upper(sizes, alpha)
+        rows.append({
+            "scenario": name, "case_count": sum(sizes), "cluster_count": len(sizes),
+            "size_frequencies": dict(sorted(Counter(sizes).items())),
+            "precision_upper": str(upper),
+        })
+    return {"mode": "ILLUSTRATED_ASSUMPTIONS_NOT_AUTHORIZED", "alpha_per_class": str(alpha),
+            "estimand": "fixed_denominator_expected_case_weighted_error_rate", "scenarios": rows}
+
+
 def planning_scenarios():
     alpha, a2, ceiling = Decimal("0.05"), Decimal("0.025"), Fraction(1, 20)
     return {"mode": "ILLUSTRATED_ASSUMPTIONS_NOT_AUTHORIZED",
@@ -419,6 +487,7 @@ def planning_scenarios():
             "classwise_pass_power_fixture":
                 [feasibility(Decimal(q)) for q in ("0.01", "0.02", "0.03")],
             "joint_class_yield_fixture": joint_yield_scenarios(),
+            "cluster_zero_error_fixture": cluster_zero_error_scenarios(),
             "known_class_partial_example_72_observed_8_missing":
                 partially_observed(80, 0, 8, a2)}
 

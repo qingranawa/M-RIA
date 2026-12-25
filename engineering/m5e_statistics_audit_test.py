@@ -91,6 +91,54 @@ class JointRecruitmentYield(unittest.TestCase):
         self.assertFalse(samples["enrollment_target_approved"])
 
 
+class ZeroErrorClusterPrecision(unittest.TestCase):
+    def test_heterogeneous_extremum_matches_independent_grid_oracle(self):
+        calculate = getattr(m, "max_zero_error_probability", None)
+        self.assertTrue(callable(calculate), "cluster zero-error calculation unavailable")
+        sizes = (4, 2, 1)
+        grid = tuple(Q(i, 16) for i in range(17))
+        admissible = (
+            (1 - qa) * (1 - qb) * (1 - qc) for qa, qb, qc in product(grid, repeat=3)
+            if 4 * qa + 2 * qb + qc >= Q(7, 2)
+        )
+        # The optimum lies on this grid: q=(11/16, 3/8, 0).
+        self.assertEqual(max(admissible), Q(25, 128))
+        self.assertEqual(calculate(sizes, Q(1, 2)), Q(25, 128))
+        self.assertEqual(calculate(tuple(reversed(sizes)), Q(1, 2)), Q(25, 128))
+
+    def test_equal_sizes_reduce_to_one_independent_trial_per_cluster(self):
+        self.assertEqual(m.max_zero_error_probability((4,) * 3, Q(1, 2)), Q(1, 8))
+        self.assertEqual(m.cluster_zero_error_upper((4,) * 3, Q(1, 8)), Q(1, 2))
+        self.assertEqual(m.max_zero_error_probability((1, 3), Q(0)), 1)
+        self.assertEqual(m.max_zero_error_probability((1, 3), Q(1)), 0)
+
+    def test_reported_bound_rounds_up_and_does_not_accept_incomplete_input(self):
+        alpha = Q(1, 40)
+        sizes = (4,) * 18
+        upper = m.cluster_zero_error_upper(sizes, alpha)
+        self.assertLessEqual(m.max_zero_error_probability(sizes, upper), alpha)
+        self.assertGreater(m.max_zero_error_probability(sizes, upper - Q(1, 10**6)), alpha)
+        for sizes in ((), (0,), (-1,), (True,), (2.0,), (None,), "trip"):
+            with self.subTest(sizes=sizes), self.assertRaises(ValueError):
+                m.cluster_zero_error_upper(sizes, alpha)
+        for alpha in (0.025, Q(0), Q(1)):
+            with self.subTest(alpha=alpha), self.assertRaises(ValueError):
+                m.cluster_zero_error_upper((1,), alpha)
+        for risk in (0.2, Q(-1), Q(2)):
+            with self.subTest(risk=risk), self.assertRaises(ValueError):
+                m.max_zero_error_probability((1,), risk)
+
+    def test_equal_case_totals_differ_and_are_planning_only(self):
+        report = m.planning_scenarios()["cluster_zero_error_fixture"]
+        self.assertEqual(report["mode"], "ILLUSTRATED_ASSUMPTIONS_NOT_AUTHORIZED")
+        independent, equal_groups, skewed = report["scenarios"]
+        self.assertEqual([r["case_count"] for r in report["scenarios"]], [72, 72, 72])
+        self.assertLess(Q(independent["precision_upper"]), Q(1, 20))
+        self.assertGreater(Q(equal_groups["precision_upper"]), Q(independent["precision_upper"]))
+        self.assertGreater(Q(skewed["precision_upper"]), Q(equal_groups["precision_upper"]))
+        self.assertNotIn("passed", report)
+
+
 class Round4Archive(unittest.TestCase):
     def test_exact_threshold_comparison(self):
         a = {"status": "VALID", "lo": "2239/32", "hi": "2239/32", "T": "70",
