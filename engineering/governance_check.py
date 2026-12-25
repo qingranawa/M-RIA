@@ -485,14 +485,13 @@ def check_markdown_text(text, source, root):
 
 # A document path allowlist never changes the separate branch-admission policy.
 GOVERNANCE_DOCUMENTATION_FILES = frozenset({
-    MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC, 'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
+    MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC, DOCUMENTATION_INDEX,
+    'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
     'docs/governance/development.md', 'docs/governance/review-management.md',
     'docs/governance/proposal-management.md', 'engineering/GOVERNANCE.md',
 })
-# Exact governance admission, including the full-gate-only documentation index;
-# the one-use reviewed group is checked outside this path set.
+# Exact governance admission; the one-use reviewed group is checked outside this path set.
 GOVERNANCE_INTEGRATION_FILES = GOVERNANCE_DOCUMENTATION_FILES | frozenset({
-    DOCUMENTATION_INDEX,
     'docs/governance/branch-management.md', 'engineering/governance_check.py',
     'engineering/governance_test.py', 'engineering/governance_registry.json',
 })
