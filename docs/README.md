@@ -60,6 +60,7 @@
 - [科学验证战略与基础设施治理](governance/research-validation.md)：计算实验、AI 评审、资源计量与独立验证。
 - [研究数据管理与隐私](data-management.md) · [研究索引与迁移登记](../research/indexes/README.md) · [研究数据 Schema](../research/schema/README.md) · [验证工具](../research/validation/README.md)。
 - [MQG 质量门禁体系](../engineering/GOVERNANCE.md)：检查注册、适用范围及工程验收。
+- [MGB 与 BS-MGB 术语及分支门禁登记](../engineering/GOVERNANCE.md#mgb-分支专属门禁)：MQG 下辖 MGB 体系，BS-MGB 为各独有分支门禁的类别，列明六个正式名称。
 - [科学与文档检查明细](ci/checks.md) · [二十项检查机器登记](../ci/acceptance-matrix.json) · [术语字典](ci/terms-v1.json) · [版本策略](ci/version-policy.json)。
 - [实际 GitHub Actions 工作流](../.github/workflows/)。
 

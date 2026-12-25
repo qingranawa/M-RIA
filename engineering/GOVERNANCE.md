@@ -51,3 +51,24 @@ LQC 第一阶段于 2026-12-25 经 [#144](https://github.com/qingranawa/M-RIA/pu
 逐保护目标核对实际 PR 头、目标基线、试合并树、全部旧新检查结果与 GitHub Actions 来源。只在新状态出现在精确验收的 PR 上且已确认真实依赖时，才切换该目标的必需状态；同一个规则集原子替换对应 context，保持严格基线、来源 App、PR 审议和其他规则。清理旧名之前先读回保护，再在具有两套可发布状态的基线上核验原有路径、签名和文档轻量策略。规则切换只改变标签，不降低门禁级别。
 
 若需回滚，先通过当前必需规则恢复兼容版，再以实际证据恢复旧必需名；不得先把保护指向不存在的状态。仅在规则读回与新一轮正常 PR 证据吻合后清理临时兼容。活动链接随真实工作流更新；既有发行、运行记录和冻结材料按历史原名保留。详细分支规则见 [分支与集成](../docs/governance/branch-management.md)。
+
+### MGB 分支专属门禁
+
+MQG（M-RIA Quality Gate）是 M-RIA 统一质量门禁体系；MGB（M-RIA Gate for Branches）是 MQG 下辖的分支专属门禁体系；BS-MGB（Branch-Specific MGB，独有 MGB）是 MGB 体系下各分支独有质量门禁的统一类别名称。
+
+MQG 下辖 MGB 体系，MGB 包含各分支的 BS-MGB。BS-MGB 是类别，不构成额外的管理层级。MGB 专指分支专属门禁体系，不用于指代单个分支的独有门禁；MQG、MGB、BS-MGB 不得混用。
+
+各 BS-MGB 采用 `<分支简称>-MGB` 命名，不增加 BS 前缀：
+
+| 分支／研发系列 | 独有门禁（BS-MGB） |
+| --- | --- |
+| CORE | CORE-MGB |
+| ENG | ENG-MGB |
+| IRRM | IRRM-MGB |
+| JIRRM | JIRRM-MGB |
+| RICM | RICM-MGB |
+| governance/integration | GOV-MGB |
+
+各分支可根据自身职责设置其 BS-MGB 的检查内容、触发条件及门禁要求，依现行 MQG 登记与治理程序实施。MGB 管理分支维度的门禁体系；MQG 各专项工作流的名称和职责维持原有登记。JIRRM 的研发分支归属遵循[现行分支管理](../docs/governance/branch-management.md)。
+
+本次登记为命名规范，不新增或调整工作流、文件名、实际检查内容、触发机制、分支保护及强制状态。各名称不代表对应专属工作流已经部署。
