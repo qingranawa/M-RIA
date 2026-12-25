@@ -1,4 +1,4 @@
-name: Documentation CI
+name: MQG / DQC
 
 on:
   pull_request:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   documentation-validation:
-    name: Documentation checks DCI-01–10
+    name: MQG / DQC / DCI-01–10
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +59,7 @@ jobs:
           retention-days: 30
 
   external-link-advisory:
-    name: DCI-05 external link advisory
+    name: MQG / DQC / External Link Advisory
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -91,7 +91,7 @@ jobs:
           retention-days: 30
 
   documentation-quality-gate:
-    name: Documentation Quality Gate
+    name: MQG / DQC / Required Documentation Result
     if: github.event_name != 'schedule' && always()
     needs: [documentation-validation]
     runs-on: ubuntu-latest

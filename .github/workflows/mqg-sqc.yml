@@ -1,4 +1,4 @@
-name: Research CI
+name: MQG / SQC
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   research-validation:
-    name: Research checks RCI-01–10
+    name: MQG / SQC / RCI-01–10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -60,7 +60,7 @@ jobs:
           retention-days: 30
 
   research-quality-gate:
-    name: Research Quality Gate
+    name: MQG / SQC / Required Research Result
     if: always()
     needs: [research-validation]
     runs-on: ubuntu-latest

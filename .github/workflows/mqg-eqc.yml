@@ -1,4 +1,4 @@
-name: 构造验收
+name: MQG / EQC
 
 on:
   pull_request:
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   regression:
+    name: MQG / EQC / Regression (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
