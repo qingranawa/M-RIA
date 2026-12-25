@@ -1631,5 +1631,47 @@ class OwnedDocumentationAcceptanceTest(unittest.TestCase):
         self.assertFalse(g.owned_documentation_checks_required([self.rule]))
 
 
+class MQGNamingProfileTest(unittest.TestCase):
+    def setUp(self):
+        import engineering.governance_check as gate
+        self.gate = gate
+        self.entry = ('100644', 'blob', 'a' * 40)
+        self.legacy = dict.fromkeys(gate.MQG_LEGACY_WORKFLOWS, self.entry)
+        self.canonical = dict.fromkeys(gate.MQG_CANONICAL_WORKFLOWS, self.entry)
+
+    def test_accepts_only_one_complete_identical_workflow_family(self):
+        matches = self.gate._trusted_mqg_workflows_match
+        for tree in (self.legacy, self.canonical):
+            self.assertTrue(matches(tree, tree.copy(), tree.copy()))
+        self.assertFalse(matches(self.legacy, self.canonical, self.canonical))
+        both = self.legacy | self.canonical
+        self.assertFalse(matches(both, both, both))
+        for path in self.canonical:
+            with self.subTest(path=path):
+                altered = self.canonical.copy()
+                altered[path] = ('100755', 'blob', 'a' * 40)
+                self.assertFalse(matches(self.canonical, altered, self.canonical))
+                altered[path] = ('100644', 'blob', 'b' * 40)
+                self.assertFalse(matches(self.canonical, self.canonical, altered))
+
+    def test_accepts_same_owned_strict_generation_without_mixing(self):
+        owned = self.gate.owned_documentation_checks_required
+        legacy = ('M-RIA Documentation Gate', 'regression (ubuntu-latest)', 'regression (windows-latest)')
+        canonical = ('MQG / EQC / Trusted Documentation Gate', 'MQG / EQC / Regression (ubuntu-latest)',
+                     'MQG / EQC / Regression (windows-latest)')
+
+        def rule(names, app=15368, strict=True):
+            return {'type': 'required_status_checks', 'parameters': {
+                'strict_required_status_checks_policy': strict,
+                'required_status_checks': [{'context': name, 'integration_id': app} for name in names],
+            }}
+        self.assertTrue(owned([rule(legacy)]))
+        self.assertTrue(owned([rule(canonical)]))
+        self.assertFalse(owned([rule(legacy[:1] + canonical[1:])]))
+        self.assertFalse(owned([rule(canonical[:1]), rule(canonical[1:])]))
+        self.assertFalse(owned([rule(canonical, app=0)]))
+        self.assertFalse(owned([rule(canonical, strict=False)]))
+
+
 if __name__ == '__main__':
     unittest.main()

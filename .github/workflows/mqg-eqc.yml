@@ -1,4 +1,4 @@
-name: 构造验收
+name: MQG / EQC
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   documentation-lane:
-    name: M-RIA Documentation Gate
+    name: MQG / EQC / Trusted Documentation Gate
     if: github.event_name == 'pull_request'
     # Always verify the same-repository open governance merge with trusted base code.
     # Only the explicit fast-path variable permits a documentation-only lane;
@@ -75,6 +75,7 @@ jobs:
           fi
 
   regression:
+    name: MQG / EQC / Regression (${{ matrix.os }})
     needs: [documentation-lane]
     if: always()
     strategy:
@@ -88,7 +89,7 @@ jobs:
         run: exit 1
       - name: Record verified documentation-only route
         if: needs.documentation-lane.result == 'success' && needs.documentation-lane.outputs.lane == 'documentation'
-        run: echo "Exact SHA passed the required M-RIA Documentation Gate. Heavy checks are not run for this governance-documentation PR."
+        run: echo "Exact SHA passed the required MQG / EQC / Trusted Documentation Gate. Heavy checks are not run for this governance-documentation PR."
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
