@@ -115,11 +115,11 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('ci/identity', 'main', pr=901, state='open',
                                              same_repository=True, changed=['.mailmap']))
 
-    def test_documentation_index_is_exact_full_gate_path(self):
+    def test_documentation_index_is_exact_governance_path(self):
         doc = 'docs/README.md'
         proof = dict(pr=201, state='open', same_repository=True,
                      new_governance_documents_verified=True)
-        self.assertNotIn(doc, g.GOVERNANCE_DOCUMENTATION_FILES)
+        self.assertIn(doc, g.GOVERNANCE_DOCUMENTATION_FILES)
         for head, base in (('CORE/dev', 'governance/integration'),
                            ('governance/integration', 'main')):
             self.assertTrue(g.valid_branch_path(head, base, changed=[doc], **proof))
@@ -1562,6 +1562,44 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
         self.bind()
         actual = self.evaluate()
         self.assertEqual((actual['lane'], actual['files']), ('documentation', [doc]))
+
+    def test_documentation_index_exact_pure_change_uses_documentation_lane(self):
+        doc = g.DOCUMENTATION_INDEX
+        self.write(doc, '# M-RIA 文档总索引\n\n## 1. 治理\n\n[研发治理](governance.md#1-通则)\n')
+        self.commit()
+        self.bind()
+        result = self.evaluate()
+        self.assertEqual((result['lane'], result['files']), ('documentation', [doc]), result)
+        self.assertEqual(result['frozen_paths'], 1)
+        self.assertEqual(result['verified_commits'], 1)
+        self.event['pull_request']['head']['ref'] = 'governance/other'
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_documentation_index_lookalike_does_not_enter_documentation_lane(self):
+        self.write('docs/README-draft.md', '# 未登记索引\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_documentation_index_mixed_with_governance_code_keeps_full_gate(self):
+        self.write(g.DOCUMENTATION_INDEX, '# 文档总索引\n')
+        self.write('engineering/governance_check.py', '# fixture rule change\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'full')
+
+    def test_documentation_index_missing_link_blocks(self):
+        self.write(g.DOCUMENTATION_INDEX, '# 文档总索引\n\n[缺失文件](missing.md)\n')
+        self.commit()
+        self.bind()
+        self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_documentation_index_with_frozen_change_cannot_use_documentation_lane(self):
+        self.write(g.DOCUMENTATION_INDEX, '# 文档总索引\n')
+        self.write(self.FROZEN, '# altered frozen material\n')
+        self.commit()
+        self.bind()
+        self.assertNotEqual(self.evaluate()['lane'], 'documentation')
 
     def test_research_validation_lookalike_is_not_gate_eligible(self):
         self.write('docs/governance/research-validation-draft.md', '# 草稿\n')
