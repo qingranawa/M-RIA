@@ -1,0 +1,134 @@
+{
+  "source_commit": "1f850ca196e50200951eff27bffb21efd43e3531",
+  "resolution_commit": "800ce07326e8bf82bb3ef11357e092719ac17147",
+  "proposal_registrar_commit": "e5bb8009648192c04a12bd7e42d40d886ac899e0",
+  "scope": "preflight_only",
+  "input_count": 25,
+  "inputs": [
+    {
+      "path": "modules/RICM/research/RICM-1/adversarial-cases.md",
+      "sha256": "50eadbc4f5ae13f4745899185dc431f2994b8ede53d81aa9c4c69cfe6f570582",
+      "size_bytes": 6576
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/constructs-and-measurement.md",
+      "sha256": "c5df7ee74b0c0446609bd401e2fecf03a64cc7a2b26d878dec0ce3a78a4d39dc",
+      "size_bytes": 41212
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/engineering-contract.md",
+      "sha256": "2b7a25cc1034b4b2c1341c990334cdcd4788ebf26e0bbc07d3421d9d6359d7cf",
+      "size_bytes": 18420
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/engineering-fixtures/check_fixture.py",
+      "sha256": "7c337c76133251a38556b9d171602b6b118e79f66baecd02f184b55524ebb909",
+      "size_bytes": 17512
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/engineering-fixtures/envelope.schema.json",
+      "sha256": "0fcd95015735b1a6c85afb933d949a535d0652e811a2f733bbf75bfd3f75981f",
+      "size_bytes": 18914
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/engineering-fixtures/input.fixture.json",
+      "sha256": "84558eacb803514b3a6ad86db78a0f488ce3e16055df066a324265e7047f393a",
+      "size_bytes": 9903
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/engineering-fixtures/receipt.fixture.json",
+      "sha256": "3ac24be04b5c907b3c93acfbd922eb065a1be666f945a5e07e431c7b1f2e9435",
+      "size_bytes": 1216
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/engineering-fixtures/replay-evidence.json",
+      "sha256": "3211b6c0abf16b4e968fbabcf648ed67ca0e531188448759352d10d218a96d8f",
+      "size_bytes": 8200
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/first-batch-record.md",
+      "sha256": "e5587f20a2190f6547db695120f2efa066f3ced4230266b0ad613f790d2906c3",
+      "size_bytes": 10451
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/literature-evidence.md",
+      "sha256": "89084ba87918755ee6b1e14a18d0b73d4c6f48511840b0faffb88ff5ac6e5368",
+      "size_bytes": 19404
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/mathematical-formalization.md",
+      "sha256": "c5bb786333210f6b9a82f576492941abaf02f1a40258fb69b60db9da869aed1f",
+      "size_bytes": 8190
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/supplements/RICM1-SUPP-H-DOMAIN-20261225-A/record.md",
+      "sha256": "306a84b9250ad76f6e8a123fb8b2554eb3f8636fe1da46793691770d4cedc2f7",
+      "size_bytes": 4303
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/supplements/RICM1-SUPP-H-DOMAIN-20261225-A/review-r2.md",
+      "sha256": "e1683f0f054e5bedb86377b19d47c546bc75bff72da49478a725854502df6c04",
+      "size_bytes": 1641
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/supplements/RICM1-SUPP-H-DOMAIN-20261225-A/review.md",
+      "sha256": "fb3e5657b1c8fceac6720dbe4aadfe6dff4dd91343dafc15312d7cf8b5c7f7c1",
+      "size_bytes": 4681
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/supplements/RICM1-SUPP-H-DOMAIN-20261225-A/writer-draft-r2.md",
+      "sha256": "b0b2b698a9cf4819daa3854c1de51c264ae4a030c2d4d323461188ee7f6aa63c",
+      "size_bytes": 12323
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/supplements/RICM1-SUPP-H-DOMAIN-20261225-A/writer-draft.md",
+      "sha256": "07a0309dd4690468e6cfba096b8d52199a77a003f7f3173f937b9b1efddfbd8d",
+      "size_bytes": 11488
+    },
+    {
+      "path": "modules/RICM/research/RICM-1/validation-design.md",
+      "sha256": "d16ba5ec0227838958afa532d86c581f75fafa4ec5775fd87e733743b1125195",
+      "size_bytes": 37120
+    },
+    {
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1/baseline-audit.md",
+      "sha256": "e79934b494a10af6cb697449eacb9252fd8c385eb6667b8647416dd0c65539a2",
+      "size_bytes": 3156
+    },
+    {
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md",
+      "sha256": "28a447727c1a7c9fc2e86eb422c16860e4ddc753585fcae998f5d949e2133f09",
+      "size_bytes": 10345
+    },
+    {
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1/review-brief.md",
+      "sha256": "3eed6880c6fcaa7826e13a9f167554a5f3ea1158b79010642fa61e43a133c4c2",
+      "size_bytes": 2028
+    },
+    {
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.2/proposal.md",
+      "sha256": "466b4691a830466651e38123e0e9fdc27b0c24cde6465891ca40701c930e96f6",
+      "size_bytes": 3709
+    },
+    {
+      "path": "modules/RICM/reviews/ricm-1-first-batch-adjudication-2026-12-25.md",
+      "sha256": "dee83a5b6d643bd0914b19eb6bf8d866221863447ee5d6c12f3bd38112c53d53",
+      "size_bytes": 9531
+    },
+    {
+      "path": "modules/RICM/reviews/ricm-1-resource-reconciliation-2026-12-25.md",
+      "sha256": "e36a8068c43bdcb836a4c1bf7ad731779103840e3e08cb39141dbd5f68866c13",
+      "size_bytes": 3353
+    },
+    {
+      "path": "research/RICM/proposals/R-RICM-001/v0.3/proposal.md",
+      "sha256": "ce249507e5f3cd13ea2c24d707671745ce1c4da9a007b66599ea343f1af43d2e",
+      "size_bytes": 11749
+    },
+    {
+      "path": "governance/research-validation.md",
+      "sha256": "1a0e82b09e74c655c25daee70e6978c49816cdb9b116c29e64a7068ef4b627a0",
+      "size_bytes": 23544
+    }
+  ]
+}
