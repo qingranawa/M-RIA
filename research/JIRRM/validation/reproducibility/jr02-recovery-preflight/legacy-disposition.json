@@ -1,0 +1,63 @@
+{
+  "schema": "mria-jr02-legacy-disposition-candidate-v1",
+  "legacy": {
+    "batch_id": "JR02-V01-LEGACY-2026-12-06",
+    "proposal": "R-JR02-001 v0.1",
+    "ceiling_ai_seconds": 57600,
+    "verified_total_ai_seconds": null,
+    "verified_remaining_ai_seconds": null,
+    "current_status": "open_unreconciled",
+    "proposed_disposition": "retired_unreconciled",
+    "credited_to_new_batch_ai_seconds": 0,
+    "workflows": {
+      "luna_execution": "coverage_incomplete",
+      "sol_review": "coverage_incomplete",
+      "dot_execution": "coverage_incomplete",
+      "dot_review": "coverage_incomplete"
+    },
+    "evidence": {
+      "v17_fixture": "missing",
+      "v17_validator": "missing",
+      "v17_preregistration": "missing",
+      "v17_full_run_records": "missing",
+      "v17_fourth_sol_review": "missing",
+      "prior_sol_rounds_1_3": "partially_recovered_verified",
+      "v17_terminal_summary": "observed_not_reproduced",
+      "legacy_active_time_receipts": "incomplete"
+    },
+    "known_v17_fixture_sha256": "913963b6f31f1475007a0b9cafdb3765162992de0fb1933ee908385f6535c0ef"
+  },
+  "prior_limited_batch": {
+    "batch_id": "JR02-V02-NEW-EVIDENCE-2026-12-25",
+    "ceiling_ai_seconds": 7200,
+    "accounted_upper_bound_ai_seconds": 806,
+    "bound_kind": "reported_conservative_upper_bound",
+    "transferable_ai_seconds": 0,
+    "status": "candidate_evidence_archived"
+  },
+  "proposed_new_batch": {
+    "batch_id": "JR02-V03-PROSPECTIVE-2026-12-26-A",
+    "scope": "theory_and_synthetic_only",
+    "ceiling_ai_seconds": 7200,
+    "reserved_roles_ai_seconds": {
+      "preregistration": 1800,
+      "implementation_and_replay": 2400,
+      "independent_review_and_replay": 2400,
+      "coordination_and_archive": 600
+    },
+    "legacy_credits_ai_seconds": 0,
+    "prior_batch_credits_ai_seconds": 0,
+    "external_purchases_cny": 0,
+    "participant_human_research": false,
+    "reuse_consumed_holdout_as_independent_sample": false,
+    "status": "proposed_not_started"
+  },
+  "activation": {
+    "effective_governance_commit": null,
+    "effective_budget_decision_commit": null,
+    "preregistered_input_sha256": null,
+    "independent_review_route_sha256": null,
+    "resource_lock_sha256": null,
+    "new_baseline_opened_utc": null
+  }
+}
