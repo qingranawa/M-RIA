@@ -917,6 +917,10 @@ def _prospective_field_at(root, sha):
         return (False, None)
     if entry[:2] != ('100644', 'blob'):
         raise ValueError('前瞻登记必须为普通文件')
+    return _prospective_field_from_blob(root, entry[2])
+
+
+def _prospective_field_from_blob(root, oid):
     def unique_pairs(pairs):
         obj = {}
         for key, value in pairs:
@@ -926,13 +930,79 @@ def _prospective_field_at(root, sha):
         return obj
     def reject_constant(value):
         raise ValueError('登记 JSON 非有限数值: ' + value)
-    data = json.loads(_gate_git(root, 'cat-file', 'blob', entry[2]), object_pairs_hook=unique_pairs,
+    data = json.loads(_gate_git(root, 'cat-file', 'blob', oid), object_pairs_hook=unique_pairs,
                       parse_constant=reject_constant)
     if not isinstance(data, dict):
         raise ValueError('登记 JSON 须为对象')
     if 'prospective_proposals' not in data:
         return (False, None)
     return (True, json.dumps(data['prospective_proposals'], sort_keys=True, separators=(',', ':')))
+
+
+def _prospective_non_governance_pr_matches(root, event, merge, repository):
+    # This field is owned by the one-use governance registration, not by
+    # a module or release task. Trusted main history may be inherited, but
+    # an independently edited/reverted field may not pass an ordinary route.
+    pr = event['pull_request']
+    base, head = (pr[side]['sha'] for side in ('base', 'head'))
+    if not all(isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha)
+               for sha in (base, head, merge)):
+        return False
+    if (_gate_git(root, 'rev-parse', 'HEAD').decode('ascii').strip() != merge
+            or _gate_git(root, 'rev-list', '--parents', '-n', '1', merge).decode('ascii').split()
+                != [merge, base, head]):
+        return False
+    old, incoming, trial = (_prospective_field_at(root, sha) for sha in (base, head, merge))
+    # base..head covers all source-only history, including criss-cross
+    # release histories; never assume a single common ancestor here.
+    commits = _gate_git(root, 'rev-list', '--full-history', '--max-count=101',
+                        f'{base}..{head}', '--', _PROSPECTIVE_REGISTRY_PATH).decode('ascii').splitlines()
+    if len(commits) > 100:
+        return False
+    edges = []
+    for sha in commits:
+        edge = _gate_git(root, 'rev-list', '--parents', '-n', '1', sha).decode('ascii').split()
+        if not edge or edge[0] != sha or len(edge) < 2:
+            return False
+        value = _prospective_field_at(root, sha)
+        parents = [(parent, _prospective_field_at(root, parent)) for parent in edge[1:]]
+        if any(previous != value for _, previous in parents):
+            edges.append((sha, value, parents))
+    if not edges and trial == old:
+        return True  # Ordinary historical registry editing remains unchanged.
+    # Any actual field adoption needs an authenticated open same-repository
+    # PR and the exact reviewed field already present in real public main.
+    if (type(event.get('number')) is not int or event['number'] <= 0
+            or pr.get('state') != 'open' or pr.get('draft') is not False
+            or not same_repository_pr(event, pr['head']['ref'], pr['base']['ref'], repository)):
+        return False
+    latest = _gate_git(root, 'rev-parse', '--verify',
+                       'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    approved = _prospective_field_from_blob(
+        root, REVIEWED_PROSPECTIVE_RECORD_BLOBS[_PROSPECTIVE_REGISTRY_PATH][1])
+    absent = (False, None)
+    if not approved[0] or _prospective_field_at(root, latest) != approved:
+        return False
+    imported = False
+    for sha, value, parents in edges:
+        # Publicly accepted commits are trusted only for this exact approved
+        # one-time adoption; a historical withdrawal cannot be inherited.
+        if value != approved or any(previous not in (absent, approved) for _, previous in parents):
+            return False
+        if _jirrm_ancestor(root, sha, latest):
+            imported = True
+            continue
+        # The only non-public field-changing edge is a genuine two-parent
+        # synchronization that carries the exact value from an actual main
+        # ancestor. Never admit arbitrary single-parent edits or replays.
+        if len(parents) != 2 or not any(previous == approved and _jirrm_ancestor(root, parent, latest)
+                                        for parent, previous in parents):
+            return False
+        imported = True
+    if trial != old:
+        return (old == absent and trial == incoming == approved
+                and (imported or _jirrm_ancestor(root, head, latest)))
+    return True
 
 
 def _source_history_touches_prospective(root, common, head):
@@ -1315,17 +1385,23 @@ def _jirrm_plain_scope(tree, paths, prefix=''):
 
 
 def _jirrm_shared_sync_merge(root, base, sha, parents):
-    # A distinct existing synchronization merge is not new release scope
-    # when BOTH parents are already reachable and its tree is Git's clean
-    # automatic merge. Reject any conflict resolution or added object.
-    if len(parents) != 2 or not all(_jirrm_ancestor(root, p, base) for p in parents):
-        return False
+    # A clean two-parent merge may import already-integrated target history
+    # into a module tip even when the other parent is still unique to it.
+    # Return the target-reachable parents only after exact tree verification.
+    # No manual conflict resolution, added object or octopus merge is exempt.
+    if len(parents) != 2:
+        return set()
+    shared = {parent for parent in parents if _jirrm_ancestor(root, parent, base)}
+    if not shared:
+        return set()
     try:
         expected = _gate_git(root, 'merge-tree', '--write-tree', *parents).decode('ascii').strip()
-        return bool(re.fullmatch(r'[0-9a-f]{40}', expected) and
-                    expected == _gate_git(root, 'rev-parse', sha + '^{tree}').decode('ascii').strip())
+        if (re.fullmatch(r'[0-9a-f]{40}', expected) and
+                expected == _gate_git(root, 'rev-parse', sha + '^{tree}').decode('ascii').strip()):
+            return shared
     except (OSError, ValueError, subprocess.SubprocessError):
-        return False
+        pass
+    return set()
 
 
 def _jirrm_source_history_ok(root, base, head, prefix, *, shared_target_merges=False, source_scope=None):
@@ -1340,17 +1416,28 @@ def _jirrm_source_history_ok(root, base, head, prefix, *, shared_target_merges=F
             return False
         parents = edges[1:]
         tree = _gate_tree(root, sha)
-        shared = shared_target_merges and _jirrm_shared_sync_merge(root, base, sha, parents)
+        shared_parents = (_jirrm_shared_sync_merge(root, base, sha, parents)
+                          if shared_target_merges else set())
         for parent in parents:
             paths = set(_gate_git_list(root, *diff_args, parent, sha))
-            # For verified shared automatic merges only, public ancestry is
-            # not reclassified as JIRRM new scope; still inspect every edge.
-            scope = '' if shared else prefix
-            if not (_jirrm_plain_scope(_gate_tree(root, parent), paths, scope)
-                    and _jirrm_plain_scope(tree, paths, scope)):
+            parent_tree = _gate_tree(root, parent)
+            # Even an integrated parent may lack the other shared history
+            # (such as the module's historical baseline). Do not reclassify
+            # an object already identical to the actual target as new scope.
+            # Only an exact automatic merge gets these exemptions; each
+            # unique source ancestor is still checked independently.
+            shared = any(other != parent for other in shared_parents)
+            scoped = set() if shared else paths
+            if parent in shared_parents and not shared:
+                target_tree = _gate_tree(root, base)
+                scoped = {path for path in paths if tree.get(path) != target_tree.get(path)}
+            if not (_jirrm_plain_scope(parent_tree, paths)
+                    and _jirrm_plain_scope(tree, paths)
+                    and _jirrm_plain_scope(parent_tree, scoped, prefix)
+                    and _jirrm_plain_scope(tree, scoped, prefix)):
                 return False
-            if source_scope is not None and not shared:
-                source_scope.update(paths)
+            if source_scope is not None:
+                source_scope.update(scoped)
     return True
 
 
@@ -1977,6 +2064,7 @@ def main():
     args = parser.parse_args()
     if args.documentation_shadow or args.documentation_acceptance:
         return _run_documentation_shadow(acceptance=args.documentation_acceptance)
+    prospective_route_denied = False
     same_repository = False
     reviewed_entries_verified = False
     new_governance_documents_verified = False
@@ -2071,7 +2159,15 @@ def main():
                         args.head, args.base) == (RESEARCH_VALIDATION_SYNC_MAIN, RESEARCH_VALIDATION_DEV)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
+            if not governance_route:
+                try:
+                    prospective_route_denied = not _prospective_non_governance_pr_matches(
+                        ROOT, payload, os.environ.get('GITHUB_SHA'), os.environ.get('GITHUB_REPOSITORY'))
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    prospective_route_denied = True
     errors = check_registry(load_registry(), ROOT)
+    if prospective_route_denied:
+        errors.append('非治理路径不能改写、撤回或伪造前瞻候选登记；仅接收实际公共主线的已审记录')
     for path in ROOT.rglob('*.md'):
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))

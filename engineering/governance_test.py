@@ -2701,6 +2701,58 @@ class JirrmRouteTest(unittest.TestCase):
         with patch.object(g,'JIRRM_CUTOVER_ANCHOR',self.approval):
             self.assertFalse(g.valid_branch_path('JR02/old','IRRM/dev',**proof))
 
+    def test_prospective_non_governance_history_and_trial_scope(self):
+        registry = 'governance/governance_registry.json'
+        plain = '{"proposals":[]}'
+        approved = '{"proposals":[],"prospective_proposals":[{"status":"candidate"}]}'
+        modified = '{"proposals":[],"prospective_proposals":[{"status":"false"}]}'
+        root = self.change(self.start,registry,plain)
+        public = self.change(root,registry,approved)
+        module = self.change(root,self.OTHER,'module task')
+        scope={registry:(self.git('rev-parse',root+':'+registry),
+                         self.git('rev-parse',public+':'+registry))}
+        self.git('update-ref','refs/remotes/origin/main',public)
+        def proof(event,merge):
+            return g._prospective_non_governance_pr_matches(self.root,event,merge,self.repo['full_name'])
+        with patch.object(g,'REVIEWED_PROSPECTIVE_RECORD_BLOBS',scope):
+            # Main public synchronization and historical module merge inherit
+            # the exact accepted public record rather than creating one.
+            event,merge=self.event(module,public,'main','IRRM/dev')
+            self.assertTrue(proof(event,merge))
+            synced=self.merged(module,public)
+            event,merge=self.event(module,synced,'IRRM/sync-public-baseline','IRRM/dev')
+            self.assertTrue(proof(event,merge))
+            # A later release may carry that already accepted historical merge.
+            event,merge=self.event(public,synced,'IRRM/dev','release/v0.0.5')
+            self.assertTrue(proof(event,merge))
+            ordinary=self.change(synced,registry,'{"proposals":[1],"prospective_proposals":[{"status":"candidate"}]}')
+            event,merge=self.event(synced,ordinary,'IRRM/task','IRRM/dev')
+            self.assertTrue(proof(event,merge))
+            # Single-parent import, mutation, withdrawal, hidden revert and
+            # forged trial cannot be laundered through any module/release ref.
+            manual=self.change(module,registry,approved)
+            bad=self.change(synced,registry,modified)
+            delete=self.change(synced,registry,plain)
+            hidden=self.change(bad,registry,approved)
+            for b,h in ((module,manual),(synced,bad),(synced,delete),(synced,hidden)):
+                for route in (('IRRM/task','IRRM/dev'),('IRRM/dev','release/v0.0.5'),
+                              ('release/v0.0.5','main')):
+                    event,merge=self.event(b,h,*route)
+                    self.assertFalse(proof(event,merge),route)
+            task=self.change(module,self.LEGACY,'unrelated task')
+            forged=self.merged(module,task,'forged',tree=self.git('rev-parse',manual+'^{tree}'))
+            event,merge=self.event(module,task,'IRRM/task','IRRM/dev',merge=forged)
+            self.assertFalse(proof(event,merge))
+            # A public-shaped commit not present in actual main does not
+            # confer approval, even when its field has the reviewed bytes.
+            self.git('update-ref','refs/remotes/origin/main',root)
+            event,merge=self.event(module,public,'main','IRRM/dev')
+            self.assertFalse(proof(event,merge))
+            self.git('update-ref','refs/remotes/origin/main',public)
+            event,merge=self.event(module,public,'main','IRRM/dev')
+            event['pull_request']['head']['repo']['id']=999
+            self.assertFalse(proof(event,merge))
+
     def test_source_identity_and_real_ancestors(self):
         head=self.change(self.synced,self.MODULE,'fixture\n')
         event,merge=self.event(self.synced,head,'JIRRM/task',g.JIRRM_DEV)
@@ -2832,6 +2884,40 @@ class JirrmRouteTest(unittest.TestCase):
         self.assertEqual(self.evaluate(event,merge),[])
         event,merge=self.event(self.approval,head,g.JIRRM_DEV,'release/v0.0.5')
         self.assertEqual(self.evaluate(event,merge),[])
+
+    def test_release_after_module_sync_of_newer_public_history(self):
+        module = self.change(self.synced, self.MODULE, 'module validation\n')
+        newer = self.change(self.approval, 'docs/newer.md', 'newer public\n')
+        release = self.merged(self.synced, newer, 'release public sync')
+        source = self.merged(module, newer, 'JIRRM public sync')
+        event, merge = self.event(release, source, g.JIRRM_DEV, 'release/v0.0.5')
+        self.assertEqual(self.evaluate(event, merge), [self.MODULE])
+        # Parent order cannot decide whether already-integrated data is new.
+        reversed_source = self.merged(newer, module, 'same public sync, parents reversed')
+        event, merge = self.event(release, reversed_source, g.JIRRM_DEV, 'release/v0.0.5')
+        self.assertEqual(self.evaluate(event, merge), [self.MODULE])
+        # Still reject a public commit absent from the actual release.
+        event, merge = self.event(self.synced, source, g.JIRRM_DEV, 'release/v0.0.5')
+        self.assertEqual(self.evaluate(event, merge), [])
+        # Identical or reverted outside changes in unique module history
+        # cannot be made acceptable by later importing the public ancestor.
+        alias = self.change(module, 'docs/newer.md', 'newer public\n')
+        alias_source = self.merged(alias, newer, 'identical outside source change')
+        event, merge = self.event(release, alias_source, g.JIRRM_DEV, 'release/v0.0.5')
+        self.assertEqual(self.evaluate(event, merge), [])
+        outside = self.change(module, self.OTHER, 'hidden outside change\n')
+        restored = self.change(outside, self.OTHER)
+        hidden = self.merged(restored, newer, 'hidden outside history')
+        event, merge = self.event(release, hidden, g.JIRRM_DEV, 'release/v0.0.5')
+        self.assertEqual(self.evaluate(event, merge), [])
+        # A hand-edited sync tree is not an exact automatic merge. Restore
+        # the added object afterwards so the net release scope looks valid.
+        changed = self.change(source, self.OTHER, 'hand-edited sync\n')
+        forged = self.merged(module, newer, 'tampered sync',
+                             tree=self.git('rev-parse', changed+'^{tree}'))
+        undone = self.change(forged, self.OTHER)
+        event, merge = self.event(release, undone, g.JIRRM_DEV, 'release/v0.0.5')
+        self.assertEqual(self.evaluate(event, merge), [])
 
     def test_release_distinct_clean_shared_sync_and_source_scope(self):
         release=self.merged(self.research,self.approval,'distinct release sync')
