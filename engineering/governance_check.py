@@ -1572,6 +1572,39 @@ def _jirrm_bootstrap_paths(root, event, research_anchor, public_anchor, governan
     return sorted(declared)
 
 
+def _jirrm_retained_test_sync(root, base, head, merge, common, declared, applied, trees,
+                              research_anchor, public_anchor, governance_anchor, cutover_anchor):
+    # Narrow deterministic exception to identical source/trial blobs: the
+    # JIRRM bootstrap retained one historic test class that is not present in
+    # main. Ordinary public upgrades may preserve precisely those bytes,
+    # never general conflict resolutions or extra module modifications.
+    test = 'engineering/governance_test.py'
+    differences = {p for p in declared if trees[-2].get(p) != trees[-1].get(p)}
+    if differences != {test} or test not in declared & applied:
+        return False
+    if (head != _gate_git(root, 'rev-parse', '--verify',
+                          'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+            or not _jirrm_ancestor(root, research_anchor, base)
+            or not all(_jirrm_ancestor(root, anchor, common)
+                       for anchor in (public_anchor, governance_anchor))
+            or not _jirrm_ancestor(root, cutover_anchor, head)
+            or _gate_git(root, 'merge-base', '--all', base, head).decode('ascii').splitlines() != [common]):
+        return False
+    if any(tree.get(test, ())[:2] != ('100644', 'blob') for tree in trees):
+        return False
+    try:
+        auto = _gate_git(root, 'merge-tree', '--write-tree', base, head).decode('ascii').strip()
+        if (not re.fullmatch(r'[0-9a-f]{40}', auto)
+                or auto != _gate_git(root, 'rev-parse', merge + '^{tree}').decode('ascii').strip()):
+            return False
+        target = _gate_git(root, 'cat-file', 'blob', trees[1][test][2])
+        trial = _gate_git(root, 'cat-file', 'blob', trees[-1][test][2])
+        return (target == _jirrm_bootstrap_test_bytes(root, research_anchor, common)
+                and trial == _jirrm_bootstrap_test_bytes(root, research_anchor, head))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
                     governance_anchor=None, cutover_anchor=None):
     research_anchor = JIRRM_RESEARCH_ANCHOR if research_anchor is None else research_anchor
@@ -1601,7 +1634,15 @@ def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
         if not applied or not applied <= declared:
             return []
         trees = [_gate_tree(root, sha) for sha in (common, base, head, merge)]
-        if any(trees[-2].get(p) != trees[-1].get(p) for p in declared):
+        differs = any(trees[-2].get(p) != trees[-1].get(p) for p in declared)
+        # After cutover, every public governance-test update must prove the
+        # retained class, even when a forged trial drops it and matches main.
+        if (route == 'sync' and cutover_anchor is not None
+                and 'engineering/governance_test.py' in declared):
+            if not _jirrm_retained_test_sync(root, base, head, merge, common, declared, applied, trees,
+                                             research_anchor, public_anchor, governance_anchor, cutover_anchor):
+                return []
+        elif differs:
             return []
     if route == 'legacy':
         if cutover_anchor is not None:
