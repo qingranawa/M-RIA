@@ -2,22 +2,94 @@ name: MQG / EQC
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
-    branches: [main, 'engineering/**', 'CORE/dev', 'IRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3']
+    branches: [main, 'engineering/**', 'CORE/dev', 'IRRM/dev', 'JIRRM/dev', 'ENG/dev', 'release/v0.0.2', 'release/v0.0.3', 'release/v0.0.4']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  documentation-lane:
+    name: MQG / EQC / Trusted Documentation Gate
+    if: github.event_name == 'pull_request'
+    # Always verify the same-repository open governance merge with trusted base code.
+    # Only the explicit fast-path variable permits a documentation-only lane;
+    # otherwise shadow verification retains all heavy checks.
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      lane: ${{ steps.verified.outputs.lane }}
+    steps:
+      - name: Keep full coverage unless scope and required checks are proven
+        env:
+          MRIA_EVENT_NUMBER: ${{ github.event.pull_request.number }}
+          MRIA_EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          MRIA_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          MRIA_EVENT_MERGE: ${{ github.sha }}
+          MRIA_EVENT_CLASSIFIER_REQUIRED: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false' }}
+        run: |
+          printf '%s\n' 'No tests are skipped unless the verified lane is documentation.'
+          lane=full
+          if [[ "$MRIA_EVENT_CLASSIFIER_REQUIRED" = true ]]; then lane=pending; fi
+          if [[ "$MRIA_EVENT_NUMBER" =~ ^[1-9][0-9]*$ && "$MRIA_EVENT_HEAD" =~ ^[0-9a-f]{40}$ && "$MRIA_EVENT_BASE" =~ ^[0-9a-f]{40}$ && "$MRIA_EVENT_MERGE" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '{"lane":"%s","source":"github_event_only","number":%s,"head":"%s","base":"%s","merge":"%s"}\n' "$lane" "$MRIA_EVENT_NUMBER" "$MRIA_EVENT_HEAD" "$MRIA_EVENT_BASE" "$MRIA_EVENT_MERGE"
+          else
+            printf '{"lane":"%s","source":"github_event_only","identity":"unavailable"}\n' "$lane"
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false'
+        with:
+          python-version: '3.11'
+      - name: Check trusted base policy and exact PR merge
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'governance/integration' && github.event.repository.id != null && github.event.pull_request.head.repo.id == github.event.repository.id && github.event.pull_request.state == 'open' && toJSON(github.event.pull_request.draft) == 'false'
+        id: verified
+        env:
+          MRIA_PR_NUMBER: ${{ github.event.pull_request.number }}
+          MRIA_MERGE_SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MRIA_ENABLE_FAST_PATH: ${{ vars.MRIA_DOCUMENTATION_FAST_PATH == 'true' }}
+          PYTHONUTF8: '1'
+          PYTHONOPTIMIZE: '0'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          [[ "$MRIA_PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          merge_ref="refs/mria-documentation/${MRIA_PR_NUMBER}/merge"
+          git fetch --quiet --no-tags origin "+refs/pull/${MRIA_PR_NUMBER}/merge:$merge_ref"
+          test "$(git rev-parse --verify "$merge_ref^{commit}")" = "$MRIA_MERGE_SHA"
+          if [[ "$MRIA_ENABLE_FAST_PATH" = true ]]; then
+            python -m engineering.governance_check --documentation-acceptance
+          else
+            python -m engineering.governance_check --documentation-shadow
+          fi
+
   regression:
     name: MQG / EQC / Regression (${{ matrix.os }})
+    needs: [documentation-lane]
+    if: always()
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Fail closed if validation or workflow was cancelled
+        if: ${{ cancelled() || needs.documentation-lane.result == 'cancelled' }}
+        run: exit 1
+      - name: Record verified documentation-only route
+        if: needs.documentation-lane.result == 'success' && needs.documentation-lane.outputs.lane == 'documentation'
+        run: echo "Exact SHA passed the required MQG / EQC / Trusted Documentation Gate. Heavy checks are not run for this governance-documentation PR."
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
@@ -25,6 +97,9 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
+      - name: Verify construction-only usable results packaging
+        if: needs.documentation-lane.outputs.lane != 'documentation'
+        run: python -B -m unittest -v engineering.release_assets_test
       - name: 核对本次验收的提交与树
         shell: python
         run: |
@@ -56,6 +131,7 @@ jobs:
           Set-Content -Path anchor-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
       - name: 基线保护的负向测试
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: pwsh
         run: |
           New-Item -ItemType Directory baseline-test-evidence | Out-Null
@@ -64,6 +140,7 @@ jobs:
           Set-Content -Path baseline-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
       - name: 治理登记与负向测试
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: pwsh
         run: |
           New-Item -ItemType Directory governance-evidence | Out-Null
@@ -72,6 +149,7 @@ jobs:
           python -m engineering governance 1> governance-evidence/check.stdout.txt 2> governance-evidence/check.stderr.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: 联测输入保护检查
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: pwsh
         run: |
           New-Item -ItemType Directory ji-test-evidence | Out-Null
@@ -88,6 +166,7 @@ jobs:
           Set-Content -Path ji-test-evidence/tabletop-exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
       - name: 构造回归和原始证据
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: pwsh
         env:
           PYTHONOPTIMIZE: '2'
@@ -95,6 +174,7 @@ jobs:
           python -OO engineering/regression.py all --out acceptance-evidence
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: M5 Round 2 与 Round 2.1 专项回归
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: pwsh
         working-directory: ${{ github.workspace }}
         env:
@@ -107,6 +187,7 @@ jobs:
           Set-Content -Path m5-round2-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
       - name: M5 Round 3 专项回归与构造结果复现
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: python
         working-directory: ${{ github.workspace }}
         env:
@@ -170,6 +251,7 @@ jobs:
               for path in expected_files:
                   same(error / path, existing / path, log)
       - name: M5 Round 4 专项回归与归档复现验收
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: python
         working-directory: ${{ github.workspace }}
         env:
@@ -196,6 +278,7 @@ jobs:
           run("replay", "-m", "engineering.m5_round4", "--check",
               "modules/IRRM/research/M5-Round4/实验归档")
       - name: M05-E 统计测量专项回归
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: python
         working-directory: ${{ github.workspace }}
         env:
@@ -219,6 +302,7 @@ jobs:
           if status != 0:
               raise SystemExit(f"M05-E statistics tests failed (exit {status}); see run evidence")
       - name: v0.0.2 模块接口及候选边界回归
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: python
         working-directory: ${{ github.workspace }}
         env:
@@ -242,13 +326,18 @@ jobs:
           event = os.environ["GITHUB_EVENT_NAME"]
           ref = os.environ["GITHUB_REF"].removeprefix("refs/heads/")
           target = os.environ["GITHUB_BASE_REF"] if event == "pull_request" else ref
-          final = event == "workflow_dispatch" and target == "release/v0.0.2"
+          final = (
+              (event == "workflow_dispatch" and target == "release/v0.0.2")
+              or (event in {"pull_request", "push", "workflow_dispatch"} and target == "release/v0.0.4")
+              or (event == "pull_request" and target == "main"
+                  and os.environ.get("GITHUB_HEAD_REF") == "release/v0.0.4")
+          )
 
           evidence = Path("v002-suite-evidence")
           evidence.mkdir()
           results = {}
           for lane, (dev, suite) in suites.items():
-              required = final or target == dev
+              required = final or target == dev or (lane == "JR02" and target == "JIRRM/dev")
               test_path = Path(*suite.split(".")).with_suffix(".py")
               if not test_path.is_file():
                   results[lane] = {
@@ -276,6 +365,7 @@ jobs:
           if any(item["status"] in {"FAIL", "MISSING_REQUIRED"} for item in results.values()):
               raise SystemExit("Module suites failed or required suites are absent")
       - name: 引擎入口合成归档对照
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: pwsh
         run: |
           New-Item -ItemType Directory engine-test-evidence | Out-Null
@@ -284,6 +374,7 @@ jobs:
           Set-Content -Path engine-test-evidence/exit-code.txt -Value $testExit
           if ($testExit -ne 0) { exit $testExit }
       - name: v0.0.3 构造模块回归（仅托管测试，不代替本机或实证验收）
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
         shell: python
         working-directory: ${{ github.workspace }}
         env:
@@ -300,7 +391,12 @@ jobs:
           event = os.environ["GITHUB_EVENT_NAME"]
           ref = os.environ["GITHUB_REF"].removeprefix("refs/heads/")
           target = os.environ["GITHUB_BASE_REF"] if event == "pull_request" else ref
-          final = event == "workflow_dispatch" and target == "release/v0.0.3"
+          final = (
+              (event == "workflow_dispatch" and target == "release/v0.0.3")
+              or (event in {"pull_request", "push", "workflow_dispatch"} and target == "release/v0.0.4")
+              or (event == "pull_request" and target == "main"
+                  and os.environ.get("GITHUB_HEAD_REF") == "release/v0.0.4")
+          )
           suites = {
               "IRRM": ("IRRM/dev", "engineering.irrm_windows_evidence_test"),
               "ENG": ("ENG/dev", "engineering.v003_platform_test"),
@@ -314,7 +410,7 @@ jobs:
           evidence.mkdir()
           results = {}
           for lane, (dev, suite) in suites.items():
-              required = final or target == dev
+              required = final or target == dev or (lane == "JR02_EVIDENCE" and target == "JIRRM/dev")
               result = {"suite": suite, "required": required}
               if Path(*suite.split(".")).with_suffix(".py").is_file():
                   with (evidence / f"{lane}.stdout.txt").open("wb") as out, (
