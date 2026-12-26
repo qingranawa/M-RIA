@@ -41,6 +41,17 @@ MODULE_PUBLIC_SYNC_RULES = {
         'd3c561297d8bf3e3d5d8df9f169e2c470ad54cdb', 'ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa',
         'a984c174647c5a155fba95b14e2e5bfdc81925db866ccb97e66d33c0a7e0dcdc', False),
 }
+# One-use export of the independently reviewed ENG #187 interface. No
+# ENG dev history, research ledger, offline LQC, or release is imported.
+ENG_ADMISSION_SHARE_ROUTE = ('ENG/share-autonomous-admission', 'main')
+ENG_ADMISSION_SOURCE = '38bf038700f7eb18e16470fb5ebf17d665905768'
+ENG_ADMISSION_DOC = 'research/ENG/docs/technical/autonomous-admission-evidence.md'
+ENG_ADMISSION_SOURCE_DOC = '64ec177ebf8645e6ea724832c24a7edeec5f09e9'
+ENG_ADMISSION_SHARE_BLOBS = {
+    'engineering/autonomous_admission.py': 'dce20304f8c8376183d32a2df8ca88e82f67b3ed',
+    'engineering/autonomous_admission_test.py': '1a1c17adaa8f15437cda7d9757e323a740ce8b47',
+    ENG_ADMISSION_DOC: 'ba7bfa709c74be172ee0d2ed44e53f80c3882b47',
+}
 JIRRM_DEV = 'JIRRM/dev'
 JIRRM_BOOTSTRAP_BRANCH = 'JIRRM/bootstrap-main'
 JIRRM_PUBLIC_SYNC_BRANCH = 'JIRRM/sync-public-baseline'
@@ -135,8 +146,40 @@ REVIEWED_PROSPECTIVE_RECORD_BLOBS = {
 }
 
 
+# A separate reviewed v0.4 transition. Empty until the actual new source
+# candidate and exact predecessor/successor objects are independently checked.
+REVIEWED_PROSPECTIVE_REVISION_BLOBS = {
+    'governance/proposals.md': ('4289be44610b1cefbed85b322f1166833ddd6d78',
+                                '271ac02179f6b5b92e46a867a40d3a11c4cee689'),
+    'governance/governance_registry.json': ('ff44687638cf6a9971a82bc26452ece72a0c3c29',
+                                '35b9a3d152d638e936efdb746a2ea584945662cd'),
+}
+# Bind exact ordered (proposal ID, version) values only with real source evidence.
+REVIEWED_PROSPECTIVE_REVISION_VERSIONS = (
+    ('R-IRRM-001', 'v0.3'),
+    ('R-JR02-001', 'v0.4'),
+    ('R-JR02-001', 'v0.5'),
+    ('R-RICM-001', 'v0.4'),
+)
+
+
+def _prospective_record_scopes():
+    revision = REVIEWED_PROSPECTIVE_REVISION_BLOBS
+    versions = REVIEWED_PROSPECTIVE_REVISION_VERSIONS
+    if (revision and isinstance(versions, tuple) and versions
+            and all(isinstance(key, tuple) and len(key) == 2 and key in _PROSPECTIVE_REVISIONS for key in versions)
+            and len(set(versions)) == len(versions)
+            and set(revision) == set(REVIEWED_PROSPECTIVE_RECORD_BLOBS)
+            and all(isinstance(pair, tuple) and len(pair) == 2 and pair[0] != pair[1]
+                    and all(isinstance(oid, str) and re.fullmatch(r'[0-9a-f]{40}', oid)
+                            for oid in pair) for pair in revision.values())):
+        return REVIEWED_PROSPECTIVE_RECORD_BLOBS, revision
+    return (REVIEWED_PROSPECTIVE_RECORD_BLOBS,)
+
+
 def _signed_one_use_scope(scope):
-    return scope is REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS or scope is REVIEWED_PROSPECTIVE_RECORD_BLOBS
+    return (scope is REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS
+            or any(scope is item for item in _prospective_record_scopes()))
 
 
 # One immutable remediation for PR #136: the platform cannot trial-merge
@@ -173,13 +216,19 @@ def _full_only_governance_entry_paths():
             | (set(REVIEWED_PROSPECTIVE_RECORD_BLOBS) - {'governance/governance_registry.json'}))
 
 
-def _reviewed_governance_scope(paths):
+def _reviewed_governance_scopes(paths):
     paths = set(paths)
-    for scope in (REVIEWED_GOVERNANCE_CONTENT_BLOBS, REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS,
-                  REVIEWED_PROSPECTIVE_RECORD_BLOBS):
-        if paths == scope.keys():
-            return scope
-    return None
+    return tuple(scope for scope in (REVIEWED_GOVERNANCE_CONTENT_BLOBS,
+                                     REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS,
+                                     *_prospective_record_scopes())
+                 if paths == scope.keys())
+
+
+def _reviewed_governance_scope(paths):
+    # Path classification remains conservative. When two approved revisions
+    # share the same paths, the exact Git objects select the transition below.
+    scopes = _reviewed_governance_scopes(paths)
+    return scopes[0] if scopes else None
 
 
 def _research_validation_file(path):
@@ -362,6 +411,14 @@ _PROSPECTIVE_PROPOSALS = {
     'R-JR02-001': ('JR', 'JIRRM/dev', 'v0.3', ('v0.1', 'v0.2')),
     'R-RICM-001': ('RICM', 'RICM/dev', 'v0.3', ('v0.1', 'v0.2')),
 }
+# Explicit new candidate version; the original version remains registered.
+# A known canonical predecessor must also remain as its own candidate row.
+_PROSPECTIVE_REVISIONS = {
+    ('R-IRRM-001', 'v0.3'): ('IRRM', 'IRRM/dev', ('v0.1',), ('v0.2',)),
+    ('R-JR02-001', 'v0.4'): ('JR', 'JIRRM/dev', ('v0.1', 'v0.2'), ('v0.3',)),
+    ('R-JR02-001', 'v0.5'): ('JR', 'JIRRM/dev', ('v0.1', 'v0.2'), ('v0.3', 'v0.4')),
+    ('R-RICM-001', 'v0.4'): ('RICM', 'RICM/dev', ('v0.1', 'v0.2'), ('v0.3',)),
+}
 _PROSPECTIVE_FIELDS = {'id', 'series', 'version', 'path', 'status',
                        'activation_status', 'previous_versions', 'governance_decision',
                        'target_branch', 'candidate_commit', 'proposal_sha256'}
@@ -406,6 +463,11 @@ def _prospective_versions(data, root, historical, optional, text):
             errors.append('前瞻候选编号或版本无效'); continue
         key = ident, version
         old_series, target, fixed_version, fixed_prior = _PROSPECTIVE_PROPOSALS[ident]
+        canonical_prior = ()
+        revision = _PROSPECTIVE_REVISIONS.get(key)
+        if revision is not None:
+            old_series, target, fixed_prior, canonical_prior = revision
+            fixed_version = version
         legacy, canonical = _proposal_roots(ident, old_series)
         path = canonical / version
         old = historical.get(ident, {})
@@ -433,7 +495,13 @@ def _prospective_versions(data, root, historical, optional, text):
                 invalid = True; break
             prior[v] = item['path']
         old_base = Path(old['path']).parent if old.get('path') else None
-        if invalid or prior != {v: (legacy/v).as_posix() for v in fixed_prior} or any(v not in prior or old_base is None or prior[v] != (old_base/v).as_posix() for v in declared):
+        expected_prior = ({v: (legacy/v).as_posix() for v in fixed_prior}
+                          | {v: (canonical/v).as_posix() for v in canonical_prior})
+        if (invalid or prior != expected_prior
+                or any(v not in prior or old_base is None or prior[v] != (old_base/v).as_posix() for v in declared)
+                or any(not any(isinstance(item, dict) and item.get('id') == ident
+                               and item.get('version') == v and item.get('path') == (canonical/v).as_posix()
+                               for item in candidates) for v in canonical_prior)):
             errors.append('前瞻候选历史映射无效: ' + ident); continue
         expected_rows.append((ident + ' ' + version, target, path.as_posix() + '/', '候选，未启动'))
         optional.setdefault(canonical.as_posix(), set()).add(version)
@@ -663,8 +731,12 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
                       new_governance_documents_verified=False, mqg_ci_verified=False,
                       validation_main_sync_verified=False, v004_sync_verified=False, directory_migration_verified=False,
-                      jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False):
+                      jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False,
+                      eng_admission_share_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if (head, base) == ENG_ADMISSION_SHARE_ROUTE:
+        return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                and eng_admission_share_verified is True and set(changed or ()) == set(ENG_ADMISSION_SHARE_BLOBS))
     if (head, base) in MODULE_PUBLIC_SYNC_RULES:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and bool(changed) and module_public_sync_verified is True)
@@ -983,6 +1055,55 @@ def _prospective_field_from_blob(root, oid):
     return (True, json.dumps(data['prospective_proposals'], sort_keys=True, separators=(',', ':')))
 
 
+def _prospective_revision_values(root, scope):
+    old_oid, new_oid = scope[_PROSPECTIVE_REGISTRY_PATH]
+    previous, revised = (_prospective_field_from_blob(root, oid) for oid in (old_oid, new_oid))
+    original = _prospective_field_from_blob(
+        root, REVIEWED_PROSPECTIVE_RECORD_BLOBS[_PROSPECTIVE_REGISTRY_PATH][1])
+    if not original[0] or previous != original or not revised[0]:
+        return ()
+    before, after = json.loads(previous[1]), json.loads(revised[1])
+    expected = REVIEWED_PROSPECTIVE_REVISION_VERSIONS
+    if (not isinstance(before, list) or not isinstance(after, list) or not expected
+            or len(after) != len(before) + len(expected)
+            or json.dumps(after[:len(before)], sort_keys=True, separators=(',', ':')) != previous[1]):
+        return ()
+    appended = after[len(before):]
+    if (any(not isinstance(row, dict) or row.get('status') != 'candidate'
+            or row.get('activation_status') != 'not_started'
+            or 'candidate_commit' not in row or row['candidate_commit'] is not None for row in appended)
+            or tuple((row.get('id'), row.get('version')) for row in appended) != expected):
+        return ()
+    # The prior field parser refuses duplicate keys and non-finite values.
+    # Preserve every other historical registry member, not just the rows.
+    old_registry, new_registry = (json.loads(_gate_git(root, 'cat-file', 'blob', oid))
+                                  for oid in (old_oid, new_oid))
+    old_registry.pop('prospective_proposals')
+    new_registry.pop('prospective_proposals')
+    if (json.dumps(old_registry, sort_keys=True, separators=(',', ':'))
+            != json.dumps(new_registry, sort_keys=True, separators=(',', ':'))):
+        return ()
+    return previous, revised
+
+
+def _prospective_approved_chain(root, latest):
+    absent = (False, None)
+    original = _prospective_field_from_blob(
+        root, REVIEWED_PROSPECTIVE_RECORD_BLOBS[_PROSPECTIVE_REGISTRY_PATH][1])
+    public = _prospective_field_at(root, latest)
+    if not original[0]:
+        return ()
+    if public == original:
+        return absent, original
+    scopes = _prospective_record_scopes()
+    if len(scopes) != 2 or not _jirrm_ancestor(root, JIRRM_CUTOVER_ANCHOR, latest):
+        return ()
+    values = _prospective_revision_values(root, scopes[1])
+    if not values or public != values[-1]:
+        return ()
+    return (absent, *values)
+
+
 def _prospective_non_governance_pr_matches(root, event, merge, repository):
     # This field is owned by the one-use governance registration, not by
     # a module or release task. Trusted main history may be inherited, but
@@ -1022,29 +1143,30 @@ def _prospective_non_governance_pr_matches(root, event, merge, repository):
         return False
     latest = _gate_git(root, 'rev-parse', '--verify',
                        'refs/remotes/origin/main^{commit}').decode('ascii').strip()
-    approved = _prospective_field_from_blob(
-        root, REVIEWED_PROSPECTIVE_RECORD_BLOBS[_PROSPECTIVE_REGISTRY_PATH][1])
-    absent = (False, None)
-    if not approved[0] or _prospective_field_at(root, latest) != approved:
+    chain = _prospective_approved_chain(root, latest)
+    if not chain:
         return False
     imported = False
     for sha, value, parents in edges:
-        # Publicly accepted commits are trusted only for this exact approved
-        # one-time adoption; a historical withdrawal cannot be inherited.
-        if value != approved or any(previous not in (absent, approved) for _, previous in parents):
+        # Neither a hidden withdrawal nor an unknown field is ever admitted,
+        # even when its final value is later restored.
+        if value not in chain[1:] or any(previous not in chain or chain.index(previous) > chain.index(value)
+                                        for _, previous in parents):
             return False
-        if _jirrm_ancestor(root, sha, latest):
-            imported = True
-            continue
-        # The only non-public field-changing edge is a genuine two-parent
-        # synchronization that carries the exact value from an actual main
-        # ancestor. Never admit arbitrary single-parent edits or replays.
-        if len(parents) != 2 or not any(previous == approved and _jirrm_ancestor(root, parent, latest)
-                                        for parent, previous in parents):
+        actual_public = _jirrm_ancestor(root, sha, latest)
+        # Published registrations traverse the exact adjacent transition.
+        # A legitimate two-parent merge can inherit a later public value
+        # from an existing main ancestor, including a stale branch sync.
+        from_public_parent = (len(parents) == 2
+                              and any(previous == value and _jirrm_ancestor(root, parent, latest)
+                                      for parent, previous in parents))
+        adjacent = all(chain.index(value) - chain.index(previous) <= 1 for _, previous in parents)
+        if not from_public_parent and not (actual_public and adjacent):
             return False
         imported = True
     if trial != old:
-        return (old == absent and trial == incoming == approved
+        return (old in chain and incoming == trial and trial in chain[1:]
+                and chain.index(trial) > chain.index(old)
                 and (imported or _jirrm_ancestor(root, head, latest)))
     return True
 
@@ -1133,14 +1255,20 @@ def _matches_full_only_governance_entries(root, base, head, merge, common, decla
         return False
     before_source, after_source = _gate_tree(root, common), _gate_tree(root, head)
     before_merge, after_merge = _gate_tree(root, base), _gate_tree(root, merge)
-    scope = _reviewed_governance_scope(declared)
-    if scope is None:
+    scopes = [scope for scope in _reviewed_governance_scopes(declared)
+              if _reviewed_entry_edit_matches(before_source, after_source, declared, scope)
+              and _reviewed_entry_edit_matches(before_merge, after_merge, applied, scope)]
+    if len(scopes) != 1:
         return False
+    scope = scopes[0]
     if _signed_one_use_scope(scope) and _ricm_record_consumed(root, base, scope):
         return False
-    if not (_reviewed_entry_edit_matches(before_source, after_source, declared, scope)
-            and _reviewed_entry_edit_matches(before_merge, after_merge, applied, scope)):
-        return False
+    if scope is REVIEWED_PROSPECTIVE_REVISION_BLOBS:
+        # A revision lock may never replace or bypass the original record.
+        values = _prospective_revision_values(root, scope)
+        if (not values or not _jirrm_ancestor(root, JIRRM_CUTOVER_ANCHOR, base)
+                or _prospective_field_at(root, base) != values[0]):
+            return False
     # A reverted hidden edit is not part of the reviewed governance transition.
     commits = _gate_git(root, 'rev-list', '--max-count=101', f'{common}..{head}').decode('ascii').splitlines()
     if not commits or len(commits) > 100:
@@ -1615,6 +1743,48 @@ def _jirrm_retained_test_sync(root, base, head, merge, common, declared, applied
         return False
 
 
+def _jirrm_retained_prospective_sync(root, public_common, base, latest, source,
+                                    declared, applied, trees):
+    # The historical JIRRM inventory has legitimate old records not present
+    # in main. The approved exact prospective append may be inherited
+    # without replacing those pre-existing records or their document prefix.
+    registry, doc = 'governance/governance_registry.json', 'governance/proposals.md'
+    paths = {registry, doc}
+    if not paths <= declared & applied:
+        return False
+    scopes = _prospective_record_scopes()
+    if len(scopes) != 2 or len(_prospective_approved_chain(root, latest)) != 3:
+        return False
+    scope = scopes[1]
+    if (not all(trees[0].get(p) == ('100644','blob',scope[p][0])
+                and trees[2].get(p) == ('100644','blob',scope[p][1]) for p in paths)
+            or any(t.get(p, ())[:2] != ('100644','blob') for t in trees for p in paths)):
+        return False
+    values = _prospective_revision_values(root, scope)
+    if (not values or tuple(_prospective_field_at(root, sha)
+                            for sha in (public_common,base,latest,source))
+            != (values[0],values[0],values[1],values[1])):
+        return False
+    payloads = [json.loads(_gate_git(root,'cat-file','blob',tree[registry][2])) for tree in trees]
+    for payload in payloads:
+        payload.pop('prospective_proposals')
+    canonical = lambda value: json.dumps(value,sort_keys=True,separators=(',',':'))
+    if canonical(payloads[0]) != canonical(payloads[2]) or canonical(payloads[1]) != canonical(payloads[3]):
+        return False
+    title = '前瞻候选版本登记'.encode()
+    pattern = rb'^##[ \t]+' + title + rb'[ \t]*\r?$'
+    rawdocs = [_gate_git(root,'cat-file','blob',tree[doc][2]) for tree in trees]
+    pairs = []
+    for raw in rawdocs:
+        positions = list(re.finditer(pattern,raw,re.M))
+        if len(positions) != 1 or not raw[positions[0].start():].startswith(b'## '+title+b'\n'):
+            return False
+        start = positions[0].start()
+        pairs.append((raw[:start],raw[start:]))
+    return (pairs[0][0] == pairs[2][0] and pairs[0][1] == pairs[1][1]
+            and pairs[3] == (pairs[1][0],pairs[2][1]))
+
+
 def _jirrm_public_sync_merge_paths(root, event, research_anchor, public_anchor, governance_anchor, cutover_anchor):
     # Strict up-to-date protection cannot merge a public main ref directly
     # when the protected module contains unique history. Use a single clean
@@ -1645,13 +1815,27 @@ def _jirrm_public_sync_merge_paths(root, event, research_anchor, public_anchor, 
             return []
         pubtrees = [_gate_tree(root, sha) for sha in (public_common, base, latest, head)]
         test = 'engineering/governance_test.py'
-        differs = any(pubtrees[-2].get(p) != pubtrees[-1].get(p) for p in public_declared)
+        registration = {'governance/governance_registry.json','governance/proposals.md'}
+        differences = {p for p in public_declared if pubtrees[-2].get(p) != pubtrees[-1].get(p)}
+        retained = set()
+        scopes = _prospective_record_scopes()
+        registration_transition = (len(scopes) == 2 and all(
+            pubtrees[0].get(p) == ('100644','blob',scopes[1][p][0])
+            and pubtrees[2].get(p) == ('100644','blob',scopes[1][p][1]) for p in registration))
+        if registration_transition or differences & registration:
+            if not _jirrm_retained_prospective_sync(root,public_common,base,latest,head,
+                                                   public_declared,public_applied,pubtrees):
+                return []
+            retained = registration
+        # The historical test check still verifies the entire automatic tree.
+        # Only the already-proven exact registration pair is removed from
+        # its source/trial difference predicate.
         if test in public_declared:
             if not _jirrm_retained_test_sync(root, base, latest, head, public_common,
-                                             public_declared, public_applied, pubtrees,
+                                             public_declared-retained, public_applied-retained, pubtrees,
                                              research_anchor, public_anchor, governance_anchor, cutover_anchor):
                 return []
-        elif differs:
+        elif differences-retained:
             return []
         if (not all(_jirrm_plain_scope(tree, public_declared | public_applied) for tree in pubtrees)
                 or not _jirrm_source_history_ok(root, base, latest, '')):
@@ -1779,6 +1963,42 @@ def _module_public_sync_paths(root, event):
     # Ordinary full MQG retains immutable-original verification; source
     # signatures and actual protection require independent platform proof.
     return sorted(declared)
+
+
+def _eng_admission_share_paths(root, event):
+    pr = event['pull_request']
+    h, b = pr['head']['ref'], pr['base']['ref']
+    if ((h, b) != ENG_ADMISSION_SHARE_ROUTE or type(event.get('number')) is not int
+            or event['number'] <= 0 or pr.get('state') != 'open' or pr.get('draft') is not False
+            or os.environ.get('GITHUB_EVENT_NAME') != 'pull_request'
+            or not same_repository_pr(event, h, b, os.environ.get('GITHUB_REPOSITORY'))):
+        return []
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    latest = _gate_git(root, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    eng = _gate_git(root, 'rev-parse', '--verify', 'refs/remotes/origin/ENG/dev^{commit}').decode('ascii').strip()
+    paths = set(ENG_ADMISSION_SHARE_BLOBS)
+    if (base != latest or common != base or declared != paths or applied != paths
+            or _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split() != [head, base]
+            or not _jirrm_ancestor(root, ENG_ADMISSION_SOURCE, eng)):
+        return []
+    # Even if an admitted file is later deleted, do not reopen this one-use route.
+    if _gate_git(root, 'rev-list', '--full-history', '--max-count=1', base, '--', *sorted(paths)).strip():
+        return []
+    old, pinned, source, trial = [_gate_tree(root, sha) for sha in (base, ENG_ADMISSION_SOURCE, head, merge)]
+    if source != trial:
+        return []
+    for path, oid in ENG_ADMISSION_SHARE_BLOBS.items():
+        old_source = ENG_ADMISSION_SOURCE_DOC if path == ENG_ADMISSION_DOC else oid
+        if (path in old or pinned.get(path) != ('100644', 'blob', old_source)
+                or source.get(path) != ('100644', 'blob', oid)):
+            return []
+    # Directory tree objects naturally change when adding leaves. Every other
+    # leaf, including frozen entries and online LQC, must be bit-for-bit unchanged.
+    old_leaves = {p: v for p, v in old.items() if v[1] != 'tree'}
+    new_leaves = {p: v for p, v in source.items() if v[1] != 'tree'}
+    if {p for p in old_leaves.keys() | new_leaves.keys() if old_leaves.get(p) != new_leaves.get(p)} != paths:
+        return []
+    return sorted(paths)
 
 
 def _verified_full_only_entry_merge(root, event, paths):
@@ -2316,6 +2536,7 @@ def main():
     jirrm_route_verified = False
     jirrm_wrong_owner = False
     module_public_sync_verified = False
+    eng_admission_share_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -2369,7 +2590,13 @@ def main():
                 if governance_route:
                     args.changed = []  # An unverifiable graph cannot prove scope.
             jirrm_route = _jirrm_route_kind(args.head, args.base)
-            if (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
+            if (args.head, args.base) == ENG_ADMISSION_SHARE_ROUTE:
+                try:
+                    args.changed = _eng_admission_share_paths(ROOT, payload)
+                    eng_admission_share_verified = bool(args.changed)
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    args.changed = []
+            elif (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
                 try:
                     args.changed = _module_public_sync_paths(ROOT, payload)
                     module_public_sync_verified = bool(args.changed)
@@ -2420,7 +2647,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified, eng_admission_share_verified=eng_admission_share_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     _print_diagnostic('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 
