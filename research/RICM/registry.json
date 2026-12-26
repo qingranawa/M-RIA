@@ -1,0 +1,51 @@
+{
+  "module": "RICM",
+  "registered_series": "RICM",
+  "authority": "governance/governance_registry.json",
+  "proposals": [
+    {
+      "id": "R-RICM-001",
+      "version": "v0.1",
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1",
+      "status": "in_research",
+      "review_record": null
+    },
+    {
+      "id": "R-RICM-001",
+      "version": "v0.2",
+      "path": "modules/RICM/research/proposals/R-RICM-001/v0.2",
+      "status": "candidate",
+      "review_record": null
+    },
+    {
+      "id": "R-RICM-001",
+      "version": "v0.3",
+      "path": "research/RICM/proposals/R-RICM-001/v0.3",
+      "status": "candidate",
+      "review_record": null
+    }
+  ],
+  "navigation": [
+    "research/RICM/README.md",
+    "research/RICM/docs/issues/README.md",
+    "research/RICM/docs/overview/governance.md",
+    "research/RICM/docs/overview/research.md",
+    "research/RICM/docs/references/archives.md",
+    "research/RICM/docs/references/reviews.md",
+    "research/RICM/docs/roadmap/README.md",
+    "research/RICM/docs/technical/README.md"
+  ],
+  "historical_paths": [
+    "modules/RICM/research/proposals/R-RICM-001/v0.1/baseline-audit.md",
+    "modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md",
+    "modules/RICM/research/proposals/R-RICM-001/v0.1/review-brief.md",
+    "modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md",
+    "modules/RICM/research/proposals/R-RICM-001/v0.2/proposal.md",
+    "modules/RICM/reviews/ricm-1-activation-readiness-2026-12-24.md",
+    "modules/RICM/reviews/ricm-1-start-record-2026-12-24.md",
+    "modules/RICM/reviews/ricm-1-first-batch-adjudication-2026-12-25.md",
+    "modules/RICM/reviews/ricm-1-resource-reconciliation-2026-12-25.md",
+    "modules/RICM/reviews/ricm-1-supp-h-domain-approval-lock-2026-12-25.md"
+  ],
+  "meaning": "归属与引用登记，不改变原件、研究状态或科学批准；原件在历史路径，正式状态见全局登记及具体裁定。"
+}

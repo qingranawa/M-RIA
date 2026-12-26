@@ -119,6 +119,18 @@ class ReadinessTest(unittest.TestCase):
                 self._assert_blocked(report)
                 self.assertEqual(report["activation_record"], "INVALID")
 
+    def test_canonical_research_review_path(self):
+        canonical = "research/RICM/reviews/acceptance/SYNTH-启动裁定.md"
+        target = self.root / canonical
+        target.parent.mkdir(parents=True)
+        target.write_text("仅用于测试", encoding="utf-8")
+        report = self._write(self._approved(path=canonical))
+        self._assert_blocked(report)
+        self.assertEqual(report["activation_record"], "RECORDED_UNVERIFIED")
+        for invalid in ("research/ENG/reviews/SYNTH.md", "research/RICM/reviews/README.md",
+                        "research/RICM/reviews/../SYNTH.md"):
+            self.assertEqual(self._write(self._approved(path=invalid))["activation_record"], "INVALID")
+
     def test_symlink_cannot_link_an_external_approval(self):
         control = self._approved()
         external = Path(self.scratch.name) / "external.md"
@@ -144,6 +156,24 @@ class ReadinessTest(unittest.TestCase):
                 self.assertEqual(report["registry_state"], "INVALID")
                 self.assertEqual(report["activation_record"], "NOT_CHECKED")
                 self.assertIn("REGISTRY_REPAIR_REQUIRED", report["remaining_checks"])
+
+    def test_moved_registry_is_authoritative(self):
+        self._write({"state": "reserve", "evidence": None})
+        new = self.root / "governance" / "governance_registry.json"
+        new.parent.mkdir()
+        self.registry.rename(new)
+        report = gate.model_availability(self.root)
+        self._assert_blocked(report)
+        self.assertEqual(report["registry_state"], "reserve")
+
+    def test_duplicate_registry_fails_closed(self):
+        self._write({"state": "reserve", "evidence": None})
+        new = self.root / "governance" / "governance_registry.json"
+        new.parent.mkdir()
+        new.write_bytes(self.registry.read_bytes())
+        report = gate.model_availability(self.root)
+        self._assert_blocked(report)
+        self.assertEqual(report["registry_state"], "INVALID")
 
     def test_missing_registry_fails_closed(self):
         report = gate.model_availability(self.root)
