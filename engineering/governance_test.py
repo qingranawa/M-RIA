@@ -86,9 +86,17 @@ class GovernanceTest(unittest.TestCase):
             self.assertTrue(g.valid_branch_path(head, base), (head, base))
         self.assertTrue(g.valid_branch_path('CORE/001-governance-and-layout','main', pr=6, state='open', changed=['README.md'], exceptions=self.data['branch_exceptions']))
         self.assertFalse(g.valid_branch_path('JR01/001-test','IRRM/dev'))
-        self.assertTrue(g.valid_branch_path('JR01/001-test','IRRM/dev', pr=901, state='open',
-                                           changed=['modules/IRRM/extensions/JIRRM/docs/legacy.md'],
-                                           same_repository=True, jirrm_route_verified=True))
+        legacy = dict(pr=901, state='open',
+                      changed=['modules/IRRM/extensions/JIRRM/docs/legacy.md'],
+                      same_repository=True, jirrm_route_verified=True)
+        # Both sides of the governance transition remain regression-tested:
+        # the exact historic route is valid before, and denied after cutover.
+        with patch.object(g, 'JIRRM_CUTOVER_ANCHOR', None):
+            self.assertTrue(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy))
+        with patch.object(g, 'JIRRM_CUTOVER_ANCHOR', 'a' * 40):
+            self.assertFalse(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy))
+        self.assertEqual(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy),
+                         g.JIRRM_CUTOVER_ANCHOR is None)
         for head, base in [('JR01/001-test','main'), ('IRRM/M6','G2/dev'),
                            ('IRRM/dev','main'), ('foo/','IRRM/dev')]:
             self.assertFalse(g.valid_branch_path(head, base), (head, base))
@@ -2827,6 +2835,139 @@ class JirrmRouteTest(unittest.TestCase):
             self.git('update-ref','refs/remotes/origin/main',updated)
             self.git('checkout','--detach','-q',merge)
             self.assertEqual(self.evaluate(event,merge,**kw),[])
+
+    def test_retained_test_public_sync_exact_reconstruction_only(self):
+        test = 'engineering/governance_test.py'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        stable = '\n# stable one\n# stable two\n# stable three\n\n'
+        historical = self.change(self.research,test,retained+marker)
+        public = self.change(self.approval,test,'# public tests original\n'+stable+marker)
+        resolved = self.change(public,self.LEGACY,'legacy\n')
+        resolved = self.change(resolved,test,'# public tests original\n'+stable+retained+marker)
+        target = self.merged(historical,public,tree=self.git('rev-parse',resolved+'^{tree}'))
+        record = self.change(public,'governance/cutover.md','real cutover fixture\n')
+        latest = self.change(record,test,'# public tests revised\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        kw = {'research_anchor':historical,'governance_anchor':self.approval,'cutover_anchor':record}
+        event,trial = self.event(target,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(event,trial,**kw),[test,'governance/cutover.md'])
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'cutover_anchor':False})),[])
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'governance_anchor':False})),[])
+        # Reconstructed historic class survives the exact clean Git merge.
+        self.assertEqual(self.git('show',trial+':'+test),
+                         ('# public tests revised\n'+stable+retained+marker).rstrip())
+        forged_tree = self.git('rev-parse',self.change(trial,test,'# public tests revised\n'+stable+marker)+'^{tree}')
+        forged = self.merged(target,latest,tree=forged_tree)
+        bad,badtrial = self.event(target,latest,'main',g.JIRRM_DEV,merge=forged)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        modified = self.change(target,test,'# public tests original\n'+stable+retained.replace('pass','print(1)')+marker)
+        bad,badtrial = self.event(modified,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        extra = self.change(target,test,'# public tests original\n'+stable+retained+'class Extra:\n    pass\n\n'+marker)
+        bad,badtrial = self.event(extra,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # Even if the candidate trial retains the correct class, other
+        # source/trial differences are not accepted.
+        forged_tree = self.git('rev-parse',self.change(trial,'governance/cutover.md','tampered\n')+'^{tree}')
+        forged = self.merged(target,latest,tree=forged_tree)
+        bad,badtrial = self.event(target,latest,'main',g.JIRRM_DEV,merge=forged)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # A legitimate later exact upgrade also preserves the same class.
+        synced = self.merged(target,latest,'actual first sync fixture')
+        newer = self.change(latest,test,'# public tests further revised\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',newer)
+        good,goodtrial = self.event(synced,newer,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(good,goodtrial,**kw),[test])
+        # Stale source, repeated use and non-main route all fail.
+        self.git('checkout','--detach','-q',trial)
+        self.assertEqual(self.evaluate(event,trial,**kw),[])
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        repeated,repeatedtrial = self.event(synced,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(repeated,repeatedtrial,**kw),[])
+        self.git('update-ref','refs/remotes/origin/main',newer)
+        bad,badtrial = self.event(synced,newer,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # Criss-cross shared parents cannot establish a unique common base.
+        left=self.change(latest,'docs/left.md','left')
+        right=self.change(latest,'docs/right.md','right')
+        first=self.merged(left,right,'criss one')
+        second=self.merged(right,left,'criss two')
+        bad,badtrial=self.event(first,second,'main',g.JIRRM_DEV)
+        with self.assertRaises(ValueError):
+            self.evaluate(bad,badtrial,**kw)
+
+    def test_protected_public_sync_merge_exact_current_parents_and_tree(self):
+        test = 'engineering/governance_test.py'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        stable = '\n# stable one\n# stable two\n# stable three\n\n'
+        historical = self.change(self.research,test,retained+marker)
+        public = self.change(self.approval,test,'# public original\n'+stable+marker)
+        resolved = self.change(public,self.LEGACY,'legacy\n')
+        resolved = self.change(resolved,test,'# public original\n'+stable+retained+marker)
+        target = self.merged(historical,public,tree=self.git('rev-parse',resolved+'^{tree}'))
+        record = self.change(public,'governance/cutover.md','cutover fixture\n')
+        latest = self.change(record,test,'# public revised\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',target)
+        source = self.merged(target,latest,'strict sync source')
+        event,trial = self.event(target,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        kw = {'research_anchor':historical,'governance_anchor':self.approval,'cutover_anchor':record}
+        expected=[test,'governance/cutover.md']
+        self.assertEqual(self.evaluate(event,trial,**kw),expected)
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'cutover_anchor':False})),[])
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'governance_anchor':False})),[])
+        proof=dict(pr=1,state='open',changed=expected,same_repository=True,jirrm_route_verified=True)
+        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval), patch.object(g,'JIRRM_CUTOVER_ANCHOR',record):
+            self.assertTrue(g.valid_branch_path(g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV,**proof))
+            self.assertFalse(g.valid_branch_path(g.JIRRM_PUBLIC_SYNC_BRANCH,'IRRM/dev',**proof))
+            self.assertFalse(g.valid_branch_path('JIRRM/task',g.JIRRM_DEV,**proof))
+        # Source reversal, extra source commit or manual source change fail.
+        extra = self.change(source,self.MODULE,'new task never part of sync\n')
+        reversed_source = self.merged(latest,target,tree=self.git('rev-parse',source+'^{tree}'))
+        edited = self.change(source,test,'# public revised\n'+stable+marker)
+        manual_source = self.merged(target,latest,tree=self.git('rev-parse',edited+'^{tree}'))
+        extra_tree=self.git('rev-parse',extra+'^{tree}')
+        extra_merge=self.merged(target,latest,tree=extra_tree)
+        for badsrc in (extra,reversed_source,manual_source,extra_merge):
+            bad,badtrial=self.event(target,badsrc,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+            self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        forged_tree=self.git('rev-parse',self.change(trial,'governance/cutover.md','tamper')+'^{tree}')
+        forged=self.merged(target,source,tree=forged_tree)
+        bad,badtrial=self.event(target,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV,merge=forged)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # Target changes or source no longer contains latest public main.
+        advanced=self.change(target,self.MODULE,'legitimate target update')
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',advanced)
+        self.git('checkout','--detach','-q',trial)
+        self.assertEqual(self.evaluate(event,trial,**kw),[])
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',target)
+        newer=self.change(latest,test,'# public newer\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',newer)
+        self.git('checkout','--detach','-q',trial)
+        self.assertEqual(self.evaluate(event,trial,**kw),[])
+        # A new legitimate source from the current target and latest main
+        # continues to work without weakening up-to-date branch protection.
+        synced=self.merged(target,source,'accepted sync fixture')
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',synced)
+        next_source=self.merged(synced,newer,'second exact sync')
+        good,goodtrial=self.event(synced,next_source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(good,goodtrial,**kw),[test])
+        stale,staletrial=self.event(synced,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(stale,staletrial,**kw),[])
+        bad,badtrial=self.event(synced,next_source,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # No unique common base is a hard failure even if a trial tree can
+        # be computed; such a graph cannot be a current-base two-parent sync.
+        left=self.change(latest,'docs/left.md','left')
+        right=self.change(latest,'docs/right.md','right')
+        one=self.merged(left,right,'criss one')
+        two=self.merged(right,left,'criss two')
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',one)
+        bad,badtrial=self.event(one,two,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        with self.assertRaises(ValueError):
+            self.evaluate(bad,badtrial,**kw)
 
     def test_cutover_anchor_requires_actual_synced_ancestry(self):
         head=self.change(self.synced,self.MODULE,'candidate task\n')
