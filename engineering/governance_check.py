@@ -1953,6 +1953,17 @@ def _run_documentation_shadow(*, acceptance=False):
     return int(result['lane'] == 'blocked')
 
 
+def _print_diagnostic(message, *, file=None):
+    """Keep the gate result independent of a redirected console's code page."""
+    stream = sys.stdout if file is None else file
+    encoding = getattr(stream, 'encoding', None)
+    if encoding:
+        # Represent unsupported characters losslessly instead of suppressing
+        # the diagnostic or turning a valid gate result into an encoding error.
+        message = message.encode(encoding, errors='backslashreplace').decode(encoding)
+    print(message, file=stream)
+
+
 def main():
     parser = argparse.ArgumentParser()
     gate = parser.add_mutually_exclusive_group()
@@ -1987,7 +1998,7 @@ def main():
                 payload, args.head, args.base, os.environ.get('GITHUB_REPOSITORY'))
             # 重命名按删除和新增处理，核验原路径和目标路径。
             proc = subprocess.run(['git','diff','--no-renames','--name-only','-z', 'origin/'+args.base+'...HEAD'], cwd=ROOT, capture_output=True)
-            if proc.returncode: print('无法核对 PR 变更范围', file=sys.stderr); return 1
+            if proc.returncode: _print_diagnostic('无法核对 PR 变更范围', file=sys.stderr); return 1
             args.changed = [x.decode('utf-8') for x in proc.stdout.split(b'\0') if x]
             governance_route = (args.head, args.base) in {
                 ('CORE/dev', 'governance/integration'), ('governance/integration', 'main')}
@@ -2066,7 +2077,7 @@ def main():
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
     elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
-    print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
+    _print_diagnostic('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 
 

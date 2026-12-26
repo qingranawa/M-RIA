@@ -2746,6 +2746,25 @@ class JirrmRouteTest(unittest.TestCase):
         event,merge=self.event(self.synced,head,'JIRRM/task',g.JIRRM_DEV)
         self.assertEqual(self.evaluate(event,merge),[])
 
+    def test_governance_diagnostic_preserves_text_across_console_encodings(self):
+        import io
+        message = 'PR 目标不匹配：研究路径。'
+        for encoding in ('utf-8', 'cp1252', 'ascii'):
+            with self.subTest(encoding=encoding):
+                buffer = io.BytesIO()
+                stream = io.TextIOWrapper(buffer, encoding=encoding, errors='strict')
+                with patch.object(sys, 'stdout', stream):
+                    g._print_diagnostic(message)
+                stream.flush()
+                rendered = buffer.getvalue().decode(encoding).rstrip('\n')
+                self.assertEqual(rendered, message.encode(encoding, 'backslashreplace').decode(encoding))
+                if encoding == 'utf-8':
+                    self.assertEqual(rendered, message)
+                else:
+                    self.assertTrue(rendered.startswith('PR '))
+                    self.assertIn(r'\u', rendered)
+                stream.detach()
+
     def test_other_module_owned_path_and_hidden_history(self):
         jr=self.change(self.synced,self.MODULE,'temporarily modified\n')
         revert=self.change(jr,self.MODULE)
