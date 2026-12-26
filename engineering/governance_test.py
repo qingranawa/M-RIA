@@ -2752,7 +2752,7 @@ class JirrmRouteTest(unittest.TestCase):
         for encoding in ('utf-8', 'cp1252', 'ascii'):
             with self.subTest(encoding=encoding):
                 buffer = io.BytesIO()
-                stream = io.TextIOWrapper(buffer, encoding=encoding, errors='strict')
+                stream = io.TextIOWrapper(buffer, encoding=encoding, errors='strict', newline='\n')
                 with patch.object(sys, 'stdout', stream):
                     g._print_diagnostic(message)
                 stream.flush()
