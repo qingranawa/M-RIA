@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 from engineering.autonomous_admission import (AdmissionError, NS, PRE_DISPATCH, ROLES,
-    ceiling_charge_seconds, inventory, latest_exit_ns, local_process_probe)
+    ceiling_charge_seconds, inventory, latest_exit_ns, local_process_probe, mac_containment_probe)
 
 
 class AdmissionTests(unittest.TestCase):
@@ -78,6 +79,12 @@ class AdmissionTests(unittest.TestCase):
     def test_invalid_total_caps(self):
         with self.assertRaises(AdmissionError):
             inventory(role_caps={r:5 for r in ROLES}, total_cap=29, seats=[self.seat()], evidence={})
+
+    def test_unavailable_platform_is_not_admitted(self):
+        with patch("engineering.autonomous_admission.sys.platform", "not-darwin"):
+            report = mac_containment_probe()
+        self.assertEqual(report["status"], "UNAVAILABLE")
+        self.assertFalse(report["dot_or_model_termination_verified"])
 
     def test_observed_process_exit_not_platform_hard_stop(self):
         report = local_process_probe()

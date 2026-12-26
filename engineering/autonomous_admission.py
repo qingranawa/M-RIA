@@ -3,10 +3,13 @@
 This does not start Dot/model tasks, authorize a scientific batch, or authenticate
 runtime receipts. Even structurally complete input must be independently verified.
 """
+import errno
 from fractions import Fraction
 from hashlib import sha256
 import json
+from pathlib import Path
 import math
+import signal
 import subprocess
 import sys
 import time
@@ -128,5 +131,70 @@ def local_process_probe(timeout_seconds=0.15):
             "actual_science_meter_receipt": False}
 
 
+def mac_containment_probe():
+    """Fixed harmless Mac fixture, never accepts arbitrary commands or research inputs.
+
+    The profile denies network and fork; an OS CPU limit is observed separately.
+    This is not filesystem isolation, a wall clock cap, or a model meter.
+    """
+    sandbox = Path("/usr/bin/sandbox-exec")
+    if sys.platform != "darwin" or not sandbox.is_file():
+        return {"scope": "engineering-fixture-only", "status": "UNAVAILABLE", "dot_or_model_termination_verified": False}
+    profile = '(version 1)(allow default)(deny network*)(deny process-fork)'
+    program = r"""
+import json, os, resource, socket
+result = {}
+try:
+    with socket.socket() as sock:
+        sock.settimeout(.1)
+        sock.connect(('127.0.0.1', 9))
+    result['socket_errno'] = None
+except OSError as exc:
+    result['socket_errno'] = exc.errno
+try:
+    child = os.fork()
+except OSError as exc:
+    result['fork_errno'] = exc.errno
+else:
+    if child == 0:
+        os._exit(0)
+    os.waitpid(child, 0)
+    result['fork_errno'] = None
+resource.setrlimit(resource.RLIMIT_CPU, (1, 1))
+result['cpu_limit_seconds'] = list(resource.getrlimit(resource.RLIMIT_CPU))
+print(json.dumps(result, sort_keys=True), flush=True)
+while True:
+    pass
+"""
+    started_utc, began = time.time_ns(), time.monotonic_ns()
+    child = subprocess.Popen([str(sandbox), "-p", profile, sys.executable, "-c", program],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    parent_timeout = False
+    try:
+        out, err = child.communicate(timeout=8)
+    except subprocess.TimeoutExpired:
+        parent_timeout = True
+        child.kill()
+        out, err = child.communicate(timeout=5)
+    ended = time.monotonic_ns()
+    try:
+        details = json.loads(out)
+    except (ValueError, TypeError):
+        details = None
+    observed = (not parent_timeout and child.returncode in {-signal.SIGXCPU, -signal.SIGKILL}
+                and type(details) is dict and details.get("socket_errno") == errno.EPERM
+                and details.get("fork_errno") == errno.EPERM and details.get("cpu_limit_seconds") == [1, 1])
+    return {"scope": "engineering-fixture-only", "kind": "fixed-macos-containment-observation", "status": "OBSERVED" if observed else "UNVERIFIED",
+            "started_unix_ns": started_utc, "finished_unix_ns": time.time_ns(), "elapsed_monotonic_ns": ended - began,
+            "profile_sha256": sha256(profile.encode("ascii")).hexdigest(), "fixture_sha256": sha256(program.encode("ascii")).hexdigest(),
+            "process_exit_observed": child.poll() is not None, "returncode": child.returncode, "parent_timeout": parent_timeout,
+            "observations": details, "stderr": err.decode("utf-8", errors="replace")[:2000],
+            "absolute_hard_deadline_guaranteed": False, "filesystem_isolation_verified": False,
+            "dot_or_model_termination_verified": False, "actual_science_meter_receipt": False}
+
+
 if __name__ == "__main__":
-    print(json.dumps(local_process_probe(), sort_keys=True, indent=2))
+    probe = mac_containment_probe if sys.argv[1:] == ["--mac-containment"] else local_process_probe
+    if sys.argv[1:] not in ([], ["--mac-containment"]):
+        raise SystemExit("usage: python -m engineering.autonomous_admission [--mac-containment]")
+    print(json.dumps(probe(), sort_keys=True, indent=2))
