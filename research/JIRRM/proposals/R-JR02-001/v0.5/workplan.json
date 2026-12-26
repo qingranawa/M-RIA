@@ -1,0 +1,109 @@
+{
+  "version": "v0.5",
+  "state": "CANDIDATE_NOT_AUTHORIZED",
+  "batch": "JR02-AUTO-20261226-A",
+  "scope": [
+    "jr02_original_theory",
+    "historical_recovery",
+    "independent_reproduction",
+    "construct_boundary_redo"
+  ],
+  "role_caps": {
+    "execution": 3000,
+    "evidence": 900,
+    "mathematics": 1200,
+    "adversarial": 900,
+    "final": 900,
+    "coordination": 300
+  },
+  "total_cap": 7200,
+  "human_cap": 0,
+  "external_cap": 0,
+  "old_pool_actual": null,
+  "old_pool_balance": null,
+  "closed_batch_transfer": 0,
+  "actual_start": null,
+  "actual_usage": null,
+  "allow_jr03": false,
+  "allow_real_data": false,
+  "allow_formal_model": false,
+  "workpacks": {
+    "W1": {
+      "path": "deliverables/frozen-mapping.md",
+      "minimum": "RP001–006 all applicable clauses including table/footnote/templates; complete dispositions and traceability; 100% locked denominator"
+    },
+    "W2": {
+      "path": "deliverables/constructs.md",
+      "minimum": "each core construct units definition inclusion exclusion source positive and counterexample"
+    },
+    "W3": {
+      "path": "deliverables/measurement-paths.md",
+      "minimum": "A catalog reuse, B joint measurement, C multidimensional; inputs identification scale missing failure scope prohibited interpretation"
+    },
+    "W4": {
+      "path": "deliverables/operational-dictionary.md",
+      "minimum": "100% fields type unit values missing source role evidence; shared/independent facts events window coverage denominator conflicts permissions blocking"
+    },
+    "W5": {
+      "path": "deliverables/p01-contribution.md",
+      "minimum": "P01 and task contribution distinguish evidence shared facts executable support; no double counting or formal score"
+    },
+    "W6": {
+      "path": "deliverables/content-validity-design.md",
+      "minimum": "human content-validity design only; evidence missing not verified; separate actual authorization"
+    },
+    "W7": {
+      "path": "deliverables/boundary-matrix.json",
+      "minimum": "ordinary and -OO 100% prelocked positive/negative rows; preserve all failures denominators and independent heldout"
+    },
+    "W8": {
+      "path": "reviews/final.md",
+      "minimum": "independent drafts, sealed outputs, dissent closure, evidence/ledger-index.json, full actual resource accounting"
+    },
+    "W9": {
+      "path": "deliverables/jr03-gaps.md",
+      "minimum": "all identification data missing scale open items, multidimensional fallback, report no JR03 start"
+    }
+  },
+  "source_families": [
+    "RP-001/Rev.3",
+    "RP-002/v0.2",
+    "RP-003/v0.2",
+    "RP-004/v0.3",
+    "RP-005/v0.4",
+    "RP-006/v0.2"
+  ],
+  "minimum_clause_coverage": "100%",
+  "minimum_field_coverage": "100%",
+  "minimum_modes": [
+    "ordinary",
+    "-OO"
+  ],
+  "minimum_construct_acceptance": "100%; no dropped rows or unresolved major defects",
+  "boundary_assertions": [
+    "task_split",
+    "task_rename",
+    "duplicate_event",
+    "invalid_event_identity",
+    "shared_vs_independent_unknown",
+    "missing_vs_empty_table",
+    "unknown_coverage",
+    "configuration_block",
+    "coexistent_blocks",
+    "infeasible_option",
+    "zero_denominator",
+    "same_input_same_program",
+    "unknown_not_zero",
+    "invalid_authority_not_comparable",
+    "unresolved_evidence_not_resolved",
+    "illegal_endpoint_not_hidden",
+    "E16_numeric_identity_rejected"
+  ],
+  "fixed_assertions_not_executed": true,
+  "actual_sampling_and_expected_outputs_lock": null,
+  "actual_model_and_input_lock": null,
+  "actual_route_protection_receipt": null,
+  "actual_protocol_adoption_receipt": null,
+  "actual_historical_disposition_receipt": null,
+  "actual_ledger_and_stop_receipts": null
+}

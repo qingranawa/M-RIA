@@ -1,0 +1,35 @@
+{
+  "proposal": "R-JR02-001 v0.4",
+  "previous_candidate_sha256": "cc3e99e0a1ebed12dac19898e1d218c4de0ebcb696d4d1e942fbd907c14a8930",
+  "governance_decision": "RES-001.01",
+  "governance_commit": "800ce07326e8bf82bb3ef11357e092719ac17147",
+  "batch_id": "JR02-AUTO-20261226-A",
+  "scope": "JR02_original_theory_recovery_recomputation_and_constructed_boundary_only",
+  "ceiling_ai_seconds": 7200,
+  "reserved_role_maxima_ai_seconds": {
+    "execution": 3000,
+    "evidence": 900,
+    "mathematics_statistics": 1200,
+    "adversarial": 900,
+    "independent_final_review": 900,
+    "coordination_metering": 300
+  },
+  "human_hours_budget": 0,
+  "external_procurement_cny_budget": 0,
+  "historical": {
+    "maximum_ai_seconds": 57600,
+    "actual_ai_seconds": null,
+    "remaining_ai_seconds": null,
+    "credits_ai_seconds": 0
+  },
+  "previous_closed_batch": {
+    "maximum_ai_seconds": 7200,
+    "reported_conservative_upper_bound_ai_seconds": 806,
+    "transferable_ai_seconds": 0
+  },
+  "status": "candidate_not_started",
+  "activation_record": null,
+  "actual_ai_seconds": null,
+  "actual_human_hours": null,
+  "actual_procurement_cny": null
+}
