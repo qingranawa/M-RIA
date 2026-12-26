@@ -23,7 +23,14 @@ MODULES = SERIES - {'JR'}
 # result tree and the one historical test retention policy.
 MODULE_PUBLIC_SYNC_PUBLIC_ANCHOR = 'e5bb8009648192c04a12bd7e42d40d886ac899e0'
 MODULE_PUBLIC_SYNC_PUBLIC_DIGEST = '7eff400d9a5067e5188e61e7317a1404351c1f0b10e1bd84bad295dde650b036'
+# The later CORE route is pinned separately; existing routes keep the original public lock.
+MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS = {
+    ('CORE/sync-public-baseline', 'CORE/dev'): '06c4f9b9570ba19fd0450f8b050feb3865b1fea59bbe4b4799e28b65378822d6',
+}
 MODULE_PUBLIC_SYNC_RULES = {
+    ('CORE/sync-public-baseline', 'CORE/dev'): (
+        '31d6d45b3e36015f0c821e32da442191bc4e07c1', 'c53bd7a40218b8fc91482c95cfc602c23ac8155b',
+        '06c4f9b9570ba19fd0450f8b050feb3865b1fea59bbe4b4799e28b65378822d6', False),
     ('IRRM/sync-public-baseline', 'IRRM/dev'): (
         '13b19ab18e536aad7fa9e0a299700b632fb702eb', '6bc60a79dc67fc6e9cb9d6ebb5a52d3cfe567551',
         '65aabead38ab0801e7f46a8c40c1e13c0ad7100166cc0bd9a2ab7af4f59803b9', True),
@@ -1754,7 +1761,8 @@ def _module_public_sync_paths(root, event):
                 != [head, base, latest]):
         return []
     old, public, source, trial = [_gate_tree(root, sha) for sha in (base, latest, head, merge)]
-    if (source != trial or _jirrm_bootstrap_digest(public) != MODULE_PUBLIC_SYNC_PUBLIC_DIGEST
+    public_lock = MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS.get((head_ref, base_ref), MODULE_PUBLIC_SYNC_PUBLIC_DIGEST)
+    if (source != trial or _jirrm_bootstrap_digest(public) != public_lock
             or _jirrm_bootstrap_digest(source) != result_lock
             or not all(_jirrm_plain_scope(tree, declared) for tree in (old, source, trial))):
         return []

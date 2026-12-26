@@ -91,5 +91,8 @@ MAE 产品规划专文 `docs/governance/mae.md` 和科学验证战略专文 `doc
 | IRRM/sync-public-baseline → IRRM/dev | 13b19ab | 6bc60a7 | 9 |
 | ENG/sync-public-baseline → ENG/dev | bf75ec0 | 9bdd2fe | 5 |
 | RICM/sync-public-baseline → RICM/dev | d3c5612 | ae3254b | 12 |
+| CORE/sync-public-baseline → CORE/dev | 31d6d45 | c53bd7a | 6 |
+
+CORE 同步的公共数据树与冲突解析结果树采用单独精确锁；既有三条同步的公共基线锁保持不变。CORE 历史公共治理内容已进入现行主线，历史提交作为父历史保留，现行治理与测试完整取实时 main。
 
 来源必须是同仓开放非草稿 PR 的一笔签名合并提交，第一父为该模块固定目标基点、第二父为实时且已验收的 main。机器分别锁定唯一共同祖先、精确公共数据树、受审冲突解析数据树与实际试合并树；治理检查代码及分支管理文档取实时 main，治理测试除 IRRM 保留既有历史专项类外均取实时 main。保留所有模块独有研发对象、JIRRM 历史记录、331 项冻结原件、双平台及完整 MQG。若目标前移、公共数据树变化或任何父提交、结果对象不符，拒绝并另行复核。此规则只适用于各独立列明的真实同步，不放宽其他模块专属任务的 JIRRM 路径隔离，不替代实际签名及分支保护核验。
