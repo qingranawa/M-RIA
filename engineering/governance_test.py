@@ -13,6 +13,23 @@ from unittest.mock import patch
 from engineering import governance_check as g
 
 
+def _copy_legacy_fixture(root):
+    # Defect fixtures exercise historical module/registry rules independently of navigation stubs.
+    for folder in ('docs','modules','proposals','reviews','standards'):
+        shutil.copytree(g.ROOT / folder, root / folder)
+    for name in ('series.md', 'proposals.md'):
+        shutil.copyfile(g.governance_document(g.ROOT, name), root / 'docs/governance' / name)
+
+
+def _legacy_module_indexes(data):
+    selected = copy.deepcopy(data)
+    for module in selected['modules']:
+        owner = module['series']
+        module['index'] = ('modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR'
+                           else f'modules/{owner}/README.md')
+    return selected
+
+
 class GovernanceTest(unittest.TestCase):
     def setUp(self):
         self.data = g.load_registry()
@@ -28,8 +45,8 @@ class GovernanceTest(unittest.TestCase):
         data['proposals'].append({'id': 'R-G2-001', 'series': 'G2', 'status': 'pending_archive'})
         with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
             root = Path(tmp)
-            for folder in ('docs','modules','proposals','reviews','standards'):
-                shutil.copytree(g.ROOT / folder, root / folder)
+            _copy_legacy_fixture(root)
+            data = _legacy_module_indexes(data)
             with (root/'docs/governance/proposals.md').open('a', encoding='utf-8') as f: f.write('\n| R-G2-001 | G2 | 待归档 | 待归档 |\n')
             self.assertEqual(g.check_registry(data, root), [])
 
@@ -338,9 +355,8 @@ class DefectReproduction(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=g.ROOT)
         self.root = Path(self.tmp.name)
-        for folder in ('docs','modules','proposals','reviews','standards'):
-            shutil.copytree(g.ROOT / folder, self.root / folder)
-        self.data = copy.deepcopy(g.load_registry())
+        _copy_legacy_fixture(self.root)
+        self.data = _legacy_module_indexes(g.load_registry())
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -523,6 +539,9 @@ class EngineeringStatusTest(unittest.TestCase):
             engineering = root / 'engineering'
             engineering.mkdir()
             shutil.copyfile(g.ROOT / 'engineering/__main__.py', engineering / '__main__.py')
+            # The migrated CLI delegates registry resolution to this module.
+            # The fixture must include the real dependency, not mock away behavior.
+            shutil.copyfile(g.ROOT / 'engineering/v003_ricm_readiness.py', engineering / 'v003_ricm_readiness.py')
             (engineering / 'governance_registry.json').write_text(
                 json.dumps({'proposals': proposals}), encoding='utf-8')
             result = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'engineering', command],
@@ -2250,6 +2269,118 @@ class OwnedDocumentationAcceptanceTest(unittest.TestCase):
     def test_unpinned_or_other_app_source_does_not_authorize(self):
         self.checks[0]['integration_id'] = 9876
         self.assertFalse(g.owned_documentation_checks_required([self.rule]))
+
+
+class DirectoryMigrationPolicyTest(unittest.TestCase):
+    def test_registry_one_authority_and_canonical_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = root/'engineering/governance_registry.json'
+            new = root/'governance/governance_registry.json'
+            old.parent.mkdir(); new.parent.mkdir()
+            old.write_text('{}')
+            self.assertEqual(g.load_registry(root), {})
+            new.write_text('{}')
+            with self.assertRaises(ValueError):
+                g.load_registry(root)
+            old.unlink()
+            self.assertEqual(g.load_registry(root), {})
+            try:
+                old.symlink_to(new)
+            except (OSError, NotImplementedError):
+                pass  # Windows hosts without developer-mode symlink permission.
+            else:
+                with self.assertRaises(ValueError):
+                    g.load_registry(root)
+                old.unlink()
+                old.symlink_to(root/'nonexistent')
+                with self.assertRaises(ValueError):
+                    g.load_registry(root)
+                old.unlink()
+            old.mkdir()
+            with self.assertRaises(ValueError):
+                g.load_registry(root)
+            old.rmdir()
+            self.assertEqual(g.governance_document(root, 'series.md'), root/'docs/governance/series.md')
+            (new.parent/'series.md').write_text('# Canonical')
+            self.assertEqual(g.governance_document(root, 'series.md'), new.parent/'series.md')
+
+    def test_new_proposal_canonical_location_and_duplicate_legacy_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_legacy_fixture(root)
+            data = _legacy_module_indexes(g.load_registry())
+            ident = 'R-G2-001'
+            legacy = root/'modules/G2/research/proposals'/ident
+            canonical = root/'research/G2/proposals'/ident
+            self.assertEqual(g.proposal_root(ident, 'G2', root), legacy.relative_to(root))
+            folder = canonical/'v0.1'
+            folder.mkdir(parents=True)
+            (folder/'proposal.md').write_text('# Proposal')
+            self.assertEqual(g.proposal_root(ident, 'G2', root), canonical.relative_to(root))
+            data['proposals'].append({'id': ident,'series':'G2','status':'candidate',
+                'versions':['v0.1'],'version':'v0.1','path':folder.relative_to(root).as_posix()})
+            with (root/'docs/governance/proposals.md').open('a',encoding='utf8') as out:
+                out.write('\n| R-G2-001 | G2 | v0.1 | 候选 |\n')
+            self.assertEqual(g.check_new_proposals(data, root), [])
+            (legacy/'v0.1').mkdir(parents=True)
+            self.assertTrue(any('未登记或目录归属错误' in e for e in g.check_new_proposals(data, root)))
+
+    def test_digest_binds_same_path_mode_content_addition_deletion(self):
+        old = {'a': ('100644','blob','1'*40), 'dir': ('040000','tree','2'*40)}
+        new = {'b': ('100644','blob','1'*40), 'dir': ('040000','tree','3'*40)}
+        expected = g.directory_migration_digest(old, new)
+        self.assertEqual(expected, g.directory_migration_digest(
+            {'a': old['a']}, {'b': new['b']}))
+        for candidate in ({'b': ('100755','blob','1'*40)}, {'b': ('100644','blob','2'*40)},
+                          {'b': new['b'], 'a': old['a']}, {'b': new['b'], 'c': new['b']}):
+            self.assertNotEqual(expected, g.directory_migration_digest(old, candidate))
+
+    def test_exact_migration_requires_same_repo_open_governance_route(self):
+        proof = dict(pr=170, state='open', changed=['README.md', 'results/a'],
+                     same_repository=True, directory_migration_verified=True)
+        self.assertTrue(g.valid_branch_path('governance/integration','main', **proof))
+        for route in [('CORE/dev','governance/integration'), ('ci/foo','main')]:
+            self.assertFalse(g.valid_branch_path(*route, **proof))
+        for extra in (dict(same_repository=False), dict(pr=True), dict(state='closed'),
+                      dict(directory_migration_verified=False), dict(changed=[])):
+            self.assertFalse(g.valid_branch_path('governance/integration','main', **(proof | extra)))
+
+    def test_exact_anchored_proof_pins_full_tree_and_rejects_replay(self):
+        from engineering.baseline_anchor import SOURCE
+        anchor, policy, base, head, merge = (str(i)*40 for i in range(1,6))
+        frozen = {f'research/frozen-{i}': ('100644','blob', 'a'*40) for i in range(331)}
+        entry = ('100644','blob','b'*40)
+        old = dict(frozen, **{'engineering/baseline_registry.json': entry,
+                             'docs/governance.md': entry})
+        old.update({p: entry for p in g.DIRECTORY_MIGRATION_POLICY_FILES})
+        base_tree = old | {p: ('100644','blob','c'*40) for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        candidate = base_tree | {'results/a': entry}
+        scope = {'results/a'}
+        trees = {SOURCE: frozen, anchor: old, base: base_tree, head: candidate, merge: candidate}
+        parent_rows = {base: [base,anchor,policy], policy: [policy,anchor], head: [head,base]}
+        digest = g.directory_migration_digest(base_tree,candidate)
+        def run(**kw):
+            args = dict(anchor=anchor, digest=digest)
+            args.update(kw)
+            with patch.object(g, '_gate_tree', side_effect=lambda root, sha: trees[sha]), \
+                 patch.object(g, '_gate_git', side_effect=lambda root,*args: (' '.join(parent_rows[args[-1]])+'\n').encode()):
+                return g._directory_migration_matches(None,base,head,merge,base,scope,scope,**args)
+        self.assertTrue(run())
+        self.assertFalse(run(digest='0'*64))
+        self.assertFalse(run(anchor='0'*40))
+        parent_rows[head] = [head,base,anchor]
+        self.assertFalse(run())
+        parent_rows[head] = [head,base]
+        # Exact pinned content cannot be accepted with different merge application.
+        trees[merge] = candidate | {'extra.txt': entry}
+        self.assertFalse(run())
+        trees[merge] = candidate
+        trees[merge] = trees[head] = candidate | {'research/frozen-0': entry}
+        self.assertFalse(run(digest=g.directory_migration_digest(base_tree,trees[merge])))
+        trees[merge] = trees[head] = candidate
+        parent_rows[base] = [base,anchor]
+        self.assertFalse(run())
 
 
 if __name__ == '__main__':
