@@ -1,0 +1,90 @@
+{
+  "proposal": "R-RICM-001",
+  "version": "v0.3",
+  "batch_id": "RICM1-AUTO-20261226-A",
+  "status": "candidate_not_started",
+  "historical_baseline": "a4626b54090dc1a20d3aaf46f063b6da120f7f69",
+  "scope": "ricm1_definitions_measurement_comparison_design",
+  "allow_real_data": false,
+  "allow_model_execution": false,
+  "allow_ricm2": false,
+  "allow_aggregation_or_thresholds": false,
+  "old_pool_balance_s": null,
+  "old_human_balance_s": null,
+  "prior_closed_batch_transfer_s": 0,
+  "budget_s": 3600,
+  "human_budget_s": 0,
+  "external_procurement_fen": 0,
+  "resolution_commit": null,
+  "effective_protocol_commit": null,
+  "protocol_sha256": null,
+  "historical_disposition_digest": null,
+  "scope_lock_digest": null,
+  "review_lock_digest": null,
+  "scheduler_stop_proof_digest": null,
+  "inputs": [],
+  "roles": {
+    "research": {
+      "cap_s": 1200,
+      "session_id": null,
+      "factor": null,
+      "start_utc": null,
+      "deadline_utc": null,
+      "role_receipt_digest": null,
+      "reserved_s": null
+    },
+    "evidence": {
+      "cap_s": 450,
+      "session_id": null,
+      "factor": null,
+      "start_utc": null,
+      "deadline_utc": null,
+      "role_receipt_digest": null,
+      "reserved_s": null
+    },
+    "mathematics": {
+      "cap_s": 600,
+      "session_id": null,
+      "factor": null,
+      "start_utc": null,
+      "deadline_utc": null,
+      "role_receipt_digest": null,
+      "reserved_s": null
+    },
+    "adversarial": {
+      "cap_s": 450,
+      "session_id": null,
+      "factor": null,
+      "start_utc": null,
+      "deadline_utc": null,
+      "role_receipt_digest": null,
+      "reserved_s": null
+    },
+    "final": {
+      "cap_s": 600,
+      "session_id": null,
+      "factor": null,
+      "start_utc": null,
+      "deadline_utc": null,
+      "role_receipt_digest": null,
+      "reserved_s": null
+    },
+    "coordination": {
+      "cap_s": 300,
+      "session_id": null,
+      "factor": null,
+      "start_utc": null,
+      "deadline_utc": null,
+      "role_receipt_digest": null,
+      "reserved_s": null
+    }
+  },
+  "exit_criteria": {
+    "A": null,
+    "B": null,
+    "C": null,
+    "D": null,
+    "E": null,
+    "F": null
+  }
+}
