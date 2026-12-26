@@ -48,7 +48,7 @@ JIRRM_RESEARCH_ANCHOR = '239778e524734f366f2e7380f212b308e3a82677'
 JIRRM_PUBLIC_ANCHOR = '6ffaa31e81a996f3d9b2dad1f821ed16edaec77e'
 # Set the actual independently reviewed, signed and merged RES-001.01 SHA
 # only after the governance prerequisite is effective. None denies new routes.
-JIRRM_GOVERNANCE_ANCHOR = None
+JIRRM_GOVERNANCE_ANCHOR = '800ce07326e8bf82bb3ef11357e092719ac17147'
 # A separate signed cutover record is bound only after real branch protection
 # and MQG validation. Until then the narrow verified legacy route remains.
 JIRRM_CUTOVER_ANCHOR = None
