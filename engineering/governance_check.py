@@ -46,7 +46,8 @@ CI_MAIN_WORKFLOWS = MQG_CANONICAL_WORKFLOWS | frozenset({
 MAE_GOVERNANCE_DOC = 'docs/governance/mae.md'
 VALIDATION_STRATEGY_DOC = 'docs/governance/research-validation.md'
 DOCUMENTATION_INDEX = 'docs/README.md'
-NEW_GOVERNANCE_DOCUMENTS = frozenset({MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC, DOCUMENTATION_INDEX})
+NEW_GOVERNANCE_DOCUMENTS = frozenset({MAE_GOVERNANCE_DOC, VALIDATION_STRATEGY_DOC, DOCUMENTATION_INDEX,
+                                      'governance/mae.md', 'governance/research-validation.md'})
 REVIEWED_GOVERNANCE_CONTENT_BLOBS = {
     '.mailmap': (None, '0869127890533776b52ab948de77132c867db1b1'),
     'CONTRIBUTING.md': ('674b638ca9f43ef2ce9492a6ccf41a1b1b4e9d8a',
@@ -128,8 +129,26 @@ def _research_validation_file(path):
     return path.startswith(RESEARCH_VALIDATION_DIRECTORY) or path in RESEARCH_VALIDATION_EXACT_FILES
 
 
-def load_registry():
-    return json.loads((ROOT / 'engineering/governance_registry.json').read_text(encoding='utf-8'))
+# The migration admission is pinned by a separately reviewed prerequisite.
+# Empty values deny the route; fill both only after the full candidate tree is reviewed.
+DIRECTORY_MIGRATION_ANCHOR = 'ba8967e6fe03f89c3b5f90d49fa681c189f27e2d'
+DIRECTORY_MIGRATION_DELTA = '2ab43193f75322deeb5bf205e9f439a6deec79770257447dc189fe251dce12cf'
+DIRECTORY_MIGRATION_POLICY_FILES = frozenset({
+    'engineering/governance_check.py', 'engineering/governance_test.py',
+})
+
+def governance_document(root, name):
+    canonical = root / 'governance' / name
+    return canonical if canonical.is_file() else root / 'docs/governance' / name
+
+def load_registry(root=ROOT):
+    old = root / 'engineering/governance_registry.json'
+    new = root / 'governance/governance_registry.json'
+    if old.is_symlink() or new.is_symlink() or old.exists() == new.exists():
+        raise ValueError('治理登记须有且仅有一个权威位置')
+    if old.exists() and not old.is_file() or new.exists() and not new.is_file():
+        raise ValueError('治理登记权威位置必须是普通文件')
+    return json.loads((new if new.exists() else old).read_text(encoding='utf-8'))
 
 
 def check_registry(data, root):
@@ -137,7 +156,7 @@ def check_registry(data, root):
     series = data.get('series', [])
     if len(series) != len(set(series)) or set(series) != SERIES:
         errors.append('系列登记不完整或重复')
-    table = (root / 'docs/governance/series.md').read_text(encoding='utf-8')
+    table = governance_document(root, 'series.md').read_text(encoding='utf-8')
     table_series = re.findall(r'^\| ([A-Z0-9]+) \|', table, re.M)
     if len(table_series) != len(set(table_series)) or set(table_series) != set(series): errors.append('系列文档与机器登记不一致')
     ids, mappings = set(), set()
@@ -170,7 +189,7 @@ def check_registry(data, root):
         if p.get('status') in {'accepted_research', 'formal'} and (not p.get('review_record') or not (root / p['review_record']).is_file()): errors.append('研究验收缺少审议依据: ' + ident)
         if p.get('status') == 'formal':
             if not version or not any((f.get('proposal'), f.get('proposal_version')) == (ident, version) for f in data.get('formal_results', [])): errors.append('正式成果缺少发布裁定: ' + ident)
-    proposal_text = (root / 'docs/governance/proposals.md').read_text(encoding='utf-8')
+    proposal_text = governance_document(root, 'proposals.md').read_text(encoding='utf-8')
     table_ids = re.findall(r'^\| (RP-00[1-7])(?: [^|]*)? \|', proposal_text, re.M)
     if len(table_ids) != len(set(table_ids)) or set(table_ids) != {p for p in ids if p.startswith('RP-')}: errors.append('提案文档与机器登记不一致')
     for proposal in data.get('proposals', []):
@@ -238,24 +257,32 @@ def check_modules(data, root):
         if state in {'existing', 'approved'}: required.add(series)
         if state == 'existing' and not _file(root, control.get('evidence')): errors.append('模块历史依据缺失: ' + series)
         if state in {'existing', 'approved'}:
-            table = (root/'docs/governance/series.md').read_text(encoding='utf-8')
+            table = governance_document(root, 'series.md').read_text(encoding='utf-8')
             row = re.search(r'^\| '+re.escape(series)+r' \|[^|]*\|([^|]*)\|', table, re.M)
             terms = ('研发中','已启动','维护中') if state == 'approved' else ('研发中','已启动','维护中','专项研究','初步设计')
             if not row or not any(term in row.group(1) for term in terms): errors.append('系列状态文档与启动裁定不一致: ' + series)
         if state == 'approved':
             decision = control.get('decision') or {}
             directory = 'modules/IRRM/extensions/JIRRM/reviews' if series == 'JR' else f'modules/{series}/reviews'
-            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not _module_review_file(root, decision.get('path'), directory):
+            canonical_reviews = f"research/{'JIRRM' if series == 'JR' else series}/reviews"
+            if not isinstance(decision, dict) or decision.get('status') != 'approved' or not all(decision.get(k) for k in ('id', 'actor', 'date', 'scope', 'path')) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', decision.get('date','')) or not (_module_review_file(root, decision.get('path'), directory) or _module_review_file(root, decision.get('path'), canonical_reviews)):
                 errors.append('模块启动裁定不完整: ' + series)
     if set(owners) != required: errors.append('维护模块登记不完整或包含未批准模块')
     for m in modules:
         owner = m.get('series','')
-        canonical = 'modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR' else f'modules/{owner}/README.md'
+        legacy = 'modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR' else f'modules/{owner}/README.md'
+        migrated = f"research/{'JIRRM' if owner == 'JR' else owner}/README.md"
+        canonical = migrated if (root / migrated).is_file() else legacy
         if owner not in data.get('series', []) or m.get('index') != canonical or not _file(root, canonical): errors.append('模块索引或目录归属无效: ' + owner)
     return errors
 
 
-def proposal_root(ident, series):
+def proposal_root(ident, series, root=ROOT):
+    # A new canonical proposal can coexist with *historical* proposals, not
+    # duplicate the same proposal authority. JR keeps its historical path mapping.
+    migrated = Path('research') / ('JIRRM' if series == 'JR' else series) / 'proposals' / ident
+    if (root / migrated).is_dir():
+        return migrated
     if series == 'JR':
         stage = ident.split('-')[1]
         return Path('modules/IRRM/extensions/JIRRM/research/proposals') / stage / ident
@@ -264,10 +291,10 @@ def proposal_root(ident, series):
 
 def check_new_proposals(data, root):
     errors = []
-    rows = re.findall(r'^\| (R-[A-Z0-9]+-\d{3})(?: [^|]*)? \|', (root/'docs/governance/proposals.md').read_text(encoding='utf-8'), re.M)
+    rows = re.findall(r'^\| (R-[A-Z0-9]+-\d{3})(?: [^|]*)? \|', governance_document(root, 'proposals.md').read_text(encoding='utf-8'), re.M)
     entries = [p for p in data.get('proposals', []) if p.get('id','').startswith('R-')]
     if len(rows) != len(set(rows)) or set(rows) != {p['id'] for p in entries}: errors.append('新增提案文档与机器登记不一致')
-    text = (root/'docs/governance/proposals.md').read_text(encoding='utf-8')
+    text = governance_document(root, 'proposals.md').read_text(encoding='utf-8')
     for proposal in entries:
         matches = re.findall(r'^\|\s*'+re.escape(proposal['id'])+r'\s*\|([^\n]*)$', text, re.M)
         if len(matches) != 1:
@@ -283,7 +310,7 @@ def check_new_proposals(data, root):
         ident, series = p['id'], p.get('series','')
         if series == 'JR' and not re.fullmatch(r'R-JR0[1-6]-\d{3}', ident):
             errors.append('JR 提案阶段无效: ' + ident); continue
-        base = proposal_root(ident, series)
+        base = proposal_root(ident, series, root)
         expected.add(base.as_posix())
         status = p.get('status')
         directory = root / base
@@ -299,7 +326,9 @@ def check_new_proposals(data, root):
                 folder = directory / version
                 if not folder.is_dir() or not any(q.is_file() for q in folder.rglob('*')): errors.append('提案版本无实际文件: ' + ident)
         if status not in {'pending_archive','candidate','in_research','accepted_research','formal'}: errors.append('提案状态无效: ' + ident)
-    roots = [root/'modules/IRRM/extensions/JIRRM/research/proposals'] + [root/'modules'/s/'research/proposals' for s in MODULES]
+    roots = ([root/'modules/IRRM/extensions/JIRRM/research/proposals']
+             + [root/'modules'/s/'research/proposals' for s in MODULES]
+             + [root/'research'/s/'proposals' for s in MODULES | {'JIRRM'}])
     for base in roots:
         if base.exists():
             for folder in base.rglob('R-*'):
@@ -396,8 +425,11 @@ def same_repository_pr(payload, head, base, repository):
 def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
                       new_governance_documents_verified=False, mqg_ci_verified=False,
-                      validation_main_sync_verified=False, v004_sync_verified=False):
+                      validation_main_sync_verified=False, v004_sync_verified=False, directory_migration_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if directory_migration_verified is True:
+        return ((head, base) == ('governance/integration', 'main') and same_repository is True
+                and type(pr) is int and pr > 0 and state == 'open' and bool(changed))
     if changed is not None and set(changed) & NEW_GOVERNANCE_DOCUMENTS:
         if not (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and new_governance_documents_verified is True):
@@ -489,11 +521,17 @@ GOVERNANCE_DOCUMENTATION_FILES = frozenset({
     'CONTRIBUTING.md', 'docs/governance.md', 'docs/governance/branch-inventory.md',
     'docs/governance/development.md', 'docs/governance/review-management.md',
     'docs/governance/proposal-management.md', 'engineering/GOVERNANCE.md',
+    # Same-document canonical destinations. The moved series/proposals retain their
+    # separate exact transition requirement; not ordinary documentation paths.
+    'governance/README.md', 'governance/branch-inventory.md', 'governance/development.md',
+    'governance/review-management.md', 'governance/proposal-management.md',
+    'governance/quality-gates.md', 'governance/mae.md', 'governance/research-validation.md',
 })
 # Exact governance admission; the one-use reviewed group is checked outside this path set.
 GOVERNANCE_INTEGRATION_FILES = GOVERNANCE_DOCUMENTATION_FILES | frozenset({
     'docs/governance/branch-management.md', 'engineering/governance_check.py',
     'engineering/governance_test.py', 'engineering/governance_registry.json',
+    'governance/branch-management.md', 'governance/governance_registry.json',
 })
 # Only the already-admitted integration branch can enter this lane today.
 GOVERNANCE_DOCUMENTATION_HEAD = 'governance/integration'
@@ -741,6 +779,49 @@ def _matches_full_only_governance_entries(root, base, head, merge, common, decla
                         _gate_tree(root, parent), tree, edge_paths, {p: scope[p] for p in edge_paths}):
                     return False
     return True
+
+
+def directory_migration_digest(before, after):
+    # Tree nodes are derived; leaf path, mode, kind and object ID are all bound.
+    before = {path: entry for path, entry in before.items() if entry[1] != 'tree'}
+    after = {path: entry for path, entry in after.items() if entry[1] != 'tree'}
+    changes = [[path, before.get(path), after.get(path)] for path in sorted(before.keys() | after.keys())
+               if before.get(path) != after.get(path)]
+    return hashlib.sha256(json.dumps(changes, ensure_ascii=True, separators=(',', ':')).encode('ascii')).hexdigest()
+
+
+def _directory_migration_matches(root, base, head, merge, common, declared, applied,
+                                 *, anchor=None, digest=None):
+    anchor = DIRECTORY_MIGRATION_ANCHOR if anchor is None else anchor
+    digest = DIRECTORY_MIGRATION_DELTA if digest is None else digest
+    if not re.fullmatch(r'[0-9a-f]{40}', anchor) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        return False
+    if common != base or declared != applied or not applied or applied & DIRECTORY_MIGRATION_POLICY_FILES:
+        return False
+    # Policy PR must be a separate, ordinary two-parent merge directly on the approved anchor.
+    parents = _gate_git(root, 'rev-list', '--parents', '-n', '1', base).decode('ascii').split()
+    if len(parents) != 3 or parents[:2] != [base, anchor]:
+        return False
+    policy = parents[2]
+    if _gate_git(root, 'rev-list', '--parents', '-n', '1', policy).decode('ascii').split() != [policy, anchor]:
+        return False
+    if _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split() != [head, base]:
+        return False
+    before, after, source, old = (_gate_tree(root, sha) for sha in (base, merge, head, anchor))
+    if after != source:
+        return False
+    policy_changes = {p for p in old.keys() | before.keys() if old.get(p) != before.get(p)
+                      and (old.get(p) or before.get(p))[1] != 'tree'}
+    if policy_changes != DIRECTORY_MIGRATION_POLICY_FILES:
+        return False
+    # Explicitly rule out alterations of the baseline registry or any protected original.
+    from engineering.baseline_anchor import PREFIXES, SOURCE
+    frozen = {p: obj for p, obj in _gate_tree(root, SOURCE).items()
+              if p.startswith(PREFIXES) and obj[1] != 'tree'}
+    if len(frozen) != 331 or any(before.get(p) != obj or after.get(p) != obj for p, obj in frozen.items()):
+        return False
+    registry = 'engineering/baseline_registry.json'
+    return before.get(registry) == after.get(registry) and directory_migration_digest(before, after) == digest
 
 
 def _new_governance_documents_match(root, base, head, merge, common, declared, applied,
@@ -1254,6 +1335,19 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
         check_live()
         common, declared, applied = _trial_merge_changes(root, base_sha, head_sha, merge)
         modified = declared | applied
+        if _directory_migration_matches(root, base_sha, head_sha, merge, common, declared, applied):
+            result['verified_commits'] = _verified_ricm_record_commit_count(root, common, head_sha, read_commit)
+            check_live()
+            return result | {'reason': '目录迁移精确登记，执行完整验收'}
+        # A submitted checker must not self-authorize a different directory migration.
+        # Reject structural changes outside the ordinary governance set on trusted base code
+        # rather than falling through to checks controlled by the candidate.
+        base_parents = _gate_git(root, 'rev-list', '--parents', '-n', '1', base_sha).decode('ascii').split()
+        if (DIRECTORY_MIGRATION_DELTA and len(base_parents) == 3
+                and base_parents[:2] == [base_sha, DIRECTORY_MIGRATION_ANCHOR]
+                and modified - GOVERNANCE_INTEGRATION_FILES
+                and _reviewed_governance_scope(modified) is None):
+            raise ValueError('跨目录治理变更须匹配父级已登记的目录迁移精确范围')
         if (_source_history_touches_ricm(root, common, head_sha)
                 and _reviewed_governance_scope(modified) is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS):
             raise ValueError('RICM 专用路径源历史必须通过一次性精确登记，不得撤回后改走普通治理')
@@ -1450,6 +1544,7 @@ def main():
     mqg_ci_verified = False
     validation_main_sync_verified = False
     v004_sync_verified = False
+    directory_migration_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -1472,7 +1567,13 @@ def main():
             try:
                 base, head, merge, common, declared, applied = _checked_out_pr_changes(ROOT, payload)
                 touched = declared | applied
-                if touched & NEW_GOVERNANCE_DOCUMENTS:
+                directory_migration_verified = (same_repository and
+                    (args.head, args.base) == ('governance/integration', 'main') and
+                    (payload.get('pull_request') or {}).get('draft') is False and
+                    _directory_migration_matches(ROOT, base, head, merge, common, declared, applied))
+                if directory_migration_verified:
+                    args.changed = sorted(touched)
+                if not directory_migration_verified and touched & NEW_GOVERNANCE_DOCUMENTS:
                     args.changed = sorted(touched)
                     new_governance_documents_verified = same_repository and _new_governance_documents_match(
                         ROOT, base, head, merge, common, declared, applied,
@@ -1483,7 +1584,7 @@ def main():
                         _v004_exact_staged_core_sync(ROOT, base, head, merge, common, declared, applied))
                     if not v004_sync_verified:
                         args.changed = []
-                if governance_route:
+                if governance_route and not directory_migration_verified:
                     ricm_history = _source_history_touches_ricm(ROOT, common, head)
                     if ricm_history and _reviewed_governance_scope(touched) is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS:
                         args.changed = []  # A net ordinary diff cannot hide withdrawn RICM-specific edits.
@@ -1518,7 +1619,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     print('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 
