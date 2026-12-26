@@ -1,0 +1,122 @@
+name: MQG / LQC
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    paths:
+      - 'README*.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'docs/**'
+      - 'modules/*/docs/technical/**'
+      - 'modules/*/docs/roadmap/**'
+      - 'modules/*/docs/governance/**'
+      - '.github/workflows/mqg-lqc.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'README*.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'docs/**'
+      - 'modules/*/docs/technical/**'
+      - 'modules/*/docs/roadmap/**'
+      - 'modules/*/docs/governance/**'
+      - '.github/workflows/mqg-lqc.yml'
+  workflow_dispatch:
+    inputs:
+      lookback:
+        description: Approved main first-parent revisions to observe
+        type: choice
+        options: ['1', '3', '5']
+        default: '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mqg-lqc-shadow-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shadow:
+    name: MQG / LQC / Shadow Observation
+    if: github.repository == 'qingranawa/M-RIA' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    steps:
+      - name: Check out the trusted public revision, never candidate code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, immutable
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Record bounded aggregate observation
+        id: observe
+        shell: bash
+        env:
+          LQC_EVENT: ${{ github.event_name }}
+          LQC_BEFORE: ${{ github.event.before }}
+          LQC_PR_NUMBER: ${{ github.event.pull_request.number }}
+          LQC_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          LQC_BASE: ${{ github.event.pull_request.base.sha }}
+          LQC_TARGET: ${{ github.sha }}
+          LQC_LOOKBACK: ${{ inputs.lookback }}
+          LQC_TOOL_REV: 5bb4c7d2a4d7fceae05043ac0bb8d67b917ff9bd # GitHub-verified ENG implementation
+          GIT_NO_REPLACE_OBJECTS: '1'
+          GIT_NO_LAZY_FETCH: '1'
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          [[ "$LQC_TOOL_REV" =~ ^[0-9a-f]{40}$ && "$LQC_TARGET" =~ ^[0-9a-f]{40}$ ]]
+          expected=()
+          case "$LQC_EVENT" in
+            pull_request)
+              [[ "$LQC_PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+              [[ "$LQC_BASE" =~ ^[0-9a-f]{40}$ && "$LQC_PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+              test "$(git rev-parse HEAD)" = "$LQC_BASE"
+              git fetch --quiet --no-tags origin "+refs/pull/$LQC_PR_NUMBER/merge:refs/mria-lqc/trial"
+              test "$(git rev-parse 'refs/mria-lqc/trial^{commit}')" = "$LQC_TARGET"
+              expected=(--expected-pr-head "$LQC_PR_HEAD")
+              ;;
+            push)
+              LQC_BASE="$LQC_BEFORE"
+              ;;
+            workflow_dispatch)
+              case "$LQC_LOOKBACK" in 1|3|5) ;; *) exit 2 ;; esac
+              LQC_BASE="$(git rev-parse "$LQC_TARGET~$LQC_LOOKBACK^{commit}")"
+              ;;
+            *) exit 2 ;;
+          esac
+          [[ "$LQC_BASE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$LQC_EVENT" != pull_request ]]; then test "$(git rev-parse HEAD)" = "$LQC_TARGET"; fi
+          test "$(git rev-parse --verify "$LQC_TOOL_REV^{commit}")" = "$LQC_TOOL_REV"
+          lqc_root="$(mktemp -d "$RUNNER_TEMP/mria-lqc.XXXXXXXX")"
+          trap 'rm -r -- "$lqc_root"' EXIT
+          mkdir -p "$lqc_root/engineering/lqc"
+          for file in lqc.py shadow.py; do
+            git show "$LQC_TOOL_REV:engineering/lqc/$file" > "$lqc_root/engineering/lqc/$file"
+          done
+          printf 'LQC source=%s base=%s target=%s\n' "$LQC_TOOL_REV" "$LQC_BASE" "$LQC_TARGET"
+          cd "$lqc_root"
+          if ! timeout 20s python3 -E -S -B -m engineering.lqc.shadow --root "$GITHUB_WORKSPACE" \
+            --base "$LQC_BASE" --target "$LQC_TARGET" --require-frozen-registry "${expected[@]}" \
+            > "$lqc_root/observation.json" 2> "$lqc_root/runtime.log"; then
+            printf '%s\n' 'LQC scan process timed out or failed; diagnostic detail not published.'
+            exit 1
+          fi
+          cat "$lqc_root/observation.json"
+          {
+            printf '### MQG / LQC shadow (advisory only)\n\n'
+            printf 'A scan outcome is not language-quality approval.\n\n'
+            printf '\x60\x60\x60json\n'
+            cat "$lqc_root/observation.json"
+            printf '\x60\x60\x60\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record missing observation independently of merge checks
+        if: always() && steps.observe.outcome != 'success'
+        run: printf '%s\n' 'MQG / LQC observation unavailable (setup or runner error); no language verdict.' >> "$GITHUB_STEP_SUMMARY"
