@@ -1,5 +1,3 @@
 # ENG 公共工程设施及审计
 
-工程设施继续由根目录 [engineering](../../engineering/) 统一维护。[工程指南](../../docs/architecture.md)说明入口、版本和运行约束；[工程审计](../../docs/audit-eng-001.md)及[定点补正](../../docs/audit-eng-001-corrections.md)保留审计依据。ENG-002 候选见[PR #3](https://github.com/qingranawa/M-RIA/pull/3)，尚待独立审议。此索引不发布模型。
-
-[治理](docs/governance/README.md) · [技术](docs/technical/README.md) · [问题](docs/issues/README.md) · [档案](docs/archives/README.md) · [路线](docs/roadmap/README.md) · [审议](reviews/README.md)。
+本文件为历史路径兼容入口；唯一维护正文已迁至 [现行文档](../../research/ENG/README.md)。

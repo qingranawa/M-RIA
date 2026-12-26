@@ -199,19 +199,19 @@
   "modules": [
     {
       "series": "IRRM",
-      "index": "modules/IRRM/README.md"
+      "index": "research/IRRM/README.md"
     },
     {
       "series": "JR",
-      "index": "modules/IRRM/extensions/JIRRM/README.md"
+      "index": "research/JIRRM/README.md"
     },
     {
       "series": "RICM",
-      "index": "modules/RICM/README.md"
+      "index": "research/RICM/README.md"
     },
     {
       "series": "ENG",
-      "index": "modules/ENG/README.md"
+      "index": "research/ENG/README.md"
     }
   ],
   "dependencies": [
