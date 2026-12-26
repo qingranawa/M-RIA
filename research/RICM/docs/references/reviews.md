@@ -11,3 +11,5 @@
 - [首批科学审议材料](../../../../modules/RICM/reviews/ricm-1-first-batch-adjudication-2026-12-25.md)及[资源对账](../../../../modules/RICM/reviews/ricm-1-resource-reconciliation-2026-12-25.md)：保留待裁定问题及未核实历史余额。
 - [限定补正批准与锁定](../../../../modules/RICM/reviews/ricm-1-supp-h-domain-approval-lock-2026-12-25.md)：明确原有限范围。
 - [资源异常处置及前瞻恢复备审](../../reviews/progress/RICM-1-resource-exception-and-recovery-2026-12-26.md)：既有证据复算与候选备审，不是科学验收。
+
+- [历史资源异常封存决定](../../reviews/progress/RICM-1-resource-exception-disposition-2026-12-26.md)：按 RES-001.01 封存未结算历史账，保留未知余额与科学未决状态。
