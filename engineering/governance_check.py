@@ -18,7 +18,32 @@ if __package__ in (None, ''):
 SERIES = {'CORE','IRRM','JR','RICM','G2','G3','POST','EVD','PART','CFG','SEC','AI','ENG','DEV'}
 MODULES = SERIES - {'JR'}
 # JIRRM is a branch owner, not a new scientific series or generic route.
+# Explicit one-use public synchronizations, reviewed independently per
+# module. Each row binds target parent, real common ancestor, full static
+# result tree and the one historical test retention policy.
+MODULE_PUBLIC_SYNC_PUBLIC_ANCHOR = 'e5bb8009648192c04a12bd7e42d40d886ac899e0'
+MODULE_PUBLIC_SYNC_PUBLIC_DIGEST = '7eff400d9a5067e5188e61e7317a1404351c1f0b10e1bd84bad295dde650b036'
+MODULE_PUBLIC_SYNC_RULES = {
+    ('IRRM/sync-public-baseline', 'IRRM/dev'): (
+        '13b19ab18e536aad7fa9e0a299700b632fb702eb', '6bc60a79dc67fc6e9cb9d6ebb5a52d3cfe567551',
+        '65aabead38ab0801e7f46a8c40c1e13c0ad7100166cc0bd9a2ab7af4f59803b9', True),
+    ('ENG/sync-public-baseline', 'ENG/dev'): (
+        'bf75ec0cc122cb213d9a28d92ae7c238a20ee2ab', '9bdd2fe57d9f93bf6504f2d8a1ad7dbc188a6ba9',
+        '8c16d3b90ce6b6d2c09bfdb6b167be774c63fe0a037c3fd7d8f8ba031331a94e', False),
+    ('RICM/sync-public-baseline', 'RICM/dev'): (
+        'd3c561297d8bf3e3d5d8df9f169e2c470ad54cdb', 'ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa',
+        'a984c174647c5a155fba95b14e2e5bfdc81925db866ccb97e66d33c0a7e0dcdc', False),
+}
 JIRRM_DEV = 'JIRRM/dev'
+JIRRM_BOOTSTRAP_BRANCH = 'JIRRM/bootstrap-main'
+# Independent exact tree locks for the first public synchronization.
+# The three live policy paths are verified against actual main separately.
+JIRRM_BOOTSTRAP_PUBLIC_DIGEST = '7eff400d9a5067e5188e61e7317a1404351c1f0b10e1bd84bad295dde650b036'
+JIRRM_BOOTSTRAP_RESULT_DIGEST = 'bc5b4b61486f8eb4af49ac4f500d179548e5244fdd24a2c5ea982935e5afcd6d'
+JIRRM_BOOTSTRAP_LIVE_PATHS = frozenset({
+    'engineering/governance_check.py', 'engineering/governance_test.py',
+    'governance/branch-management.md',
+})
 JIRRM_RESEARCH_ANCHOR = '239778e524734f366f2e7380f212b308e3a82677'
 JIRRM_PUBLIC_ANCHOR = '6ffaa31e81a996f3d9b2dad1f821ed16edaec77e'
 # Set the actual independently reviewed, signed and merged RES-001.01 SHA
@@ -586,6 +611,8 @@ def _jirrm_legacy_task_ref(ref):
 
 
 def _jirrm_route_kind(head, base):
+    if head == JIRRM_BOOTSTRAP_BRANCH:
+        return 'bootstrap' if base == JIRRM_DEV else 'deny'
     if (head, base) == ('main', JIRRM_DEV):
         return 'sync'
     if head != JIRRM_DEV and re.fullmatch(r'(?:JIRRM|JR0[1-6])/[^/\s]+', head) and base == JIRRM_DEV:
@@ -626,8 +653,11 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
                       new_governance_documents_verified=False, mqg_ci_verified=False,
                       validation_main_sync_verified=False, v004_sync_verified=False, directory_migration_verified=False,
-                      jirrm_route_verified=False, jirrm_wrong_owner=False):
+                      jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if (head, base) in MODULE_PUBLIC_SYNC_RULES:
+        return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                and bool(changed) and module_public_sync_verified is True)
     route = _jirrm_route_kind(head, base)
     if route is not None:
         authentic = (same_repository is True and type(pr) is int and pr > 0
@@ -639,7 +669,11 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                 _jirrm_safe_path(p, JIRRM_LEGACY_DIRECTORY) for p in changed)
         if not re.fullmatch(r'[0-9a-f]{40}', JIRRM_GOVERNANCE_ANCHOR or ''):
             return False
-        return all(_jirrm_safe_path(p, '' if route == 'sync' else JIRRM_DIRECTORY) for p in changed)
+        if route == 'bootstrap' and JIRRM_CUTOVER_ANCHOR is not None:
+            return False
+        if route in {'module', 'release'} and not re.fullmatch(r'[0-9a-f]{40}', JIRRM_CUTOVER_ANCHOR or ''):
+            return False
+        return all(_jirrm_safe_path(p, '' if route in {'sync', 'bootstrap'} else JIRRM_DIRECTORY) for p in changed)
     if jirrm_wrong_owner or (_other_module_task_route(head, base)
             and changed and any(_jirrm_touched_path(p) for p in changed)):
         return False
@@ -1480,6 +1514,64 @@ def _jirrm_release_pr_changes(root, event):
     return base, head, merge, set(_gate_git_list(root, *args, base, merge))
 
 
+def _jirrm_bootstrap_digest(tree):
+    entries = [[path, *entry] for path, entry in tree.items()
+               if entry[1] != 'tree' and path not in JIRRM_BOOTSTRAP_LIVE_PATHS]
+    return hashlib.sha256(json.dumps(sorted(entries), ensure_ascii=True,
+                                    separators=(',', ':')).encode('ascii')).hexdigest()
+
+
+def _jirrm_bootstrap_test_bytes(root, research, public):
+    path = 'engineering/governance_test.py'
+    historical = _gate_git(root, 'show', research + ':' + path)
+    latest = _gate_git(root, 'show', public + ':' + path)
+    start = rb'^class MQGNamingProfileTest\b'
+    end = rb"^if __name__ == '__main__':"
+    starts = list(re.finditer(start, historical, re.M))
+    ends = list(re.finditer(end, historical, re.M))
+    latest_ends = list(re.finditer(end, latest, re.M))
+    if len(starts) != 1 or len(ends) != 1 or len(latest_ends) != 1 or re.search(start, latest, re.M):
+        raise ValueError('首次同步测试历史范围未核实')
+    retained = historical[starts[0].start():ends[0].start()]
+    if not retained:
+        raise ValueError('首次同步历史测试需要重新审查')
+    position = latest_ends[0].start()
+    return latest[:position] + retained + latest[position:]
+
+
+def _jirrm_bootstrap_paths(root, event, research_anchor, public_anchor, governance_anchor, cutover_anchor):
+    # First synchronization only: precise old base and latest main, a
+    # single two-parent source commit, exact source and trial trees.
+    if cutover_anchor is not None or not re.fullmatch(r'[0-9a-f]{40}', governance_anchor or ''):
+        return []
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    latest = _gate_git(root, 'rev-parse', '--verify',
+                       'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    if (base != research_anchor or common != base or not declared or declared != applied
+            or not all(_jirrm_ancestor(root, a, latest) for a in (public_anchor, governance_anchor))
+            or _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split()
+                != [head, base, latest]):
+        return []
+    public, source, trial = [_gate_tree(root, sha) for sha in (latest, head, merge)]
+    if (source != trial or _jirrm_bootstrap_digest(public) != JIRRM_BOOTSTRAP_PUBLIC_DIGEST
+            or _jirrm_bootstrap_digest(source) != JIRRM_BOOTSTRAP_RESULT_DIGEST
+            or not _jirrm_plain_scope(source, declared)):
+        return []
+    test = 'engineering/governance_test.py'
+    for path in JIRRM_BOOTSTRAP_LIVE_PATHS:
+        entry = source.get(path, ())
+        if entry[:2] != ('100644', 'blob') or public.get(path, ())[:2] != ('100644', 'blob'):
+            return []
+        if path == test:
+            if _gate_git(root, 'cat-file', 'blob', entry[2]) != _jirrm_bootstrap_test_bytes(root, base, latest):
+                return []
+        elif entry != public[path]:
+            return []
+    # Actual GitHub Verified and effective branch protection are separate
+    # required platform checks; exact tree admission does not assert them.
+    return sorted(declared)
+
+
 def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
                     governance_anchor=None, cutover_anchor=None):
     research_anchor = JIRRM_RESEARCH_ANCHOR if research_anchor is None else research_anchor
@@ -1494,6 +1586,9 @@ def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
             or os.environ.get('GITHUB_EVENT_NAME') != 'pull_request'
             or not same_repository_pr(event, head_ref, base_ref, os.environ.get('GITHUB_REPOSITORY'))):
         return []
+    if route == 'bootstrap':
+        return _jirrm_bootstrap_paths(root, event, research_anchor, public_anchor,
+                                      governance_anchor, cutover_anchor)
     if route == 'release':
         base, head, merge, applied = _jirrm_release_pr_changes(root, event)
         touched = applied
@@ -1524,9 +1619,13 @@ def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
                 return []
             prefix = ''
         else:
-            if not all(_jirrm_ancestor(root, anchor, tip)
-                       for anchor in (research_anchor, public_anchor, governance_anchor)
-                       for tip in (base, head)):
+            # Ordinary research/release writes follow the separately
+            # recorded cutover after real protection and bootstrap proof.
+            # Public sync itself remains available without this anchor.
+            if (not re.fullmatch(r'[0-9a-f]{40}', cutover_anchor or '')
+                    or not all(_jirrm_ancestor(root, anchor, tip)
+                               for anchor in (research_anchor, public_anchor, governance_anchor, cutover_anchor)
+                               for tip in (base, head))):
                 return []
             prefix = JIRRM_DIRECTORY
     if not all(_jirrm_plain_scope(t, touched, prefix) for t in trees):
@@ -1538,6 +1637,47 @@ def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
     if route == 'release' and not applied <= source_scope:
         return []
     return sorted(touched)
+
+
+def _module_public_sync_paths(root, event):
+    pr = event['pull_request']
+    head_ref, base_ref = pr['head']['ref'], pr['base']['ref']
+    locked = MODULE_PUBLIC_SYNC_RULES.get((head_ref, base_ref))
+    if (locked is None or pr['base'].get('sha') != locked[0]
+            or type(event.get('number')) is not int
+            or event['number'] <= 0 or pr.get('state') != 'open' or pr.get('draft') is not False
+            or os.environ.get('GITHUB_EVENT_NAME') != 'pull_request'
+            or not same_repository_pr(event, head_ref, base_ref, os.environ.get('GITHUB_REPOSITORY'))):
+        return []
+    base_lock, ancestor_lock, result_lock, retain_tests = locked
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    latest = _gate_git(root, 'rev-parse', '--verify',
+                       'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    if (base != base_lock or common != base or not declared or declared != applied
+            or not _jirrm_ancestor(root, MODULE_PUBLIC_SYNC_PUBLIC_ANCHOR, latest)
+            or _gate_git(root, 'merge-base', '--all', base, latest).decode('ascii').splitlines()
+                != [ancestor_lock]
+            or _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split()
+                != [head, base, latest]):
+        return []
+    old, public, source, trial = [_gate_tree(root, sha) for sha in (base, latest, head, merge)]
+    if (source != trial or _jirrm_bootstrap_digest(public) != MODULE_PUBLIC_SYNC_PUBLIC_DIGEST
+            or _jirrm_bootstrap_digest(source) != result_lock
+            or not all(_jirrm_plain_scope(tree, declared) for tree in (old, source, trial))):
+        return []
+    test = 'engineering/governance_test.py'
+    for path in JIRRM_BOOTSTRAP_LIVE_PATHS:
+        entry = source.get(path, ())
+        if entry[:2] != ('100644', 'blob') or public.get(path, ())[:2] != ('100644', 'blob'):
+            return []
+        if path == test and retain_tests:
+            if _gate_git(root, 'cat-file', 'blob', entry[2]) != _jirrm_bootstrap_test_bytes(root, base, latest):
+                return []
+        elif entry != public[path]:
+            return []
+    # Ordinary full MQG retains immutable-original verification; source
+    # signatures and actual protection require independent platform proof.
+    return sorted(declared)
 
 
 def _verified_full_only_entry_merge(root, event, paths):
@@ -2074,6 +2214,7 @@ def main():
     directory_migration_verified = False
     jirrm_route_verified = False
     jirrm_wrong_owner = False
+    module_public_sync_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -2127,7 +2268,13 @@ def main():
                 if governance_route:
                     args.changed = []  # An unverifiable graph cannot prove scope.
             jirrm_route = _jirrm_route_kind(args.head, args.base)
-            if jirrm_route is not None:
+            if (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
+                try:
+                    args.changed = _module_public_sync_paths(ROOT, payload)
+                    module_public_sync_verified = bool(args.changed)
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    args.changed = []
+            elif jirrm_route is not None:
                 try:
                     args.changed = _jirrm_pr_paths(ROOT, payload) if same_repository else []
                     jirrm_route_verified = bool(args.changed)
@@ -2172,7 +2319,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     _print_diagnostic('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 

@@ -2671,7 +2671,10 @@ class JirrmRouteTest(unittest.TestCase):
 
     def evaluate(self,event,merge,**overrides):
         env={'GITHUB_SHA':merge,'GITHUB_REPOSITORY':self.repo['full_name'],'GITHUB_EVENT_NAME':'pull_request'}
-        kw={'research_anchor':self.research,'public_anchor':self.public,'governance_anchor':self.approval}
+        pr=event['pull_request']
+        route=g._jirrm_route_kind(pr['head']['ref'],pr['base']['ref'])
+        kw={'research_anchor':self.research,'public_anchor':self.public,'governance_anchor':self.approval,
+            'cutover_anchor':self.approval if route in {'module','release'} else None}
         with patch.dict(os.environ,env),patch.object(g,'JIRRM_CUTOVER_ANCHOR',None):
             return g._jirrm_pr_paths(self.root,event,**(kw|overrides))
 
@@ -2679,7 +2682,10 @@ class JirrmRouteTest(unittest.TestCase):
         proof={'pr':800,'state':'open','changed':[self.MODULE],'same_repository':True,'jirrm_route_verified':True}
         with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',None):
             self.assertFalse(g.valid_branch_path('JIRRM/task',g.JIRRM_DEV,**proof))
-        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval):
+        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval), patch.object(g,'JIRRM_CUTOVER_ANCHOR',None):
+            self.assertFalse(g.valid_branch_path('JIRRM/task',g.JIRRM_DEV,**proof))
+            self.assertFalse(g.valid_branch_path(g.JIRRM_DEV,'release/v0.0.5',**proof))
+        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval), patch.object(g,'JIRRM_CUTOVER_ANCHOR',self.approval):
             for owner in ('JIRRM','JR02'):
                 self.assertTrue(g.valid_branch_path(owner+'/task',g.JIRRM_DEV,**proof))
                 self.assertFalse(g.valid_branch_path(owner+'/task','main',**proof))
@@ -2781,6 +2787,137 @@ class JirrmRouteTest(unittest.TestCase):
         self.assertEqual(self.evaluate(event,merge),['docs/approved.md'])
         self.git('update-ref','refs/remotes/origin/main',self.approval)
         self.assertEqual(self.evaluate(event,merge),[])
+
+    def test_bootstrap_exact_first_base_current_public_and_retained_tests(self):
+        testpath = 'engineering/governance_test.py'
+        checker = 'engineering/governance_check.py'
+        document = 'governance/branch-management.md'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        historical = self.change(self.research, testpath, retained + marker)
+        public = self.change(self.approval, testpath, '# public tests\n' + marker)
+        public = self.change(public, checker, '# approved checker\n')
+        public = self.change(public, document, '# approved route\n')
+        self.git('update-ref','refs/remotes/origin/main',public)
+        resolved = self.change(public,self.LEGACY,'legacy\n')
+        resolved = self.change(resolved,testpath,'# public tests\n'+retained+marker)
+        tree = self.git('rev-parse', resolved+'^{tree}')
+        head = self.merged(historical,public,'bootstrap fixture',tree=tree)
+        event,merge=self.event(historical,head,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV)
+        pd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,public))
+        rd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,head))
+        with patch.object(g,'JIRRM_BOOTSTRAP_PUBLIC_DIGEST',pd),patch.object(g,'JIRRM_BOOTSTRAP_RESULT_DIGEST',rd):
+            kw={'research_anchor':historical,'governance_anchor':self.approval}
+            self.assertTrue(self.evaluate(event,merge,**kw))
+            self.assertEqual(self.evaluate(event,merge,**(kw|{'governance_anchor':False})),[])
+            self.assertEqual(self.evaluate(event,merge,**(kw|{'cutover_anchor':self.approval})),[])
+            for path,value in ((checker,'# modified checker\n'),(document,'# modified route\n'),
+                               (testpath,'# omitted historical test\n'+marker),(self.OTHER,'invented data\n')):
+                mutated=self.change(resolved,path,value)
+                badhead=self.merged(historical,public,tree=self.git('rev-parse',mutated+'^{tree}'))
+                bad,badmerge=self.event(historical,badhead,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV)
+                self.assertEqual(self.evaluate(bad,badmerge,**kw),[],path)
+            extra=self.change(head,self.MODULE,'extra task\n')
+            bad,badmerge=self.event(historical,extra,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV)
+            self.assertEqual(self.evaluate(bad,badmerge,**kw),[])
+            forged=self.merged(historical,head,'forged trial',tree=self.git('rev-parse',public+'^{tree}'))
+            bad,badmerge=self.event(historical,head,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV,merge=forged)
+            self.assertEqual(self.evaluate(bad,badmerge,**kw),[])
+            updated=self.change(public,self.OTHER,'different latest main\n')
+            self.git('update-ref','refs/remotes/origin/main',updated)
+            self.git('checkout','--detach','-q',merge)
+            self.assertEqual(self.evaluate(event,merge,**kw),[])
+
+    def test_cutover_anchor_requires_actual_synced_ancestry(self):
+        head=self.change(self.synced,self.MODULE,'candidate task\n')
+        event,merge=self.event(self.synced,head,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=None),[])
+        later=self.change(self.approval,'governance/cutover.md','verified cutover fixture\n')
+        self.git('update-ref','refs/remotes/origin/main',later)
+        self.git('checkout','--detach','-q',merge)
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[])
+        # Public synchronization is the non-circular route to the new anchor.
+        event,merge=self.event(self.synced,later,'main',g.JIRRM_DEV)
+        self.assertTrue(self.evaluate(event,merge,cutover_anchor=None))
+        synced=self.merged(self.synced,later,'sync cutover')
+        task=self.change(synced,self.MODULE,'candidate task\n')
+        event,merge=self.event(synced,task,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[self.MODULE])
+        event,merge=self.event(self.synced,task,g.JIRRM_DEV,'release/v0.0.5')
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[])
+        event,merge=self.event(synced,task,g.JIRRM_DEV,'release/v0.0.5')
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[self.MODULE])
+
+    def test_module_public_sync_explicit_per_module_graph_and_scope(self):
+        testpath = 'engineering/governance_test.py'
+        checker = 'engineering/governance_check.py'
+        document = 'governance/branch-management.md'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        for route, original_lock in g.MODULE_PUBLIC_SYNC_RULES.items():
+            with self.subTest(route=route):
+                retain = original_lock[-1]
+                historical = self.change(self.research, testpath,
+                    (retained if retain else '# old tests\n') + marker)
+                public = self.change(self.approval, testpath, '# public tests\n' + marker)
+                public = self.change(public, checker, '# approved checker\n')
+                public = self.change(public, document, '# approved route\n')
+                public = self.change(public, self.MODULE, '# public JIRRM path\n')
+                self.git('update-ref','refs/remotes/origin/main',public)
+                resolved = self.change(public,self.LEGACY,'legacy\n')
+                if retain:
+                    resolved = self.change(resolved,testpath,
+                        '# public tests\n'+retained+marker)
+                head = self.merged(historical,public,'module sync fixture',tree=self.git('rev-parse',resolved+'^{tree}'))
+                event,merge=self.event(historical,head,*route)
+                pd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,public))
+                rd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,head))
+                common=self.git('merge-base',historical,public)
+                lock=(historical,common,rd,retain)
+                def proof(event,merge):
+                    env={'GITHUB_SHA':merge,'GITHUB_REPOSITORY':self.repo['full_name'],'GITHUB_EVENT_NAME':'pull_request'}
+                    with patch.dict(os.environ,env):
+                        return g._module_public_sync_paths(self.root,event)
+                with patch.object(g,'MODULE_PUBLIC_SYNC_RULES',{route:lock}), \
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_ANCHOR',self.approval), \
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGEST',pd):
+                    paths=proof(event,merge)
+                    self.assertIn(self.MODULE,paths)
+                    args={'pr':800,'state':'open','changed':paths,'same_repository':True}
+                    self.assertTrue(g.valid_branch_path(*route,**args,module_public_sync_verified=True))
+                    self.assertFalse(g.valid_branch_path(*route,**args))
+                    self.assertFalse(g.valid_branch_path(route[0].split('/')[0]+'/ordinary',route[1],
+                                                        **args,module_public_sync_verified=True))
+                    for kind in ('draft','closed','fork','wrong-base','wrong-ref'):
+                        bad=copy.deepcopy(event);pr=bad['pull_request']
+                        if kind=='draft': pr['draft']=True
+                        elif kind=='closed': pr['state']='closed'
+                        elif kind=='fork': pr['head']['repo']['id']=456
+                        elif kind=='wrong-base': pr['base']['sha']=self.research
+                        else: pr['head']['ref']='UNAPPROVED/sync'
+                        self.assertEqual(proof(bad,merge),[],kind)
+                    with patch.dict(g.MODULE_PUBLIC_SYNC_RULES,{route:(historical,'0'*40,rd,retain)}):
+                        self.assertEqual(proof(event,merge),[])
+                    with patch.dict(g.MODULE_PUBLIC_SYNC_RULES,{route:(historical,common,'0'*64,retain)}):
+                        self.assertEqual(proof(event,merge),[])
+                    wrong_test='# altered public/historical test\n'+marker
+                    for path,value in ((checker,'# modified checker\n'),(document,'# modified route\n'),
+                                       (testpath,wrong_test),(self.MODULE,'invented data\n'),
+                                       ('research/UNAPPROVED/extra.py','leaked module\n')):
+                        mutated=self.change(resolved,path,value)
+                        badhead=self.merged(historical,public,tree=self.git('rev-parse',mutated+'^{tree}'))
+                        bad,badmerge=self.event(historical,badhead,*route)
+                        self.assertEqual(proof(bad,badmerge),[],path)
+                    extra=self.change(head,self.OTHER,'extra task\n')
+                    bad,badmerge=self.event(historical,extra,*route)
+                    self.assertEqual(proof(bad,badmerge),[])
+                    forged=self.merged(historical,head,'forged trial',tree=self.git('rev-parse',public+'^{tree}'))
+                    bad,badmerge=self.event(historical,head,*route,merge=forged)
+                    self.assertEqual(proof(bad,badmerge),[])
+                    updated=self.change(public,self.OTHER,'different latest main\n')
+                    self.git('update-ref','refs/remotes/origin/main',updated)
+                    self.git('checkout','--detach','-q',merge)
+                    self.assertEqual(proof(event,merge),[])
 
     def test_trial_objects_omission_invention_and_replacement(self):
         head=self.change(self.synced,self.MODULE,'fixture\n')
