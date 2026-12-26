@@ -1,0 +1,149 @@
+{
+  "schema": "IRRM-AUTONOMOUS-PROTOCOL-2",
+  "proposal": "R-IRRM-001",
+  "version": "v0.2",
+  "state": "CANDIDATE_PENDING_ACTIVATION",
+  "previous": {
+    "version": "v0.1",
+    "commit": "239778e524734f366f2e7380f212b308e3a82677",
+    "path": "modules/IRRM/research/proposals/R-IRRM-001/v0.1/proposal.md"
+  },
+  "governance": {
+    "resolution": "RES-001.01",
+    "procedure": "GOV-001.01",
+    "state": "CANDIDATE",
+    "effective_sha256": null,
+    "protocol_approval_sha256": null
+  },
+  "scope": {
+    "current_batch": "IRRM-AUTO-20261226-A",
+    "current_only": [
+      "theory_mathematics",
+      "validation_design",
+      "construct_tool_independent_replay",
+      "public_sampling_design"
+    ],
+    "public_case_collection": false,
+    "real_scoring": false,
+    "old_gj_adjudication": false,
+    "old_frozen_changed": false,
+    "old_gates": {
+      "M05_E": "NOT_STARTED",
+      "GJ_1": "NOT_PASSED",
+      "GJ_2": "NOT_PASSED",
+      "GJ_3": "NOT_PASSED"
+    }
+  },
+  "budget": {
+    "state": "PENDING_LOCK",
+    "limit_ai_seconds": 5400,
+    "limit_human_seconds": 0,
+    "limit_external_procurement": 0,
+    "reservations": {
+      "research_execution": 2400,
+      "evidence_check": 600,
+      "math_replay": 900,
+      "adversarial_replay": 600,
+      "final_review": 600,
+      "coordination": 300
+    },
+    "locked_plan_sha256": null,
+    "permission_sha256": null,
+    "ledger_sha256": null,
+    "factor_sha256": null,
+    "hard_stop_at": null,
+    "started_at": null,
+    "actual_ai_seconds": null,
+    "actual_human_seconds": null,
+    "actual_external_procurement": null,
+    "reservation_rule": "SUM_E_PER_ROLE_LE_CAP_ALL_E_LE_5400_VERIFIED_F_GT_0_HARD_STOP_LE_START_PLUS_FLOOR_E_DIV_F",
+    "actual_reservations_sha256": null
+  },
+  "next_observation": {
+    "state": "NOT_STARTED_SEPARATE_ADMISSION_REQUIRED",
+    "target": "ANNOUNCED_CONSULTATION_CLOSING_DATE_SAME_VERSION",
+    "claim": "LIMITED_PUBLIC_RECORD_EXTRACTION_NOT_IRRM_VALIDITY",
+    "record_type": "NON_PERSONAL_LEGALLY_REUSABLE_PUBLIC_DOCUMENT",
+    "source": {
+      "search_endpoint": "https://www.gov.uk/api/search.json",
+      "content_base": "https://www.gov.uk/api/content",
+      "archive_timeline_template": "https://webarchive.nationalarchives.gov.uk/ukgwa/timeline/<original-url>",
+      "search_queries": [
+        "open_consultation",
+        "closed_consultation",
+        "consultation_outcome"
+      ],
+      "filter_field": "filter_content_store_document_type",
+      "params": {
+        "filter_public_timestamp": "from:2023-01-01,to:2023-12-31",
+        "count": 100,
+        "start": 0,
+        "order": "public_timestamp",
+        "fields": "link,title,public_timestamp,organisations"
+      },
+      "source_license": "OGL-UK-3.0",
+      "permission_requires_item_review": true,
+      "personal_data_allowed": false,
+      "actual_source_sha256": null
+    },
+    "reference": {
+      "target_criterion": "EXTERNAL_DISTINCT_OFFICIAL_RECORD_SAME_VERSION",
+      "duplicated_rendering_allowed": false,
+      "model_consensus_allowed": false,
+      "known_outcome_as_g1_truth_allowed": false,
+      "missing_label_counts_failure": true,
+      "global_reference_mechanism_invalid_blocks_confirmation": true,
+      "individual_invalid_reference_retains_denominator": true
+    },
+    "sampling": {
+      "unit": "ONE_PREDECLARED_REPRESENTATIVE_PER_DEPENDENCY_CLUSTER",
+      "representative_rule": "CONTENT_ID_LOCALE_LEXICOGRAPHIC_FIRST",
+      "previously_exposed_clusters": "EXCLUDE_FROM_CONFIRMATORY_FRAME",
+      "dev_clusters": 5,
+      "calibration_clusters": 5,
+      "validation_frame_min_clusters": 20,
+      "validation_draw_cap": 60,
+      "draw": "UNBIASED_FISHER_YATES_WITHOUT_REPLACEMENT",
+      "replacement": false,
+      "frame_sha256": null,
+      "random_receipt_sha256": null,
+      "sample_sha256": null,
+      "actual_N": null,
+      "actual_n": null,
+      "fixed_potential_outcome_contract": "PRELOCK_VERSION_PROMPT_DECODING_PER_UNIT_RANDOMNESS_NO_CROSS_CASE_STATE"
+    },
+    "statistics": {
+      "method": "EXACT_HYPERGEOMETRIC_ONE_SIDED_UPPER",
+      "alpha": "1/20",
+      "failure_upper_limit": "1/20",
+      "reference_coverage_min": "19/20",
+      "success": "CORRECT",
+      "outcomes": [
+        "CORRECT",
+        "WRONG",
+        "ABSTAIN",
+        "REFERENCE_UNRESOLVED",
+        "MISSING",
+        "REJECTED",
+        "PROTOCOL_INVALID"
+      ],
+      "full_sample_denominator": true,
+      "no_claim_if_frame_or_draw_invalid": true
+    },
+    "roles": {
+      "executor": 1,
+      "independent_replayers": 2,
+      "final_reviewer": 1,
+      "final_reviewer_disjoint": true,
+      "reference_custody_separate": true,
+      "no_shared_outputs_before_seal": true,
+      "disagreement_blocks_acceptance": true,
+      "ai_consensus_is_truth": false
+    },
+    "separate_authorized_batch_id": null,
+    "actual_reference_sha256": null,
+    "actual_results_sha256": null,
+    "actual_started_at": null,
+    "actual_gate": null
+  }
+}
