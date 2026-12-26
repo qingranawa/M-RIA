@@ -1,0 +1,40 @@
+{
+  "module": "JIRRM",
+  "registered_series": "JR",
+  "authority": "governance/governance_registry.json",
+  "proposals": [
+    {
+      "id": "RP-007",
+      "version": "v0.3",
+      "path": "proposals/RP-007/v0.3",
+      "status": "accepted_research",
+      "review_record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md"
+    },
+    {
+      "id": "R-JR02-001",
+      "version": "v0.1",
+      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
+      "status": "in_research",
+      "review_record": null
+    }
+  ],
+  "navigation": [
+    "research/JIRRM/README.md",
+    "research/JIRRM/docs/issues/README.md",
+    "research/JIRRM/docs/overview/governance.md",
+    "research/JIRRM/docs/references/archives.md",
+    "research/JIRRM/docs/references/proposals.md",
+    "research/JIRRM/docs/references/reviews.md",
+    "research/JIRRM/docs/roadmap/README.md",
+    "research/JIRRM/docs/technical/README.md"
+  ],
+  "historical_paths": [
+    "modules/IRRM/extensions/JIRRM/docs/governance/jr02-resource-reconciliation.md",
+    "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1/proposal.md",
+    "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md",
+    "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订-独立AI技术复核记录-2026-12-06.md",
+    "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订正式裁定-2026-12-06.md",
+    "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订议案-2026-12-06.md"
+  ],
+  "meaning": "归属与引用登记，不改变原件、研究状态或科学批准；原件在历史路径，正式状态见全局登记及具体裁定。"
+}

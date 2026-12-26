@@ -1,6 +1,7 @@
 """Independent boundary and negative tests; synthetic inputs only."""
 
 import unittest
+from itertools import product
 from decimal import Decimal as D
 from fractions import Fraction as Q
 from pathlib import Path
@@ -48,6 +49,46 @@ class ExactBounds(unittest.TestCase):
                          (72, Q(0), Q(1, 10)))
         self.assertLess(r["observed_upper"], D(".05"))
         self.assertGreater(r["worst_upper_if_iid"], D(".1"))
+
+
+class JointRecruitmentYield(unittest.TestCase):
+    def test_small_cases_match_exhaustive_enumeration(self):
+        q_a, q_e = Q(1, 2), Q(1, 3)
+        probabilities = {"A": q_a, "E": q_e, "other": 1 - q_a - q_e}
+        for n, need_a, need_e in ((0, 0, 0), (2, 1, 1), (4, 1, 2), (5, 2, 2), (5, 0, 3)):
+            with self.subTest(n=n, minima=(need_a, need_e)):
+                truth = Q(0)
+                for sequence in product(probabilities, repeat=n):
+                    if sequence.count("A") >= need_a and sequence.count("E") >= need_e:
+                        p = Q(1)
+                        for value in sequence:
+                            p *= probabilities[value]
+                        truth += p
+                self.assertEqual(m.joint_class_yield(n, need_a, need_e, q_a, q_e), truth)
+
+    def test_joint_yield_is_not_product_of_marginals(self):
+        joint = m.joint_class_yield(2, 1, 1, Q(1, 2), Q(1, 2))
+        marginal = 1 - Q(1, 2) ** 2
+        self.assertEqual(joint, Q(1, 2))
+        self.assertNotEqual(joint, marginal ** 2)
+
+    def test_impossible_inputs_and_one_category_boundaries(self):
+        self.assertEqual(m.joint_class_yield(3, 2, 2, Q(1, 2), Q(1, 2)), 0)
+        self.assertEqual(m.joint_class_yield(3, 0, 3, Q(0), Q(1)), 1)
+        self.assertEqual(m.joint_class_yield(3, 1, 0, Q(0), Q(1)), 0)
+        for args in ((True, 0, 0, Q(0), Q(0)), (3, -1, 0, Q(0), Q(0)),
+                     (3, 1, 1, Q(8, 9), Q(1, 3)), (3, 1, 1, 0.3, Q(1, 3)),
+                     (2001, 1, 1, Q(1, 4), Q(1, 4))):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                m.joint_class_yield(*args)
+
+    def test_declared_yield_scenarios_are_assumption_labeled_and_directional(self):
+        samples = m.joint_yield_scenarios()
+        self.assertEqual(samples["mode"], "ILLUSTRATED_ASSUMPTIONS_NOT_AUTHORIZED")
+        for take in (300, 360):
+            one, two = [row for row in samples["scenarios"] if row["enrolled"] == take]
+            self.assertGreater(Q(one["joint_probability"]), Q(two["joint_probability"]))
+        self.assertFalse(samples["enrollment_target_approved"])
 
 
 class Round4Archive(unittest.TestCase):

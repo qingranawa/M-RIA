@@ -13,7 +13,6 @@ from engineering import jr02_resource_reconciliation as ledger
 MAX_PACK_BYTES = 2 * 1024 * 1024
 MAX_RECEIPT_BYTES = 64 * 1024
 MAX_RECEIPTS = 2048
-OPENED_AT = ledger.utc("2026-12-06T07:17:33Z")
 PURPOSES = ("synthetic", "private_reconciliation")
 SOURCE_FIELDS = {"kind", "ref", "artifact_sha256", "record_id"}
 MEASUREMENT_BY_SOURCE = {
@@ -74,8 +73,6 @@ def read_activity(body, source, pin):
         raise ValueError("source does not support the measurement basis")
     if body["workflow"] not in ledger.WORKFLOWS:
         raise ValueError("invalid activity workflow")
-    if ledger.utc(body["start_utc"]) < OPENED_AT:
-        raise ValueError("activity predates the registered opening")
     return {**body, "evidence": "receipt-sha256:" + pin}
 
 
@@ -102,7 +99,7 @@ def reconcile_pack(raw):
             or not isinstance(pack["receipts"], list) or len(pack["receipts"]) > MAX_RECEIPTS):
         raise ValueError("malformed evidence pack")
     cutoff = pack["as_of_utc"]
-    if ledger.utc(cutoff) < OPENED_AT:
+    if ledger.utc(cutoff) < ledger.OPENED_AT:
         raise ValueError("cutoff predates the registered opening")
 
     receipt_pins = set()
