@@ -384,5 +384,69 @@
         "path": "docs/governance/pr-21-ci-exception.md"
       }
     }
+  ],
+  "prospective_proposals": [
+    {
+      "id": "R-IRRM-001",
+      "series": "IRRM",
+      "version": "v0.2",
+      "path": "research/IRRM/proposals/R-IRRM-001/v0.2",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "modules/IRRM/research/proposals/R-IRRM-001/v0.1"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "IRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "e6883a16a9a8fc04739fcf863b135704a01e2650352459670ca59d16f2a05144"
+    },
+    {
+      "id": "R-JR02-001",
+      "series": "JR",
+      "version": "v0.3",
+      "path": "research/JIRRM/proposals/R-JR02-001/v0.3",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "JIRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "cc3e99e0a1ebed12dac19898e1d218c4de0ebcb696d4d1e942fbd907c14a8930"
+    },
+    {
+      "id": "R-RICM-001",
+      "series": "RICM",
+      "version": "v0.3",
+      "path": "research/RICM/proposals/R-RICM-001/v0.3",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "modules/RICM/research/proposals/R-RICM-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "modules/RICM/research/proposals/R-RICM-001/v0.2"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "RICM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "ce249507e5f3cd13ea2c24d707671745ce1c4da9a007b66599ea343f1af43d2e"
+    }
   ]
 }
