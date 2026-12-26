@@ -1,3 +1,3 @@
 # RICM 问题
 
-历史框架记录量化模型及分级函数尚待研究；此处不预设方法、参数或验收结果。见[历史框架](../../../../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md)。
+本文件为历史路径兼容入口；唯一维护正文已迁至 [现行文档](../../../../research/RICM/docs/issues/README.md)。

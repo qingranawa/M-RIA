@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from engineering.v003_ricm_readiness import registry_path
+
 ROOT = Path(__file__).resolve().parent.parent
 BASELINES = {
     'M1': 'RP-001 Rev.3', 'M2': 'RP-002 v0.2', 'M3': 'RP-003 v0.2',
@@ -24,7 +26,7 @@ COMMANDS = {
 
 def jr02_snapshot():
     """展示当前分支的 JR02 登记；不据此裁定批准、续跑或验收。"""
-    registry = json.loads((ROOT / 'engineering/governance_registry.json').read_text(encoding='utf-8'))
+    registry = json.loads(registry_path(ROOT).read_text(encoding='utf-8'))
     if not isinstance(registry, dict) or not isinstance(registry.get('proposals'), list):
         raise ValueError('提案登记须为数组')
     entries = [p for p in registry['proposals'] if isinstance(p, dict) and p.get('id') == 'R-JR02-001']

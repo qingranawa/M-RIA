@@ -345,6 +345,67 @@ def round4_audit(root):
                                         if k.startswith("evidence_link_")}}
 
 
+def joint_class_yield(n, minimum_a, minimum_e, q_a, q_e):
+    """Exact P(A/B >= minimum_a and E >= minimum_e), under iid multinomial assumptions.
+
+    One independent enrolled unit can contribute to at most one resolved class.
+    Unknown/conflicting references, exclusions and all other outcomes are the
+    residual category; this is not model error power or a real enrollment target.
+    """
+    if not all(type(value) is int for value in (n, minimum_a, minimum_e)) or not (
+        0 <= n <= 2000 and 0 <= minimum_a and 0 <= minimum_e
+    ):
+        raise ValueError("bounded nonnegative integral counts required")
+    if not all(isinstance(p, Fraction) for p in (q_a, q_e)) or not (
+        0 <= q_a and 0 <= q_e and q_a + q_e <= 1
+    ):
+        raise ValueError("mutually exclusive exact class probabilities required")
+    if minimum_a + minimum_e > n:
+        return Fraction(0)
+
+    denominator = math.lcm(q_a.denominator, q_e.denominator)
+    w_a, w_e = int(denominator * q_a), int(denominator * q_e)
+    w_other = denominator - w_a - w_e
+
+    # tails[m] counts weighted sequences of m non-A draws meeting the E quota.
+    # Append either non-A result to a qualifying prefix, or append E to a prefix
+    # with exactly minimum_e - 1 E outcomes. All calculations are integers.
+    w_non_a = w_e + w_other
+    if minimum_e == 0:
+        tails = [w_non_a ** m for m in range(n + 1)]
+    else:
+        tails = [0] * (n + 1)
+        for m in range(minimum_e, n + 1):
+            tails[m] = (
+                w_non_a * tails[m - 1]
+                + math.comb(m - 1, minimum_e - 1) * (w_e ** minimum_e) * (w_other ** (m - minimum_e))
+            )
+    weight = sum(math.comb(n, a) * w_a ** a * tails[n - a]
+                 for a in range(minimum_a, n - minimum_e + 1))
+    return Fraction(weight, denominator ** n)
+
+
+def joint_yield_scenarios():
+    # 72 per class only illustrates the existing Bonferroni/zero-error scenario.
+    rows = []
+    for enrolled in (144, 200, 300, 360):
+        for q_e in (Fraction(1, 4), Fraction(3, 20)):
+            q_a = Fraction(9, 20)
+            probability = joint_class_yield(enrolled, 72, 72, q_a, q_e)
+            with localcontext() as ctx:
+                ctx.prec = 18
+                rounded = format(Decimal(probability.numerator) / Decimal(probability.denominator), ".6g")
+            rows.append({
+                "enrolled": enrolled, "q_approve": str(q_a), "q_reject": str(q_e),
+                "joint_probability": str(probability), "joint_probability_rounded": rounded,
+            })
+    return {
+        "mode": "ILLUSTRATED_ASSUMPTIONS_NOT_AUTHORIZED",
+        "approve_class_minimum": 72, "reject_class_minimum": 72,
+        "enrollment_target_approved": False, "scenarios": rows,
+    }
+
+
 def planning_scenarios():
     alpha, a2, ceiling = Decimal("0.05"), Decimal("0.025"), Fraction(1, 20)
     return {"mode": "ILLUSTRATED_ASSUMPTIONS_NOT_AUTHORIZED",
@@ -357,6 +418,7 @@ def planning_scenarios():
                            for x in range(5)],
             "classwise_pass_power_fixture":
                 [feasibility(Decimal(q)) for q in ("0.01", "0.02", "0.03")],
+            "joint_class_yield_fixture": joint_yield_scenarios(),
             "known_class_partial_example_72_observed_8_missing":
                 partially_observed(80, 0, 8, a2)}
 

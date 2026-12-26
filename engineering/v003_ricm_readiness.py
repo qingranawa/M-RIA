@@ -8,8 +8,8 @@ import stat
 
 ROOT = Path(__file__).resolve().parents[1]
 AVAILABILITY_VERSION = "1.0.0"
-_REGISTRY_PATH = "engineering/governance_registry.json"
-_REVIEW_DIR = PurePosixPath("modules/RICM/reviews")
+_REGISTRY_PATHS = ("governance/governance_registry.json", "engineering/governance_registry.json")
+_REVIEW_DIRS = (PurePosixPath("modules/RICM/reviews"), PurePosixPath("research/RICM/reviews"))
 _MAX_REGISTRY_BYTES = 1024 * 1024
 
 
@@ -26,10 +26,23 @@ def _reject_constant(_):
     raise ValueError("non-finite registry number")
 
 
-def _read_ricm_control(root):
-    path = root / _REGISTRY_PATH
+def registry_path(root):
+    """Read one authoritative registry; historical checkouts retain the old path."""
+    root = Path(root).resolve(strict=True)
+    paths = [root / name for name in _REGISTRY_PATHS]
+    present = [path for path in paths if path.exists() or path.is_symlink()]
+    if not present:
+        raise FileNotFoundError("governance registry missing")
+    if len(present) != 1:
+        raise ValueError("ambiguous governance registry")
+    path = present[0]
     if path.resolve(strict=True) != path or not path.is_file():
         raise ValueError("registry must be the canonical repository file")
+    return path
+
+
+def _read_ricm_control(root):
+    path = registry_path(root)
     with path.open("rb") as handle:
         data = handle.read(_MAX_REGISTRY_BYTES + 1)
     if len(data) > _MAX_REGISTRY_BYTES:
@@ -57,8 +70,9 @@ def _review_file_present(root, value):
         return False
     relative = PurePosixPath(value)
     if (relative.is_absolute() or relative.as_posix() != value or ".." in relative.parts
-            or not relative.is_relative_to(_REVIEW_DIR)
-            or relative == _REVIEW_DIR or relative.name.casefold() == "readme.md"):
+            or not any(relative.is_relative_to(directory) and relative != directory
+                       for directory in _REVIEW_DIRS)
+            or relative.name.casefold() == "readme.md"):
         return False
     path = root.joinpath(*relative.parts)
     try:
