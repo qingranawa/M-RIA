@@ -1,0 +1,69 @@
+{
+  "version": "v0.3",
+  "state": "CANDIDATE_NOT_AUTHORIZED",
+  "batch": "IRRM-AUTO-20261226-A",
+  "scope": [
+    "theory_mathematics",
+    "validation_design",
+    "construct_tool_independent_replay",
+    "public_sampling_design"
+  ],
+  "previous_proposal_sha256": "e6883a16a9a8fc04739fcf863b135704a01e2650352459670ca59d16f2a05144",
+  "target_code": "research/IRRM/proposals/R-IRRM-001/v0.2/protocol_check.py",
+  "target_code_sha256": "fda08abf48b0e1cf6649c656d365da42ee6b98f480081c557070889f51a95017",
+  "A0": {
+    "claim": "fixed denominator and impossible reference counts rejected; numeric-only function never grants admission",
+    "matrix": [
+      "missing outcome",
+      "extra outcome",
+      "unknown outcome",
+      "N below minimum",
+      "negative reference count",
+      "reference count below correct",
+      "reference count above resolvable",
+      "boolean N",
+      "boolean reference count",
+      "valid all unresolved",
+      "valid mixed outcomes",
+      "valid complete correct"
+    ],
+    "number": 12,
+    "expected_failed_assertions": 0,
+    "output": "A0-results.json"
+  },
+  "A1": {
+    "claim": "exact finite-frame lower-tail and inversion agree with direct subset enumeration on bounded grid",
+    "N_inclusive": [
+      1,
+      9
+    ],
+    "n": "1..N",
+    "K": "0..N",
+    "k": "0..n",
+    "tail_checks": 1650,
+    "inversion_checks": 210,
+    "expected_mismatch": 0,
+    "output": "A1-results.json"
+  },
+  "future_A2": {
+    "included_in_batch": false,
+    "sequence": [
+      "frame_and_partition_seed_lock",
+      "development_and_calibration",
+      "model_prompt_decode_unit_randomness_lock",
+      "isolated_validation_draw_reference_seal",
+      "first_execution",
+      "independent_draft_seal",
+      "single_unblind",
+      "final_review"
+    ],
+    "early_draw": "prohibited unless independently proven identity concealment and calibration independence"
+  },
+  "actual_model_snapshot_sha256": null,
+  "actual_input_lock_sha256": null,
+  "actual_authorization_sha256": null,
+  "actual_start_ns": null,
+  "actual_results_sha256": null,
+  "runner_code": "research/IRRM/proposals/R-IRRM-001/v0.3/replay_matrix.py",
+  "runner_code_sha256": "477793845916af90cd4da0a73bbea5eed5c8d8a5d25afaf4a14da482bd4b4d46"
+}
