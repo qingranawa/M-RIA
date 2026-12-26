@@ -108,3 +108,102 @@ class ReplayTest(unittest.TestCase):
         self.assertNotEqual(invalid.returncode, 0)
         optimized = subprocess.run([sys.executable, "-OO", *cmd[1:]], cwd=ROOT, capture_output=True)
         self.assertNotEqual(optimized.returncode, 0)
+
+
+class LockedValidationReplayTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from engineering import irrm_m6_validation_replay as validation
+
+        cls.validation = validation
+        cls.context = audit.build_fixture_context()
+        cls.addClassCleanup(cls.context.close)
+        cls.bundle = cls.validation.replay(cls.context)
+
+    def test_frozen_validation_reports_enrollment_and_matches_replay(self):
+        result = self.bundle["independent"]
+        self.assertEqual(result["enrolled"], 10)
+        self.assertEqual(result["coverage"]["resolved"], 8)
+        self.assertEqual(result["excluded"], {
+            "config_blocked": 1, "return_M2_excluded": 0,
+            "reference_unresolved": 1, "not_in_compliant_set": 0,
+        })
+        self.assertEqual(result["validation_rates"]["resolved_coverage"], "4/5")
+        self.assertEqual(len(result["cluster_sensitivity"]), 10)
+        complete = self.validation.check_report(self.bundle["frozen"], result)
+        self.assertTrue(complete)
+        self.assertEqual(result["selected"]["id"], self.bundle["selected_in_calibration"])
+
+    def test_tampered_denominators_semantics_and_source_digests_are_rejected(self):
+        for field, mutate in (
+            ("coverage", lambda r: r["coverage"].update(resolved=9)),
+            ("excluded", lambda r: r["excluded"].update(config_blocked=0)),
+            ("validation_rates", lambda r: r["validation_rates"].update(pending_on_reject_rate="changed")),
+            ("selected_metrics", lambda r: r["selected_metrics"]["cases"][0]["prediction"].update(G1="D")),
+            ("baseline_C", lambda r: r["baseline_C"]["cases"][0].update(cluster_id="unbound")),
+            ("selection_lock_sha256", lambda r: r.update(selection_lock_sha256="f" * 64)),
+            ("release_status", lambda r: r.update(release_status="APPROVED")),
+            ("numeric_criteria_met", lambda r: r.update(numeric_criteria_met=1)),
+        ):
+            with self.subTest(field=field):
+                report = copy.deepcopy(self.bundle["frozen"])
+                mutate(report)
+                with self.assertRaisesRegex(ValueError, field):
+                    self.validation.check_report(report, self.bundle["independent"])
+
+    def test_exact_rates_keep_separate_denominators_and_c_d(self):
+        pairs = (("A", "E"), ("B", "C"), ("E", "A"), ("E", "D"), ("C", "C"))
+        metrics = self.validation.rates_from_pairs(pairs, enrolled=8)
+        self.assertEqual(metrics["relative_approval_rate"], "1/2")
+        self.assertEqual(metrics["relative_rejection_rate"], "1/2")
+        self.assertEqual(metrics["pending_on_approve_rate"], "1/2")
+        self.assertEqual(metrics["pending_on_reject_rate"], "1/2")
+        self.assertEqual(metrics["resolved_coverage"], "5/8")
+        only_approve = self.validation.rates_from_pairs((("A", "C"),), enrolled=2)
+        self.assertIsNone(only_approve["relative_approval_rate"])
+        self.assertIsNone(only_approve["pending_on_reject_rate"])
+
+    def test_exact_boundary_pass_empty_class_fail_and_no_all_pending_escape(self):
+        criteria = self.context.plan["validation_criteria"]
+        metrics = self.validation.rates_from_pairs((("A", "C"), ("B", "B"), ("E", "E")), enrolled=6)
+        result = self.validation.numeric_checks(metrics, "1/3", {
+            **criteria, "max_pending_on_approve_rate": "1/2", "max_mean_loss": "1/3",
+        }, minimum_met=True)
+        self.assertTrue(all(result.values()))
+        results = self.validation.numeric_checks(
+            self.validation.rates_from_pairs((("E", "D"),), enrolled=1),
+            "1", criteria, minimum_met=False,
+        )
+        self.assertFalse(results["minimum_met"])
+        self.assertFalse(results["pending_on_reject_rate"])
+        self.assertFalse(results["pending_on_approve_rate"])
+        self.assertFalse(results["relative_rejection_rate"])
+
+    def test_cluster_omission_counts_enrollment_not_only_resolved(self):
+        sensitivity = self.validation.cluster_sensitivity(
+            {"a": "cluster1", "b": "cluster1", "c": "cluster2", "x": "cluster2", "y": "cluster3"},
+            {"a": ("A", "C", "A"), "b": ("B", "B", "C"), "c": ("E", "E", "E")},
+        )
+        dropped = {row["omitted_cluster"]: row for row in sensitivity}
+        self.assertEqual(dropped["cluster1"]["remaining_enrolled"], 3)
+        self.assertIsNone(dropped["cluster1"]["candidate_rates"]["relative_rejection_rate"])
+        self.assertEqual(dropped["cluster2"]["remaining_enrolled"], 3)
+        self.assertEqual(dropped["cluster2"]["candidate_rates"]["resolved_coverage"], "2/3")
+        self.assertIsNone(dropped["cluster2"]["candidate_rates"]["pending_on_reject_rate"])
+        self.assertEqual(dropped["cluster3"]["baseline_rates"]["resolved_coverage"], "3/4")
+
+    def test_clis_are_built_in_constructed_only_and_never_authorizing(self):
+        cmd = [sys.executable, "-B", "-m", "engineering.irrm_m6_validation_replay"]
+        process = subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, encoding="utf-8")
+        output = json.loads(process.stdout)
+        self.assertEqual(output["mode"], "SYNTHETIC_TOOL_TEST")
+        self.assertEqual(output["release_status"], "NOT_AUTHORIZED")
+        self.assertEqual(output["real_cases"], 0)
+        self.assertEqual(output["real_reviewers"], 0)
+        self.assertFalse(output["parameter_lock_authorized"])
+        self.assertFalse(output["gj2_decided"])
+        self.assertFalse(output["gj3_decided"])
+        again = subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+        self.assertEqual(process.stdout.encode("utf-8"), again.stdout.replace(b"\r\n", b"\n"))
+        no_input = subprocess.run([*cmd, "--manifest", "private.json"], cwd=ROOT, capture_output=True)
+        self.assertNotEqual(no_input.returncode, 0)
