@@ -91,5 +91,23 @@ MAE 产品规划专文 `docs/governance/mae.md` 和科学验证战略专文 `doc
 | IRRM/sync-public-baseline → IRRM/dev | 13b19ab | 6bc60a7 | 9 |
 | ENG/sync-public-baseline → ENG/dev | bf75ec0 | 9bdd2fe | 5 |
 | RICM/sync-public-baseline → RICM/dev | d3c5612 | ae3254b | 12 |
+| CORE/sync-public-baseline → CORE/dev | 31d6d45 | c53bd7a | 6 |
+
+CORE 同步的公共数据树与冲突解析结果树采用单独精确锁；既有三条同步的公共基线锁保持不变。CORE 历史公共治理内容已进入现行主线，历史提交作为父历史保留，现行治理与测试完整取实时 main。
 
 来源必须是同仓开放非草稿 PR 的一笔签名合并提交，第一父为该模块固定目标基点、第二父为实时且已验收的 main。机器分别锁定唯一共同祖先、精确公共数据树、受审冲突解析数据树与实际试合并树；治理检查代码及分支管理文档取实时 main，治理测试除 IRRM 保留既有历史专项类外均取实时 main。保留所有模块独有研发对象、JIRRM 历史记录、331 项冻结原件、双平台及完整 MQG。若目标前移、公共数据树变化或任何父提交、结果对象不符，拒绝并另行复核。此规则只适用于各独立列明的真实同步，不放宽其他模块专属任务的 JIRRM 路径隔离，不替代实际签名及分支保护核验。
+
+
+## ENG 自主研究准入工具一次性公共共享
+
+经独立核验的 [PR #187](https://github.com/qingranawa/M-RIA/pull/187) 在 `ENG/dev@38bf038700f7eb18e16470fb5ebf17d665905768` 已完成工程集成。为让 IRRM、RICM、JIRRM 复用同一准入算术与证据筛查实现，仅开放同仓开放非草稿的 `ENG/share-autonomous-admission → main` 单次共享。共享源提交的唯一父为验收时实际最新 `main`；源须是基于该父的单笔签名提交，三个新增普通文件及真实试合并树均精确核验。
+
+| 路径 | 共享对象 |
+|---|---|
+| `engineering/autonomous_admission.py` | `dce20304f8c8376183d32a2df8ca88e82f67b3ed` |
+| `engineering/autonomous_admission_test.py` | `1a1c17adaa8f15437cda7d9757e323a740ce8b47` |
+| `research/ENG/docs/technical/autonomous-admission-evidence.md` | `ba7bfa709c74be172ee0d2ed44e53f80c3882b47` |
+
+前两项与已验收 ENG 原件完全相同。第三项原始 ENG 对象为 `64ec177ebf8645e6ea724832c24a7edeec5f09e9`；仅修正公共维护线的独立22项测试命令与历史 ENG 基线54项测试的归属，不改变工程证据。核对来源提交仍在实际 `ENG/dev` 历史、目标三个路径此前未出现、新增范围及所有其他叶对象不变。有其他变更、多笔源提交、目标前移、已有路径、非普通文件或源/试合并对象不符时拒绝。即使历史上共享后又删除文件，也不重新开放本路径。
+
+既有冻结原件、线上 LQC 与全部适用 MQG 检查保持不变，旧 ENG 账本及离线 LQC 不纳入本次公共共享。不触发正式软件发行，不将工作区形状或构造验证视为研究授权。共享生效后，各维护分支通过正常 `main → <模块>/dev` 同步；ENG 保留历史原件，先由普通模块文档对齐任务与公共适配文档一致，再同步公共基线。实际源签名、目标状态及远端质量验证须独立证明。
