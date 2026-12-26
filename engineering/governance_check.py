@@ -41,6 +41,17 @@ MODULE_PUBLIC_SYNC_RULES = {
         'd3c561297d8bf3e3d5d8df9f169e2c470ad54cdb', 'ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa',
         'a984c174647c5a155fba95b14e2e5bfdc81925db866ccb97e66d33c0a7e0dcdc', False),
 }
+# One-use export of the independently reviewed ENG #187 interface. No
+# ENG dev history, research ledger, offline LQC, or release is imported.
+ENG_ADMISSION_SHARE_ROUTE = ('ENG/share-autonomous-admission', 'main')
+ENG_ADMISSION_SOURCE = '38bf038700f7eb18e16470fb5ebf17d665905768'
+ENG_ADMISSION_DOC = 'research/ENG/docs/technical/autonomous-admission-evidence.md'
+ENG_ADMISSION_SOURCE_DOC = '64ec177ebf8645e6ea724832c24a7edeec5f09e9'
+ENG_ADMISSION_SHARE_BLOBS = {
+    'engineering/autonomous_admission.py': 'dce20304f8c8376183d32a2df8ca88e82f67b3ed',
+    'engineering/autonomous_admission_test.py': '1a1c17adaa8f15437cda7d9757e323a740ce8b47',
+    ENG_ADMISSION_DOC: 'ba7bfa709c74be172ee0d2ed44e53f80c3882b47',
+}
 JIRRM_DEV = 'JIRRM/dev'
 JIRRM_BOOTSTRAP_BRANCH = 'JIRRM/bootstrap-main'
 JIRRM_PUBLIC_SYNC_BRANCH = 'JIRRM/sync-public-baseline'
@@ -663,8 +674,12 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       exceptions=None, root=ROOT, same_repository=False, reviewed_entries_verified=False,
                       new_governance_documents_verified=False, mqg_ci_verified=False,
                       validation_main_sync_verified=False, v004_sync_verified=False, directory_migration_verified=False,
-                      jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False):
+                      jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False,
+                      eng_admission_share_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    if (head, base) == ENG_ADMISSION_SHARE_ROUTE:
+        return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                and eng_admission_share_verified is True and set(changed or ()) == set(ENG_ADMISSION_SHARE_BLOBS))
     if (head, base) in MODULE_PUBLIC_SYNC_RULES:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and bool(changed) and module_public_sync_verified is True)
@@ -1781,6 +1796,42 @@ def _module_public_sync_paths(root, event):
     return sorted(declared)
 
 
+def _eng_admission_share_paths(root, event):
+    pr = event['pull_request']
+    h, b = pr['head']['ref'], pr['base']['ref']
+    if ((h, b) != ENG_ADMISSION_SHARE_ROUTE or type(event.get('number')) is not int
+            or event['number'] <= 0 or pr.get('state') != 'open' or pr.get('draft') is not False
+            or os.environ.get('GITHUB_EVENT_NAME') != 'pull_request'
+            or not same_repository_pr(event, h, b, os.environ.get('GITHUB_REPOSITORY'))):
+        return []
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    latest = _gate_git(root, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    eng = _gate_git(root, 'rev-parse', '--verify', 'refs/remotes/origin/ENG/dev^{commit}').decode('ascii').strip()
+    paths = set(ENG_ADMISSION_SHARE_BLOBS)
+    if (base != latest or common != base or declared != paths or applied != paths
+            or _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split() != [head, base]
+            or not _jirrm_ancestor(root, ENG_ADMISSION_SOURCE, eng)):
+        return []
+    # Even if an admitted file is later deleted, do not reopen this one-use route.
+    if _gate_git(root, 'rev-list', '--full-history', '--max-count=1', base, '--', *sorted(paths)).strip():
+        return []
+    old, pinned, source, trial = [_gate_tree(root, sha) for sha in (base, ENG_ADMISSION_SOURCE, head, merge)]
+    if source != trial:
+        return []
+    for path, oid in ENG_ADMISSION_SHARE_BLOBS.items():
+        old_source = ENG_ADMISSION_SOURCE_DOC if path == ENG_ADMISSION_DOC else oid
+        if (path in old or pinned.get(path) != ('100644', 'blob', old_source)
+                or source.get(path) != ('100644', 'blob', oid)):
+            return []
+    # Directory tree objects naturally change when adding leaves. Every other
+    # leaf, including frozen entries and online LQC, must be bit-for-bit unchanged.
+    old_leaves = {p: v for p, v in old.items() if v[1] != 'tree'}
+    new_leaves = {p: v for p, v in source.items() if v[1] != 'tree'}
+    if {p for p in old_leaves.keys() | new_leaves.keys() if old_leaves.get(p) != new_leaves.get(p)} != paths:
+        return []
+    return sorted(paths)
+
+
 def _verified_full_only_entry_merge(root, event, paths):
     try:
         base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
@@ -2316,6 +2367,7 @@ def main():
     jirrm_route_verified = False
     jirrm_wrong_owner = False
     module_public_sync_verified = False
+    eng_admission_share_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
         args.head, args.base = os.environ.get('GITHUB_HEAD_REF'), os.environ.get('GITHUB_BASE_REF')
@@ -2369,7 +2421,13 @@ def main():
                 if governance_route:
                     args.changed = []  # An unverifiable graph cannot prove scope.
             jirrm_route = _jirrm_route_kind(args.head, args.base)
-            if (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
+            if (args.head, args.base) == ENG_ADMISSION_SHARE_ROUTE:
+                try:
+                    args.changed = _eng_admission_share_paths(ROOT, payload)
+                    eng_admission_share_verified = bool(args.changed)
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    args.changed = []
+            elif (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
                 try:
                     args.changed = _module_public_sync_paths(ROOT, payload)
                     module_public_sync_verified = bool(args.changed)
@@ -2420,7 +2478,7 @@ def main():
         if '.git' not in path.parts:
             errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified, eng_admission_share_verified=eng_admission_share_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     _print_diagnostic('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 

@@ -3223,5 +3223,111 @@ class JirrmRouteTest(unittest.TestCase):
         event,merge=self.event(release,head,g.JIRRM_DEV,'release/v0.0.5')
         self.assertEqual(self.evaluate(event,merge),[])
 
+class EngAdmissionShareExactTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.git('init', '-q')
+        self.git('config', 'user.name', 'Synthetic fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.git('config', 'core.autocrlf', 'false')
+        self.git('commit', '--allow-empty', '-qm', 'main')
+        self.base = self.git('rev-parse', 'HEAD')
+        self.git('update-ref', 'refs/remotes/origin/main', self.base)
+        self.paths = sorted(g.ENG_ADMISSION_SHARE_BLOBS)
+        for path in self.paths:
+            self.write(path, ('ENG original '+path+'\n'))
+        self.git('commit', '-qm', 'ENG originals')
+        self.eng = self.git('rev-parse', 'HEAD')
+        self.git('update-ref', 'refs/remotes/origin/ENG/dev', self.eng)
+        self.original_doc = self.git('rev-parse', self.eng+':'+g.ENG_ADMISSION_DOC)
+        self.git('checkout', '--detach', '-f', '-q', self.base)
+        for path in self.paths:
+            content = ('Public adapted doc\n' if path == g.ENG_ADMISSION_DOC else 'ENG original '+path+'\n')
+            self.write(path, content)
+        self.git('commit', '-qm', 'exact share')
+        self.head = self.git('rev-parse', 'HEAD')
+        self.tree = self.git('rev-parse', self.head+'^{tree}')
+        self.blobs = {p: self.git('rev-parse', self.head+':'+p) for p in self.paths}
+        self.repo = {'id': 123, 'full_name': 'fixture/test'}
+
+    def git(self, *args):
+        return subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True,
+                              text=True, timeout=20).stdout.strip()
+
+    def write(self, path, content):
+        target = self.root/path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content.encode('utf-8'))
+        self.git('add', '--', path)
+
+    def commit(self, tree, *parents):
+        return self.git('commit-tree', tree, *[a for p in parents for a in ('-p', p)], '-m', 'local fixture')
+
+    def evaluate(self, base=None, head=None, trial=None, *, draft=False, fork=False,
+                 event_name='pull_request', source=None, target=None):
+        base, head = base or self.base, head or self.head
+        source, target = source or g.ENG_ADMISSION_SHARE_ROUTE[0], target or g.ENG_ADMISSION_SHARE_ROUTE[1]
+        trial = trial or self.commit(self.git('rev-parse', head+'^{tree}'), base, head)
+        self.git('checkout', '--detach', '-f', '-q', trial)
+        event = {'number': 800, 'repository': self.repo, 'pull_request': {'state': 'open', 'draft': draft,
+            'base': {'sha': base, 'ref': target, 'repo': dict(self.repo)},
+            'head': {'sha': head, 'ref': source, 'repo': dict(self.repo, id=124 if fork else 123)}}}
+        env = {'GITHUB_SHA': trial, 'GITHUB_REPOSITORY': self.repo['full_name'], 'GITHUB_EVENT_NAME': event_name}
+        with patch.dict(os.environ, env), patch.object(g, 'ENG_ADMISSION_SOURCE', self.eng), \
+             patch.object(g, 'ENG_ADMISSION_SOURCE_DOC', self.original_doc), \
+             patch.object(g, 'ENG_ADMISSION_SHARE_BLOBS', self.blobs):
+            return g._eng_admission_share_paths(self.root, event)
+
+    def variant(self, path, value=None, mode=None):
+        self.git('checkout', '--detach', '-f', '-q', self.head)
+        if value is not None:
+            self.write(path, value)
+        if mode is not None:
+            oid = self.git('rev-parse', self.head+':'+path)
+            self.git('update-index', '--cacheinfo', mode+','+oid+','+path)
+        return self.commit(self.git('write-tree'), self.base)
+
+    def test_exact_route_and_single_commit(self):
+        self.assertEqual(self.evaluate(), self.paths)
+        args = {'pr': 800, 'state': 'open', 'same_repository': True, 'changed': self.paths}
+        self.assertFalse(g.valid_branch_path(*g.ENG_ADMISSION_SHARE_ROUTE, **args))
+        self.assertTrue(g.valid_branch_path(*g.ENG_ADMISSION_SHARE_ROUTE, **args, eng_admission_share_verified=True))
+        self.assertFalse(g.valid_branch_path(*g.ENG_ADMISSION_SHARE_ROUTE, **(args | {'changed': self.paths+["other"]}),eng_admission_share_verified=True))
+        self.assertEqual(self.evaluate(head=self.commit(self.tree,self.head)), [])
+        self.assertEqual(self.evaluate(head=self.commit(self.tree,self.eng,self.base)), [])
+
+    def test_wrong_scope_and_blobs_or_modes(self):
+        for extra in ('engineering/autonomous_research.py', 'engineering/lqc/lqc.py', '.github/workflows/mqg-lqc.yml', 'research/JIRRM/forbidden.md'):
+            self.assertEqual(self.evaluate(head=self.variant(extra,'forbidden\n')), [])
+        self.assertEqual(self.evaluate(head=self.variant(self.paths[0], 'tampered\n')), [])
+        self.assertEqual(self.evaluate(head=self.variant(self.paths[0], mode='100755')), [])
+        self.assertEqual(self.evaluate(head=self.variant(g.ENG_ADMISSION_DOC, 'wrong doc\n')), [])
+        self.git('checkout', '--detach', '-f', '-q', self.head)
+        self.write('outside.txt', 'trial only\n')
+        altered = self.commit(self.git('write-tree'), self.base, self.head)
+        self.assertEqual(self.evaluate(trial=altered), [])
+
+    def test_authenticated_and_latest_actual_refs(self):
+        for kw in ({'draft':True},{'fork':True},{'event_name':'push'},{'source':'ENG/other'},{'target':'ENG/dev'}):
+            self.assertEqual(self.evaluate(**kw), [])
+        self.git('update-ref','refs/remotes/origin/main',self.eng)
+        self.assertEqual(self.evaluate(), [])
+        self.git('update-ref','refs/remotes/origin/main',self.base)
+        self.git('update-ref','refs/remotes/origin/ENG/dev',self.base)
+        self.assertEqual(self.evaluate(), [])
+
+    def test_historical_add_delete_does_not_reopen_one_use(self):
+        self.git('checkout', '--detach', '-f', '-q', self.head)
+        self.git('rm', '--', *self.paths)
+        self.git('commit', '-qm', 'deleted previously shared paths')
+        retired = self.git('rev-parse','HEAD')
+        self.git('update-ref','refs/remotes/origin/main',retired)
+        reopened = self.commit(self.tree, retired)
+        self.assertEqual(self.evaluate(base=retired, head=reopened), [])
+
+
 if __name__ == '__main__':
     unittest.main()
