@@ -116,6 +116,11 @@ REVIEWED_GOVERNANCE_CONTENT_BLOBS = {
     'docs/strategy.md': ('2165a7d5ee3f405879fb33ac6b38cf593cb75d38',
                          '48f0e5a45db2d4bf7c841c7ad71b943cc6f4b38b'),
 }
+# Independently reviewed root Agent identity instructions. One-time exact
+# introduction on the ordinary, full governance integration path.
+REVIEWED_AGENTS_IDENTITY_BLOBS = {
+    'AGENTS.md': (None, 'd712420e42f5b04ae0e6d89c99f16ab162cebfdb'),
+}
 # Exact conditional approval record, reviewed independently of this rule change.
 # 71213307a9c7026e8cdbe860ea3620a6ad3cb902 records the owner's decision,
 # not RICM research activation. The two groups may not be combined or reused.
@@ -178,7 +183,8 @@ def _prospective_record_scopes():
 
 
 def _signed_one_use_scope(scope):
-    return (scope is REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS
+    return (scope is REVIEWED_AGENTS_IDENTITY_BLOBS
+            or scope is REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS
             or any(scope is item for item in _prospective_record_scopes()))
 
 
@@ -211,14 +217,16 @@ RESEARCH_VALIDATION_DIRECTORY = 'engineering/research_validation/'
 def _full_only_governance_entry_paths():
     # Existing ordinary registry and contribution-guide paths remain ordinary
     # when no exact-group-only path is involved.
-    return ((set(REVIEWED_GOVERNANCE_CONTENT_BLOBS) - {'CONTRIBUTING.md'})
+    return (set(REVIEWED_AGENTS_IDENTITY_BLOBS)
+            | (set(REVIEWED_GOVERNANCE_CONTENT_BLOBS) - {'CONTRIBUTING.md'})
             | (set(REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS) - {'engineering/governance_registry.json'})
             | (set(REVIEWED_PROSPECTIVE_RECORD_BLOBS) - {'governance/governance_registry.json'}))
 
 
 def _reviewed_governance_scopes(paths):
     paths = set(paths)
-    return tuple(scope for scope in (REVIEWED_GOVERNANCE_CONTENT_BLOBS,
+    return tuple(scope for scope in (REVIEWED_AGENTS_IDENTITY_BLOBS,
+                                     REVIEWED_GOVERNANCE_CONTENT_BLOBS,
                                      REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS,
                                      *_prospective_record_scopes())
                  if paths == scope.keys())
@@ -734,6 +742,12 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False,
                       eng_admission_share_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
+    # Root identity instructions must first enter main via the exact reviewed
+    # governance route, not a generic release or unrelated direct-main route.
+    # Subsequent public main->dev synchronization retains its existing policy.
+    if (base == 'main' and head != GOVERNANCE_DOCUMENTATION_HEAD
+            and changed is not None and set(changed) & REVIEWED_AGENTS_IDENTITY_BLOBS.keys()):
+        return False
     if (head, base) == ENG_ADMISSION_SHARE_ROUTE:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and eng_admission_share_verified is True and set(changed or ()) == set(ENG_ADMISSION_SHARE_BLOBS))
@@ -1263,6 +1277,12 @@ def _matches_full_only_governance_entries(root, base, head, merge, common, decla
     scope = scopes[0]
     if _signed_one_use_scope(scope) and _ricm_record_consumed(root, base, scope):
         return False
+    if scope is REVIEWED_AGENTS_IDENTITY_BLOBS:
+        # Only an independently reviewed single signed addition, replayed
+        # directly on the trusted latest governance target.
+        if (common != base or _gate_git(root, 'rev-list', '--parents', '-n', '1',
+                                       head).decode('ascii').split() != [head, base]):
+            return False
     if scope is REVIEWED_PROSPECTIVE_REVISION_BLOBS:
         # A revision lock may never replace or bypass the original record.
         values = _prospective_revision_values(root, scope)
@@ -2321,6 +2341,9 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
                 and modified - GOVERNANCE_INTEGRATION_FILES
                 and _reviewed_governance_scope(modified) is None):
             raise ValueError('跨目录治理变更须匹配父级已登记的目录迁移精确范围')
+        if (_source_history_touches_paths(root, common, head_sha, REVIEWED_AGENTS_IDENTITY_BLOBS)
+                and _reviewed_governance_scope(modified) is not REVIEWED_AGENTS_IDENTITY_BLOBS):
+            raise ValueError('AGENTS.md 源历史须通过独立一次性精确登记，不得撤回后改走普通治理')
         if (_source_history_touches_ricm(root, common, head_sha)
                 and _reviewed_governance_scope(modified) is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS):
             raise ValueError('RICM 专用路径源历史必须通过一次性精确登记，不得撤回后改走普通治理')
@@ -2577,11 +2600,14 @@ def main():
                     if not v004_sync_verified:
                         args.changed = []
                 if governance_route and not directory_migration_verified:
+                    agents_history = _source_history_touches_paths(
+                        ROOT, common, head, REVIEWED_AGENTS_IDENTITY_BLOBS)
                     ricm_history = _source_history_touches_ricm(ROOT, common, head)
                     prospective_history = _prospective_record_touched(ROOT, common, head, base, merge)
-                    if ((ricm_history and _reviewed_governance_scope(touched) is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS)
+                    if ((agents_history and _reviewed_governance_scope(touched) is not REVIEWED_AGENTS_IDENTITY_BLOBS)
+                            or (ricm_history and _reviewed_governance_scope(touched) is not REVIEWED_RICM_CONDITIONAL_RECORD_BLOBS)
                             or (prospective_history and _reviewed_governance_scope(touched) is not REVIEWED_PROSPECTIVE_RECORD_BLOBS)):
-                        args.changed = []  # A net ordinary diff cannot hide withdrawn RICM-specific edits.
+                        args.changed = []  # A net ordinary diff cannot hide withdrawn exact-scope edits.
                     elif touched & _full_only_governance_entry_paths():
                         args.changed = sorted(touched)
                         reviewed_entries_verified = same_repository and _verified_full_only_entry_merge(

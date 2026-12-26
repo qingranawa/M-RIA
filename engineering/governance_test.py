@@ -143,6 +143,27 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('ci/identity', 'main', pr=901, state='open',
                                              same_repository=True, changed=['.mailmap']))
 
+    def test_agents_identity_is_one_exact_signed_full_route(self):
+        path = 'AGENTS.md'
+        self.assertEqual(g.REVIEWED_AGENTS_IDENTITY_BLOBS,
+                         {path: (None, 'd712420e42f5b04ae0e6d89c99f16ab162cebfdb')})
+        self.assertNotIn(path, g.GOVERNANCE_INTEGRATION_FILES)
+        self.assertNotIn(path, g.GOVERNANCE_DOCUMENTATION_FILES)
+        proof = dict(pr=300, state='open', same_repository=True, reviewed_entries_verified=True)
+        self.assertTrue(g.valid_branch_path('governance/integration', 'main', changed=[path], **proof))
+        for head, base in (('CORE/dev', 'governance/integration'),
+                           ('CORE/identity', 'main'), ('ci/identity', 'main'),
+                           ('release/v9.9.9', 'main')):
+            self.assertFalse(g.valid_branch_path(head, base, changed=[path], **proof))
+        self.assertTrue(g.valid_branch_path('main', 'CORE/dev', changed=[path], **proof))
+        for variant in ([path, 'engineering/governance_check.py'], [path, 'CONTRIBUTING.md'],
+                        [path + '.bak'], ['docs/' + path]):
+            self.assertFalse(g.valid_branch_path('governance/integration', 'main', changed=variant, **proof))
+        for wrong in ({'same_repository': False}, {'state': 'closed'}, {'pr': 0},
+                      {'reviewed_entries_verified': False}):
+            self.assertFalse(g.valid_branch_path('governance/integration', 'main', changed=[path],
+                                                 **(proof | wrong)))
+
     def test_documentation_index_is_exact_governance_path(self):
         doc = 'docs/README.md'
         proof = dict(pr=201, state='open', same_repository=True,
@@ -1923,6 +1944,85 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
             trees[path_tree].pop(path)
         trees['head'].pop(path)
         self.assertFalse(result())
+
+    def test_agents_identity_trusted_gate_requires_exact_blob_and_verified_signature(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        self.write(doc, '# Synthetic agent identity instructions\n')
+        self.commit()
+        scope = {doc: (None, self.git('rev-parse', 'HEAD:' + doc))}
+        self.bind()
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+            result = self.evaluate()
+            self.assertEqual((result['lane'], result['verified_commits']), ('full', 1), result)
+            self.assertEqual(self.evaluate(read_commit=lambda sha: {
+                'sha': sha, 'commit': {'verification': {'verified': False, 'reason': 'unsigned'}}
+            })['lane'], 'blocked')
+            self.assertEqual(self.evaluate(read_commit=None)['lane'], 'blocked')
+            self.git('checkout', '-q', '--detach', self.merge)
+            with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+                self.assertTrue(g._verified_full_only_entry_merge(self.root, self.event, [doc]))
+                self.event['pull_request']['draft'] = True
+                self.assertFalse(g._verified_full_only_entry_merge(self.root, self.event, [doc]))
+                self.event['pull_request']['draft'] = False
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', {doc: (None, 'a' * 40)}):
+            self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_agents_identity_rejects_nonplain_extra_parent_and_withdrawn_history(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        for variant in ('mode', 'extra', 'multi', 'withdrawn'):
+            with self.subTest(variant=variant):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                fixture.write(doc, '# Synthetic agent instructions\n')
+                fixture.commit()
+                scope = {doc: (None, fixture.git('rev-parse', 'HEAD:' + doc))}
+                if variant == 'mode':
+                    fixture.git('config', 'core.filemode', 'false')
+                    fixture.git('update-index', '--chmod=+x', doc)
+                    fixture.git('commit', '-qm', 'fixture mode')
+                elif variant == 'extra':
+                    fixture.write(fixture.FROZEN, '# Unapproved frozen change\n')
+                    fixture.commit()
+                elif variant == 'multi':
+                    fixture.git('commit', '--allow-empty', '-qm', 'fixture extra commit')
+                else:
+                    fixture.git('rm', doc)
+                    fixture.write(fixture.DOC, '# Ordinary doc change after withdrawal\n')
+                    fixture.commit()
+                fixture.bind()
+                with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+                    self.assertEqual(fixture.evaluate()['lane'], 'blocked')
+                    if variant == 'withdrawn':
+                        common, _, _ = g._trial_merge_changes(fixture.root, fixture.base, fixture.head, fixture.merge)
+                        self.assertTrue(g._source_history_touches_paths(
+                            fixture.root, common, fixture.head, scope))
+
+    def test_agents_identity_consumed_history_cannot_reopen_after_removal(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        self.write(doc, '# Synthetic agent identity instructions\n')
+        self.commit()
+        scope = {doc: (None, self.git('rev-parse', 'HEAD:' + doc))}
+        self.bind()
+        old_tree = self.git('rev-parse', self.base + '^{tree}')
+        new_tree = self.git('rev-parse', self.head + '^{tree}')
+        def commit(tree, *parents):
+            return self.git('commit-tree', tree, *[word for parent in parents for word in ('-p', parent)],
+                            '-m', 'fixture history')
+        def verify(target):
+            head = commit(new_tree, target)
+            trial = commit(new_tree, target, head)
+            common, declared, applied = g._trial_merge_changes(self.root, target, head, trial)
+            return g._matches_full_only_governance_entries(
+                self.root, target, head, trial, common, declared, applied)
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+            self.assertTrue(verify(self.base))
+            removed = commit(old_tree, self.merge)
+            self.assertFalse(verify(removed))
+            self.assertFalse(verify(commit(old_tree, self.base, self.merge)))
 
     def test_new_governance_actual_nonplain_document_blocks_instead_of_falling_back(self):
         doc = 'docs/governance/research-validation.md'
