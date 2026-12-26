@@ -36,6 +36,7 @@ MODULE_PUBLIC_SYNC_RULES = {
 }
 JIRRM_DEV = 'JIRRM/dev'
 JIRRM_BOOTSTRAP_BRANCH = 'JIRRM/bootstrap-main'
+JIRRM_PUBLIC_SYNC_BRANCH = 'JIRRM/sync-public-baseline'
 # Independent exact tree locks for the first public synchronization.
 # The three live policy paths are verified against actual main separately.
 JIRRM_BOOTSTRAP_PUBLIC_DIGEST = '7eff400d9a5067e5188e61e7317a1404351c1f0b10e1bd84bad295dde650b036'
@@ -613,6 +614,8 @@ def _jirrm_legacy_task_ref(ref):
 def _jirrm_route_kind(head, base):
     if head == JIRRM_BOOTSTRAP_BRANCH:
         return 'bootstrap' if base == JIRRM_DEV else 'deny'
+    if head == JIRRM_PUBLIC_SYNC_BRANCH:
+        return 'sync-merge' if base == JIRRM_DEV else 'deny'
     if (head, base) == ('main', JIRRM_DEV):
         return 'sync'
     if head != JIRRM_DEV and re.fullmatch(r'(?:JIRRM|JR0[1-6])/[^/\s]+', head) and base == JIRRM_DEV:
@@ -671,9 +674,9 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
             return False
         if route == 'bootstrap' and JIRRM_CUTOVER_ANCHOR is not None:
             return False
-        if route in {'module', 'release'} and not re.fullmatch(r'[0-9a-f]{40}', JIRRM_CUTOVER_ANCHOR or ''):
+        if route in {'module', 'release', 'sync-merge'} and not re.fullmatch(r'[0-9a-f]{40}', JIRRM_CUTOVER_ANCHOR or ''):
             return False
-        return all(_jirrm_safe_path(p, '' if route in {'sync', 'bootstrap'} else JIRRM_DIRECTORY) for p in changed)
+        return all(_jirrm_safe_path(p, '' if route in {'sync', 'bootstrap', 'sync-merge'} else JIRRM_DIRECTORY) for p in changed)
     if jirrm_wrong_owner or (_other_module_task_route(head, base)
             and changed and any(_jirrm_touched_path(p) for p in changed)):
         return False
@@ -1605,6 +1608,52 @@ def _jirrm_retained_test_sync(root, base, head, merge, common, declared, applied
         return False
 
 
+def _jirrm_public_sync_merge_paths(root, event, research_anchor, public_anchor, governance_anchor, cutover_anchor):
+    # Strict up-to-date protection cannot merge a public main ref directly
+    # when the protected module contains unique history. Use a single clean
+    # two-parent source merge rooted in the actual latest protected target.
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    latest = _gate_git(root, 'rev-parse', '--verify',
+                       'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    target = _gate_git(root, 'rev-parse', '--verify',
+                       'refs/remotes/origin/JIRRM/dev^{commit}').decode('ascii').strip()
+    if (base != target or common != base or not declared or declared != applied
+            or not _jirrm_ancestor(root, research_anchor, base)
+            or not all(_jirrm_ancestor(root, anchor, latest)
+                       for anchor in (public_anchor, governance_anchor, cutover_anchor))
+            or _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split()
+                != [head, base, latest]):
+        return []
+    # Head itself is the exact candidate auto-merge, not a guessed diff.
+    try:
+        auto = _gate_git(root, 'merge-tree', '--write-tree', base, latest).decode('ascii').strip()
+        if (not re.fullmatch(r'[0-9a-f]{40}', auto)
+                or any(_gate_git(root, 'rev-parse', sha + '^{tree}').decode('ascii').strip() != auto
+                       for sha in (head, merge))):
+            return []
+        public_common, public_declared, public_applied = _trial_merge_changes(root, base, latest, head)
+        if (not all(_jirrm_ancestor(root, anchor, public_common)
+                    for anchor in (public_anchor, governance_anchor))
+                or public_applied != applied or not public_applied <= public_declared):
+            return []
+        pubtrees = [_gate_tree(root, sha) for sha in (public_common, base, latest, head)]
+        test = 'engineering/governance_test.py'
+        differs = any(pubtrees[-2].get(p) != pubtrees[-1].get(p) for p in public_declared)
+        if test in public_declared:
+            if not _jirrm_retained_test_sync(root, base, latest, head, public_common,
+                                             public_declared, public_applied, pubtrees,
+                                             research_anchor, public_anchor, governance_anchor, cutover_anchor):
+                return []
+        elif differs:
+            return []
+        if (not all(_jirrm_plain_scope(tree, public_declared | public_applied) for tree in pubtrees)
+                or not _jirrm_source_history_ok(root, base, latest, '')):
+            return []
+        return sorted(applied)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
 def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
                     governance_anchor=None, cutover_anchor=None):
     research_anchor = JIRRM_RESEARCH_ANCHOR if research_anchor is None else research_anchor
@@ -1622,6 +1671,9 @@ def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
     if route == 'bootstrap':
         return _jirrm_bootstrap_paths(root, event, research_anchor, public_anchor,
                                       governance_anchor, cutover_anchor)
+    if route == 'sync-merge':
+        return _jirrm_public_sync_merge_paths(root, event, research_anchor, public_anchor,
+                                             governance_anchor, cutover_anchor)
     if route == 'release':
         base, head, merge, applied = _jirrm_release_pr_changes(root, event)
         touched = applied
