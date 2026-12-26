@@ -2995,6 +2995,8 @@ class JirrmRouteTest(unittest.TestCase):
         document = 'governance/branch-management.md'
         marker = "if __name__ " + "== '__main__':\n    pass\n"
         retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        core = ('CORE/sync-public-baseline', 'CORE/dev')
+        self.assertEqual(set(g.MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS), {core})
         for route, original_lock in g.MODULE_PUBLIC_SYNC_RULES.items():
             with self.subTest(route=route):
                 retain = original_lock[-1]
@@ -3019,11 +3021,19 @@ class JirrmRouteTest(unittest.TestCase):
                     env={'GITHUB_SHA':merge,'GITHUB_REPOSITORY':self.repo['full_name'],'GITHUB_EVENT_NAME':'pull_request'}
                     with patch.dict(os.environ,env):
                         return g._module_public_sync_paths(self.root,event)
+                route_digests = {route:pd} if route == core else {}
+                shared_digest = '0'*64 if route == core else pd
                 with patch.object(g,'MODULE_PUBLIC_SYNC_RULES',{route:lock}), \
                      patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_ANCHOR',self.approval), \
-                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGEST',pd):
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGEST',shared_digest), \
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS',route_digests):
                     paths=proof(event,merge)
                     self.assertIn(self.MODULE,paths)
+                    if route == core:
+                        # A matching shared digest cannot bypass the CORE-specific lock.
+                        with patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGEST',pd), \
+                             patch.dict(g.MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS,{route:'0'*64}):
+                            self.assertEqual(proof(event,merge),[])
                     args={'pr':800,'state':'open','changed':paths,'same_repository':True}
                     self.assertTrue(g.valid_branch_path(*route,**args,module_public_sync_verified=True))
                     self.assertFalse(g.valid_branch_path(*route,**args))
