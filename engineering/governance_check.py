@@ -51,7 +51,7 @@ JIRRM_PUBLIC_ANCHOR = '6ffaa31e81a996f3d9b2dad1f821ed16edaec77e'
 JIRRM_GOVERNANCE_ANCHOR = '800ce07326e8bf82bb3ef11357e092719ac17147'
 # A separate signed cutover record is bound only after real branch protection
 # and MQG validation. Until then the narrow verified legacy route remains.
-JIRRM_CUTOVER_ANCHOR = None
+JIRRM_CUTOVER_ANCHOR = '8e7bda95eb8e33409e5ad949a235db49ba60de3c'
 JIRRM_DIRECTORY = 'research/JIRRM/'
 JIRRM_LEGACY_DIRECTORY = 'modules/IRRM/extensions/JIRRM/'
 JIRRM_HISTORY_LIMIT = 100
