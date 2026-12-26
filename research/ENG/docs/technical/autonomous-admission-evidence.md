@@ -26,7 +26,7 @@
 
 `engineering.autonomous_admission` 是独立的工程算术和证据清单工具，不自动授予授权，不直接调度任务，不写入真实预算。`latest_exit_ns` 使用正有理数精确计算，锁定最晚退出 `min(t_start + floor(e/f) × 10^9, t_global)`。`ceiling_charge_seconds` 对可信活动窗口或经事前核验的保守全窗上界作 `ceil(f × ns/10^9)`。拒绝零因子、零预留、无正长度时窗、浮点及布尔伪整数。示例 `e=5、f=3/2` 最晚3秒，而2秒加1纳秒计为4等效秒。
 
-`inventory` 校核六角色额度和与总池相等、席位及计量通道不复用、每角色合计预留上限、每席的截止，并产生完整席位/角色分配的确定性摘要。它并非事务内原子预留，旧账本仍须独立完成该动作；它也不校验上传证据是否由可信外部主体作出。即使输入完整，在当前能力下也只输出 `AWAIT_EXTERNAL_VERIFICATION`，`dispatch_authorized=false`、`factor_verified=false`、`hard_stop_verified=false`。缺一项输出 `BLOCKED_MISSING_EVIDENCE`；该结果不改变现行准入。
+`inventory` 仅校核一份六角色席位计划，不负责多任务序列的动态调度。每角色只能有一个独立席位、每会话及计量通道为规范 ASCII 标识且不接受大小写别名或首尾空白，所有席位必须共享同一全局硬截止。每角色预留上限与总池一致，并产生完整席位/角色分配的确定性摘要。缺席位时明确为 `BLOCKED_MISSING_SEATS`，提供缺席角色清单，即使已有证据也不能进入完整状态。它并非事务内原子预留，旧账本仍须独立完成该动作；它也不校验上传证据是否由可信外部主体作出。即使输入完整，在当前能力下也只输出 `AWAIT_EXTERNAL_VERIFICATION`，`dispatch_authorized=false`、`factor_verified=false`、`hard_stop_verified=false`。缺一项输出 `BLOCKED_MISSING_EVIDENCE`；该结果不改变现行准入。
 
 启动前应分别锁定授权、确切协议、每席 f 依据、实际会话绑定、原子预算预留、计时来源、硬停止机制和验证依据、角色与信息隔离计划、输入版本。开始/活动/终止原件、实际输出、封存初稿、独立复算及分歧属于运行中或退出后原件，不能要求在未执行时预先伪造。`inventory` 的时刻字段仅用于构造计算，正式流程需在实际派发边界独立绑定真实 UTC 与全局期限。每席能力原件应签验并与分配摘要绑定，避免只给一个无归属因子或任意回执。`settle` 实际加权计量需要新的工程账本版本和迁移验证，不用当前 v1 未加权秒数冒充充足。
 
@@ -48,4 +48,4 @@ python -m engineering.autonomous_admission
 python -m engineering.autonomous_admission --mac-containment
 ```
 
-实际本机两种模式各 47/47 工程测试通过，包括截止、分数因子、角色上限、正确分离事后材料、所有资料形状完整仍不启动、新旧原子预算及本机受控停止夹具。启动资格仍为待实际能力核验，未发生科学启动或预算变更。
+实际本机两种模式各 54/54 工程测试通过，包括截止、分数因子、角色上限、正确分离事后材料、所有资料形状完整仍不启动、新旧原子预算及本机受控停止夹具。启动资格仍为待实际能力核验，未发生科学启动或预算变更。

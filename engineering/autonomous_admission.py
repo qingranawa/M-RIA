@@ -9,12 +9,14 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import math
+import re
 import signal
 import subprocess
 import sys
 import time
 
 NS = 1_000_000_000
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}", re.ASCII)
 ROLES = frozenset({"execution", "evidence", "mathematics", "adversarial", "final", "coordination"})
 PRE_DISPATCH = frozenset({"authority", "protocol", "factor", "actual-session", "atomic-reservation", "clock-origin", "termination-guarantee", "isolation", "input-lock"})
 POST_EXECUTION = frozenset({"start", "activity", "termination", "output", "sealed-drafts", "independent-reproduction", "review-disagreement"})
@@ -53,7 +55,7 @@ def ceiling_charge_seconds(duration_ns, factor_numerator, factor_denominator):
 
 
 def inventory(*, role_caps, total_cap, seats, evidence):
-    """Validate shape and aggregate caps; leave actual capabilities unverified.
+    """Validate one six-role seat plan and caps; leave actual capabilities unverified.
 
     No transition is performed. `evidence` values are raw bytes, not approvals.
     Start/activity/termination/drafts are later evidence, never pre-start claims.
@@ -64,20 +66,26 @@ def inventory(*, role_caps, total_cap, seats, evidence):
     total = _int(total_cap, positive=True)
     if sum(caps.values()) != total:
         raise AdmissionError("role caps and shared pool inconsistent")
-    if type(seats) is not list or not seats:
-        raise AdmissionError("seat assignments required")
+    if type(seats) is not list:
+        raise AdmissionError("seat assignment list required")
     by_role = {r: 0 for r in ROLES}
-    sessions, lanes, deadlines = set(), set(), []
+    sessions, lanes, assigned_roles, global_exits, deadlines = set(), set(), set(), set(), []
     for seat in seats:
         if type(seat) is not dict or set(seat) != {"role", "session", "lane", "reserve", "factor_numerator", "factor_denominator", "start_ns", "global_exit_ns"}:
             raise AdmissionError("unexpected or missing seat fields")
         role, session, lane = seat["role"], seat["session"], seat["lane"]
-        if type(role) is not str or role not in ROLES or type(session) is not str or not session or type(lane) is not str or not lane:
-            raise AdmissionError("invalid role/session/lane")
-        if session in sessions or lane in lanes:
-            raise AdmissionError("concurrent role/session or meter lane reuse")
-        sessions.add(session)
-        lanes.add(lane)
+        if (type(role) is not str or role not in ROLES or type(session) is not str or not _ID.fullmatch(session)
+                or type(lane) is not str or not _ID.fullmatch(lane)):
+            raise AdmissionError("invalid role/session/lane identifier")
+        session_key, lane_key = session.casefold(), lane.casefold()
+        if role in assigned_roles or session_key in sessions or lane_key in lanes:
+            raise AdmissionError("role/session or meter lane reuse")
+        assigned_roles.add(role)
+        sessions.add(session_key)
+        lanes.add(lane_key)
+        global_exits.add(_int(seat["global_exit_ns"]))
+        if len(global_exits) != 1:
+            raise AdmissionError("inconsistent global exit lock")
         e = _int(seat["reserve"], positive=True)
         by_role[role] += e
         deadline = latest_exit_ns(seat["start_ns"], e, seat["factor_numerator"], seat["factor_denominator"], seat["global_exit_ns"])
@@ -87,14 +95,17 @@ def inventory(*, role_caps, total_cap, seats, evidence):
     if type(evidence) is not dict or set(evidence) - PRE_DISPATCH or any(type(v) is not bytes or not v for v in evidence.values()):
         raise AdmissionError("only pre-dispatch evidence bytes allowed")
     missing = sorted(PRE_DISPATCH - evidence.keys())
+    missing_roles = sorted(ROLES - assigned_roles)
     locked_shape = {"seat_deadlines": sorted(deadlines, key=lambda s: s["session"]), "role_caps": caps, "total_cap": total}
     shape_sha = sha256(json.dumps(locked_shape, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")).hexdigest()
-    return {"scope": "engineering-fixture-only", "status": "BLOCKED_MISSING_EVIDENCE" if missing else "AWAIT_EXTERNAL_VERIFICATION",
+    status = ("BLOCKED_MISSING_SEATS" if missing_roles else
+              "BLOCKED_MISSING_EVIDENCE" if missing else "AWAIT_EXTERNAL_VERIFICATION")
+    return {"scope": "engineering-fixture-only", "status": status,
             "dispatch_authorized": False, "atomic_reservation_performed": False,
             "factor_verified": False, "hard_stop_verified": False, "role_isolation_verified": False,
             "role_reserved_shape_seconds": by_role, "pool_reserved_shape_seconds": sum(by_role.values()),
             "seat_deadlines_shape": locked_shape["seat_deadlines"], "allocation_shape_sha256": shape_sha,
-            "missing_pre_dispatch": missing, "pre_dispatch_sha256": {k: sha256(v).hexdigest() for k, v in sorted(evidence.items())},
+            "missing_roles": missing_roles, "missing_pre_dispatch": missing, "pre_dispatch_sha256": {k: sha256(v).hexdigest() for k, v in sorted(evidence.items())},
             "post_execution_evidence_not_required_now": sorted(POST_EXECUTION)}
 
 
