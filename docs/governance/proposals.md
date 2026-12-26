@@ -1,28 +1,7 @@
 # 研究提案登记册
 
-历史 IRRM 编号保留，不为 RP-001 至 RP-006 虚构新的流水号。具体版本、范围和裁定见[审议状态](../../reviews/STATUS.md)及各原始目录。
-
-| 原编号 | 系列 | 原始入口 | 当前状态与已裁定范围 |
-|---|---|---|---|
-| RP-001 Rev.3 | IRRM | [原材料](../../proposals/RP-001/Rev.3/) | G1 决策规范与抽象逻辑 |
-| RP-002 v0.2 | IRRM | [原材料](../../proposals/RP-002/v0.2/) | 候选构念与四臂试评 |
-| RP-003 v0.2 | IRRM | [原材料](../../proposals/RP-003/v0.2/) | 候选测量及构造用例 |
-| RP-004 v0.3 | IRRM | [原材料](../../proposals/RP-004/v0.3/) | 候选引擎及构造用例 |
-| RP-005 v0.4 | IRRM | [原材料](../../proposals/RP-005/v0.4/) | M5-P 协议与工具构造复验 |
-| RP-006 v0.2 | IRRM | [原材料](../../proposals/RP-006/v0.2/) | 联合方案及工具构造复验 |
-| RP-007 v0.3 | JR / R-JR01-001 | [原始包与勘误包归档](../../proposals/RP-007/v0.3/)；[独立理论复核报告](../../modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md)；[正式裁定](../../modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md) | JR01 理论与概念限定范围验收通过；M5-E/GJ-1/实证均未验收 |
-
-历史文件摘要、阶段、范围及迁移快照 SHA 见[冻结登记](../../engineering/baseline_registry.json)；原始 ZIP 和摘要见[归档](../../archives/)。历史迁移基线为 `b0a6226df168b782d35c174708a57e9255de2c92`，不推定其为每项研究的独立裁定提交。
-
-所有历史版本的原始路径、摘要、阶段、登记状态和原包见[逐项历史索引](../../modules/IRRM/docs/archives/history.md)。RP-001 至 RP-006 的登记仅表示 IRRM 历史分类，不分配新的 R-IRRM 流水号。R-JR01-001 已登记为 RP-007 的映射，不得再次分配。新分配编号须先核对本登记册和已批准提案，JR01 至 JR06 分开管理流水号。
+本文件为历史路径兼容入口；唯一维护正文已迁至 [现行文档](../../governance/proposals.md)。
 
 ## 新提案登记
 
-新提案按系列归入 `modules/{系列}/research/proposals/{提案编号}/{版本}/`；JR 按阶段归入 `modules/IRRM/extensions/JIRRM/research/proposals/{JR阶段}/{提案编号}/{版本}/`。每个登记版本须含实际文件，版本目录与机器登记保持一致。待归档表示尚未取得版本和文件；研究中、候选、研究验收通过及正式发布须登记实际版本。研究验收须关联审议依据，正式发布须另有独立正式成果登记及发布裁定。
-
-新增提案逐项加入下表，系列列使用研发系列代号，版本列列出所有版本，状态使用待归档、候选、研究中、研究验收通过或正式发布。机器登记与本表须同步。历史映射占用的编号不得另行分配。
-
-| 编号 | 系列 | 版本 | 状态 | 当前附加状态 |
-|---|---|---|---|---|
-| R-IRRM-001 | IRRM | v0.1 | 候选 | [自主研究证据轨送审版](../../modules/IRRM/research/proposals/R-IRRM-001/v0.1/proposal.md)；待审议，原 M05-E 与 GJ-1～GJ-3 不变 |
-| R-JR02-001 | JR | v0.1、v0.2 | 研究中 | PR #14 于 2026-12-06 07:16:16 UTC 合并；纯理论第一阶段曾于 07:17:33 UTC 启动（历史登记：[`faaf4a0db2e30c007dccfc5a78748543cfd1e58d`](https://github.com/qingranawa/M-RIA/commit/faaf4a0db2e30c007dccfc5a78748543cfd1e58d)）；续跑待资源核对，尚未验收；当前实施 v0.1，[v0.2 送审版](../../modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2/proposal.md)仅候选，尚未批准或启动 |
+[查看现行正文](../../governance/proposals.md)。
