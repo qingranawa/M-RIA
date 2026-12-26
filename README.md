@@ -6,6 +6,10 @@ Micro-Regulatory Impact Assessment (M-RIA) is a research framework for evaluatin
 
 M-RIA 面向微型组织的制度制定与调整，研究规制影响评估的方法。当前主要研究模块为立项合理性审查模型 IRRM，涵盖立项条件、指标测量、区间计算、配置管理及审查程序。
 
+全体系由科学模型（IRRM、JIRRM、RICM）、核心工程（CORE、ENG）和应用生态（MAE）组成；模型定义及研究、核心计算和用户应用各有独立职责。现行 [总体架构](docs/architecture.md) 说明各层关系。
+
+仓库总入口为 [INDEX.md](INDEX.md)。现有 [文档总索引](docs/README.md) 提供文档阅读导航。
+
 ## 快速入门
 
 使用 Python 3.10 或更高版本运行既有参考引擎的构造示例，无需安装第三方依赖。见[快速入门与结果说明](docs/quickstart.md)。引用本仓库请使用 [CITATION.cff](CITATION.cff)。
@@ -49,11 +53,20 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 | `engineering/` | 工程入口与测试 |
 | `docs/` | 研发说明及规划 |
 
+### 核心业务与支撑目录
+
+- [research/](research/)：五个研发方向；历史研究原件仍保留原路径。
+- [results/](results/)：可使用成果、版本及来源登记。
+- [MAE/](MAE/)：应用生态管理，不启动产品研发。
+- [governance/](governance/)：公共制度和登记；[engineering/](engineering/)、[archives/](archives/)、[docs/](docs/)、[.github/](.github/) 为公共工程、归档、说明和协作支撑。
+
+历史 `modules/`、`proposals/`、`standards/`、`reviews/` 和 `ci/` 保留原件及兼容入口。正式研究状态依研究协议及裁定，工程发行与科学模型发布独立登记。
+
 ## 研发文档
 
 - [架构与运行指南](docs/architecture.md)
 - [模型与变量](docs/model.md)
-- [研发治理与路线图](docs/governance.md)
+- [研发治理与路线图](governance/README.md)
 - [研究数据管理](docs/data-management.md)
 - [GJ-1 准入与证据索引](docs/gj1.md)
 - [审议状态](reviews/STATUS.md)
@@ -62,9 +75,9 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 
 冻结文件通过新版本修订，原始研究材料保持不变。真实案件、评审员身份、权限记录及未解盲数据由授权人员独立保管，不提交至仓库。
 
-模块索引与治理改革入口：[IRRM](modules/IRRM/README.md)、[JIRRM](modules/IRRM/extensions/JIRRM/README.md)、[RICM](modules/RICM/README.md)、[研发系列登记册](docs/governance/series.md)和[提案登记册](docs/governance/proposals.md)。目录分类不构成研究启动或模型发布。
+模块索引与治理改革入口：[IRRM](research/IRRM/README.md)、[JIRRM](research/JIRRM/README.md)、[RICM](research/RICM/README.md)、[研发系列登记册](governance/series.md)和[提案登记册](governance/proposals.md)。目录分类不构成研究启动或模型发布。
 
-[全体系战略入口](docs/strategy/README.md)和[工程模块索引](modules/ENG/README.md)汇集既有战略和工程资料。
+[全体系战略入口](docs/strategy/README.md)和[工程模块索引](research/ENG/README.md)汇集既有战略和工程资料。
 
 ## 许可证 / Licensing
 

@@ -46,8 +46,8 @@ python -m unittest engineering.jr02_resource_reconciliation_test
       "session": "example-session",
       "task": "synthetic administrative fixture",
       "input_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "start_utc": "2030-01-01T00:00:00Z",
-      "end_utc": "2030-01-01T00:02:00Z",
+      "start_utc": "2026-12-06T08:00:00Z",
+      "end_utc": "2026-12-06T08:02:00Z",
       "charged_seconds": 60,
       "method": "measured",
       "evidence": "synthetic-receipt"
@@ -57,6 +57,8 @@ python -m unittest engineering.jr02_resource_reconciliation_test
 ```
 
 真实对账的 `purpose` 使用 `private_reconciliation`；任一工作流覆盖不能查实则保持 `null`。计量来源为实际活动时间时用 `measured`；仅有确定的活动任务窗口且需保守计量时，`conservative_upper_bound` 计整个已核验窗口，先把可分辨的空闲和工具等待切除，不能把未核验的互动墙钟写入。为避免假精确，小数秒不能记为精确整秒，若用整秒上界应按保守计量注明来源。
+
+两种输入入口均按历史角色变更裁定核对活动区间：活动不得早于 2026-12-06 07:17:33 UTC；原 Luna、Sol 的区间最晚止于 2026-12-14 08:22:41 UTC，两条接续 Dot 工作流不得早于该时刻开始。区间按起点含、终点不含解释，允许交接点两侧相邻。身份或边界不符时整批退回，不输出候选余额。保全原件并交负责人核对归属或偏差；不得为通过形式核验而改标签、拆分不明区间或忽略异常耗用。
 
 结果以源清单摘要绑定复算。部分材料只能形成录入小计，不能产出总耗用或余额；小计触及上限会单独标出。四条覆盖均有录入依据后也只给候选算术值和超限状态，不等同于实耗结算。输出 `authorizes_continuation` 始终为 `false`；退出码 0 只表示清单格式可计算，不代表授权，退出码 2 表示数据不合法。
 
