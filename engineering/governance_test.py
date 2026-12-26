@@ -86,9 +86,17 @@ class GovernanceTest(unittest.TestCase):
             self.assertTrue(g.valid_branch_path(head, base), (head, base))
         self.assertTrue(g.valid_branch_path('CORE/001-governance-and-layout','main', pr=6, state='open', changed=['README.md'], exceptions=self.data['branch_exceptions']))
         self.assertFalse(g.valid_branch_path('JR01/001-test','IRRM/dev'))
-        self.assertTrue(g.valid_branch_path('JR01/001-test','IRRM/dev', pr=901, state='open',
-                                           changed=['modules/IRRM/extensions/JIRRM/docs/legacy.md'],
-                                           same_repository=True, jirrm_route_verified=True))
+        legacy = dict(pr=901, state='open',
+                      changed=['modules/IRRM/extensions/JIRRM/docs/legacy.md'],
+                      same_repository=True, jirrm_route_verified=True)
+        # Both sides of the governance transition remain regression-tested:
+        # the exact historic route is valid before, and denied after cutover.
+        with patch.object(g, 'JIRRM_CUTOVER_ANCHOR', None):
+            self.assertTrue(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy))
+        with patch.object(g, 'JIRRM_CUTOVER_ANCHOR', 'a' * 40):
+            self.assertFalse(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy))
+        self.assertEqual(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy),
+                         g.JIRRM_CUTOVER_ANCHOR is None)
         for head, base in [('JR01/001-test','main'), ('IRRM/M6','G2/dev'),
                            ('IRRM/dev','main'), ('foo/','IRRM/dev')]:
             self.assertFalse(g.valid_branch_path(head, base), (head, base))
