@@ -1,0 +1,12 @@
+{
+  "module": "CORE",
+  "registered_series": "CORE",
+  "authority": "governance/governance_registry.json",
+  "proposals": [],
+  "navigation": [
+    "research/CORE/docs/technical/core-model-contract.md",
+    "research/CORE/docs/technical/core-v003-dispatcher.md"
+  ],
+  "historical_paths": [],
+  "meaning": "归属与引用登记，不改变原件、研究状态或科学批准；原件在历史路径，正式状态见全局登记及具体裁定。"
+}

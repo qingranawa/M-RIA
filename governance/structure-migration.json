@@ -1,0 +1,321 @@
+{
+  "source": "4c8af379932a7f0ed7d6aa1eb1eff73f45e16792",
+  "moves": [
+    {
+      "from": "docs/core-model-contract.md",
+      "to": "research/CORE/docs/technical/core-model-contract.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/core-v003-dispatcher.md",
+      "to": "research/CORE/docs/technical/core-v003-dispatcher.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance.md",
+      "to": "governance/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/branch-inventory.md",
+      "to": "governance/branch-inventory.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/branch-management.md",
+      "to": "governance/branch-management.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/development.md",
+      "to": "governance/development.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/mae.md",
+      "to": "governance/mae.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/proposal-management.md",
+      "to": "governance/proposal-management.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/proposals.md",
+      "to": "governance/proposals.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/research-validation.md",
+      "to": "governance/research-validation.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/review-management.md",
+      "to": "governance/review-management.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "docs/governance/series.md",
+      "to": "governance/series.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "engineering/GOVERNANCE.md",
+      "to": "governance/quality-gates.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "engineering/governance_registry.json",
+      "to": "governance/governance_registry.json",
+      "compatibility": "single_authoritative_json"
+    },
+    {
+      "from": "modules/ENG/README.md",
+      "to": "research/ENG/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/archives/README.md",
+      "to": "research/ENG/docs/references/archives.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/governance/README.md",
+      "to": "research/ENG/docs/overview/governance.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/issues/README.md",
+      "to": "research/ENG/docs/issues/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/roadmap/README.md",
+      "to": "research/ENG/docs/roadmap/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/technical/README.md",
+      "to": "research/ENG/docs/technical/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/technical/v0.0.2-synthetic-infrastructure.md",
+      "to": "research/ENG/docs/technical/v0.0.2-synthetic-infrastructure.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/technical/v0.0.3-offline-workbench.md",
+      "to": "research/ENG/docs/technical/v0.0.3-offline-workbench.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/technical/v0.0.3-ricm-readiness.md",
+      "to": "research/ENG/docs/technical/v0.0.3-ricm-readiness.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/docs/technical/v0.0.3-synthetic-platform.md",
+      "to": "research/ENG/docs/technical/v0.0.3-synthetic-platform.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/ENG/reviews/README.md",
+      "to": "research/ENG/docs/references/reviews.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/README.md",
+      "to": "research/IRRM/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/archives.md",
+      "to": "research/IRRM/docs/references/archives.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/framework.md",
+      "to": "research/IRRM/docs/references/framework.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/joint.md",
+      "to": "research/IRRM/docs/references/joint.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m1.md",
+      "to": "research/IRRM/docs/references/m1.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m2.md",
+      "to": "research/IRRM/docs/references/m2.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m3.md",
+      "to": "research/IRRM/docs/references/m3.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m4.md",
+      "to": "research/IRRM/docs/references/m4.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m5-v0.1.md",
+      "to": "research/IRRM/docs/references/m5-v0.1.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m5-v0.2.md",
+      "to": "research/IRRM/docs/references/m5-v0.2.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m5-v0.3.md",
+      "to": "research/IRRM/docs/references/m5-v0.3.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m5-v0.4.md",
+      "to": "research/IRRM/docs/references/m5-v0.4.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/m5.md",
+      "to": "research/IRRM/docs/references/m5.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/by-stage/prep.md",
+      "to": "research/IRRM/docs/references/prep.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/archives/history.md",
+      "to": "research/IRRM/docs/references/history.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/governance/README.md",
+      "to": "research/IRRM/docs/overview/governance.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/issues/README.md",
+      "to": "research/IRRM/docs/issues/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/roadmap/README.md",
+      "to": "research/IRRM/docs/roadmap/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/technical/README.md",
+      "to": "research/IRRM/docs/technical/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/docs/technical/v0.0.3-irrm-synthetic-operations.md",
+      "to": "research/IRRM/docs/technical/v0.0.3-irrm-synthetic-operations.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/README.md",
+      "to": "research/JIRRM/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/docs/archives/README.md",
+      "to": "research/JIRRM/docs/references/archives.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/docs/governance/README.md",
+      "to": "research/JIRRM/docs/overview/governance.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/docs/issues/README.md",
+      "to": "research/JIRRM/docs/issues/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/docs/roadmap/README.md",
+      "to": "research/JIRRM/docs/roadmap/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/docs/technical/README.md",
+      "to": "research/JIRRM/docs/technical/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/research/proposals/README.md",
+      "to": "research/JIRRM/docs/references/proposals.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/extensions/JIRRM/reviews/README.md",
+      "to": "research/JIRRM/docs/references/reviews.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/research/README.md",
+      "to": "research/IRRM/docs/overview/research.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/IRRM/reviews/README.md",
+      "to": "research/IRRM/docs/references/reviews.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/README.md",
+      "to": "research/RICM/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/docs/archives/README.md",
+      "to": "research/RICM/docs/references/archives.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/docs/governance/README.md",
+      "to": "research/RICM/docs/overview/governance.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/docs/issues/README.md",
+      "to": "research/RICM/docs/issues/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/docs/roadmap/README.md",
+      "to": "research/RICM/docs/roadmap/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/docs/technical/README.md",
+      "to": "research/RICM/docs/technical/README.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/research/README.md",
+      "to": "research/RICM/docs/overview/research.md",
+      "compatibility": "markdown_redirect"
+    },
+    {
+      "from": "modules/RICM/reviews/README.md",
+      "to": "research/RICM/docs/references/reviews.md",
+      "compatibility": "markdown_redirect"
+    }
+  ],
+  "frozen_preserved": 331
+}
