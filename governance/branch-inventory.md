@@ -19,3 +19,8 @@
 ## 2026-12-06 JR01/JR02 裁定后的分支记录
 
 [PR #14](https://github.com/qingranawa/M-RIA/pull/14) 于 2026-12-06 07:16:16 UTC 合入 `IRRM/dev`。独立工作分支 `JR02/001-first-phase-research` 从合并后基线建立；纯理论第一阶段于 07:17:33 UTC 登记启动。仅确认历史启动事实；续跑待资源核对，尚未验收。以[主线存档的审议状态](https://github.com/qingranawa/M-RIA/blob/19c021602c8f249a9f0087533fb23d6a4272a416/reviews/STATUS.md)为据，不更改冻结基线或实证授权。
+
+
+## 2026-12-26 JIRRM 独立分支迁移决定
+
+依据 [JIRRM 分支迁移登记](branch-management.md#jirrm-独立研发分支迁移)及 RES-001.01，目标为 JIRRM/dev，保留 IRRM/dev `239778e524734f366f2e7380f212b308e3a82677` 上的既有历史（包括 #148、#163）及 JR02 原分支。新分支建立、同步后的实际 SHA、签名、受影响依赖及 MQG 记录在完成后独立补登；本次制度登记不虚构已经创建的分支或实际测试。
