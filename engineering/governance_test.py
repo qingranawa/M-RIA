@@ -2908,7 +2908,8 @@ class JirrmRouteTest(unittest.TestCase):
             self.git('rm','--',path)
         else:
             target.parent.mkdir(parents=True,exist_ok=True)
-            target.write_text(value,encoding='utf-8')
+            # Fixture specifies Git blob bytes; keep LF on every platform.
+            target.write_bytes(value.encode('utf-8'))
             self.git('add','--',path)
         self.git('commit','-qm','change '+path)
         return self.git('rev-parse','HEAD')
