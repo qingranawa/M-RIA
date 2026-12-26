@@ -287,7 +287,8 @@ def unblind(plan, expected_sha256, lock, lock_sha256, reveals):
             raise FrameworkError("response differs from sealed commitment")
         contaminated = any(token in canonical(response).decode("ascii") for token in plan["canaries"])
         results[role] = {"status": "contaminated" if contaminated else response["disposition"],
-                         "findings": [] if contaminated else response["findings"],
+                         # Retain validated findings independently of the caller's reveal.
+                         "findings": [] if contaminated else _copy(response["findings"]),
                          "response_sha256": digest(canonical(response))}
     # The original output remains in caller's restricted archive; contaminated
     # output content is not echoed to an aggregate that may be widely shared.

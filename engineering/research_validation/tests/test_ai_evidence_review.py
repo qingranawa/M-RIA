@@ -192,6 +192,38 @@ class TestEvidenceReview(unittest.TestCase):
         reverse = unblind(p, a, lock, sha, list(reversed(reveals)))
         self.assertEqual(canonical(normal), canonical(reverse))
 
+    def test_report_is_snapshot_of_validated_reveals(self):
+        p, a, _, lock, sha, reveals = sealed_run()
+        report = unblind(p, a, lock, sha, reveals)
+        snapshot = canonical(report)
+        report_digest = digest(snapshot)
+        evidence_reveal = reveals[ROLES.index("evidence")]["response"]
+        mathematics_reveal = reveals[ROLES.index("mathematics")]["response"]
+        self.assertEqual(report["seat_results"]["evidence"]["response_sha256"],
+                         digest(canonical(evidence_reveal)))
+        self.assertEqual(report["seat_results"]["mathematics"]["response_sha256"],
+                         digest(canonical(mathematics_reveal)))
+        # Mutate the original response at every container depth after validation.
+        evidence_reveal["findings"][0]["verdict"] = "refutes"
+        evidence_reveal["findings"][0]["evidence_ids"].append("other")
+        evidence_reveal["findings"].append({"reason": "unvalidated extra finding"})
+        mathematics_reveal["findings"][0]["recomputed"]["numerator"] = 99
+        mathematics_reveal["disposition"] = "failed"
+        p["roster"]["final"]["provider"] = "changed"
+        lock["commitments"].clear()
+        self.assertEqual(canonical(report), snapshot)
+        self.assertEqual(digest(canonical(report)), report_digest)
+        self.assertEqual(report["claim_results"]["mean-check"]["observed_state"],
+                         "unanimous_support_observed")
+
+    def test_editing_report_does_not_modify_original_reveal(self):
+        p, a, _, lock, sha, reveals = sealed_run()
+        original = canonical(reveals)
+        report = unblind(p, a, lock, sha, reveals)
+        report["seat_results"]["mathematics"]["findings"][0]["recomputed"]["numerator"] = 99
+        report["seat_results"]["evidence"]["findings"][0]["evidence_ids"].clear()
+        self.assertEqual(canonical(reveals), original)
+
     def test_cross_plan_replay_rejected_even_with_own_seal(self):
         p, a, _, lock, sha, reveals = sealed_run()
         c = inputs()
