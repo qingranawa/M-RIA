@@ -1,15 +1,111 @@
 # 研发与模块治理
 
-[系列登记册](series.md)和[提案登记册](proposals.md)分别管理研发内容与研究任务。战略方向仍以[原登记](../research-directions.md)为准，分类不构成启动批准。各模块遵守公共治理和既有准入条件。
+本文件为历史路径兼容入口；唯一维护正文已迁至 [现行文档](../../governance/development.md)。
 
-模块按需使用 `docs/governance`、`docs/technical`、`docs/issues`、`docs/archives`、`docs/roadmap`、`formal`、`research`、`reviews` 和 `extensions`。正式发布批准前，候选成果保留在 research 或原历史路径，不填入 formal。问题登记关联实际提案、测试、审议及适用 Issue。历史材料原路径、字节和模式保持不变。
+## 统一术语与编号规范
 
-研究依赖记录模块、规范版本、提案编号、提交 SHA 和适用范围。冻结依赖不得静默更新；公共治理制度由项目负责人决定并通过 CORE 分支维护；公共科学规范变更继续按研究程序审议，跨模块变更核验所有受影响模块。工程设施由 engineering 维护。
+[查看现行正文](../../governance/development.md)。
 
-M00–M07 是实际规制研究流程；IRRM-M1–IRRM-M6 是研发里程碑；JR01–JR06 是联合研究阶段；G1–G3 是规制审查关口；GJ-1–GJ-3 是 IRRM 实证与发布审议关口。历史文件编号不变。
+### 术语表
 
-模块版本、范围、责任主体和依赖由模块维护；未指定的负责人应标为待定，不由目录创建推定。模块文档不得降低公共验收条件。reviews 保存科学研究所需的实际自审、技术审查、独立复审及正式裁定；工程变更记录可直接使用 PR，不重复归档行政审批。缺失的研究记录标为待完成，不补造记录。档案索引关联原始提案、测试和裁定，不另造权威副本。
+[查看现行正文](../../governance/development.md)。
 
-系列状态和模块维护范围在机器登记的 `series_controls` 中记录。既有模块使用实际历史依据；新启动模块由项目负责人决定，使用一次结构化登记记录批准状态、责任主体、日期、范围及依据；不另设独立行政审批。科学研究启动条件仍适用。储备系列不因分类而要求模块目录。模块索引须位于所属模块目录，JR 使用 JIRRM 扩展目录。
+### 科学模型版本
 
-正式成果与研究提案分别登记。正式成果保存在所属模块的 `formal/`，`formal_results` 登记成果编号、模块版本、来源提案及版本、研究基线和依赖、发布范围、结构化裁定以及逐文件 SHA-256。测试记录仅可放在隔离测试环境，不能写入真实发布登记。机器校验不能证明裁定的真实性或授权。
+[查看现行正文](../../governance/development.md)。
+
+### 研究阶段编号
+
+[查看现行正文](../../governance/development.md)。
+
+### 科学研究系列
+
+[查看现行正文](../../governance/development.md)。
+
+### 治理文件编号
+
+[查看现行正文](../../governance/development.md)。
+
+### 治理决议编号
+
+[查看现行正文](../../governance/development.md)。
+
+### 编号登记
+
+[查看现行正文](../../governance/development.md)。
+
+### 历史命名兼容清单
+
+[查看现行正文](../../governance/development.md)。
+
+## 仓库结构盘点与迁移映射
+
+[查看现行正文](../../governance/development.md)。
+
+### 三个核心目录与五个支撑目录
+
+[查看现行正文](../../governance/development.md)。
+
+### 盘点基线与完整性
+
+[查看现行正文](../../governance/development.md)。
+
+### 目标目录与文件族映射
+
+[查看现行正文](../../governance/development.md)。
+
+### 权威治理、引用及准入条件
+
+[查看现行正文](../../governance/development.md)。
+
+### 未完成的物理迁移与后续执行条件
+
+[查看现行正文](../../governance/development.md)。
+
+## 研究模块内部结构与材料归属
+
+[查看现行正文](../../governance/development.md)。
+
+### 科学研究模块
+
+[查看现行正文](../../governance/development.md)。
+
+### proposals/ 研究提案
+
+[查看现行正文](../../governance/development.md)。
+
+### stages/ 研究阶段
+
+[查看现行正文](../../governance/development.md)。
+
+### standards/ 模块研究规范
+
+[查看现行正文](../../governance/development.md)。
+
+### experiments/ 实验研究
+
+[查看现行正文](../../governance/development.md)。
+
+### validation/ 科学验证
+
+[查看现行正文](../../governance/development.md)。
+
+### reviews/ 研究审议
+
+[查看现行正文](../../governance/development.md)。
+
+### docs/ 模块说明文档
+
+[查看现行正文](../../governance/development.md)。
+
+### CORE、ENG 工程研发模块
+
+[查看现行正文](../../governance/development.md)。
+
+### 统一引用与实际归属
+
+[查看现行正文](../../governance/development.md)。
+
+### 五个模块的实际适配
+
+[查看现行正文](../../governance/development.md)。
