@@ -2899,7 +2899,8 @@ class JirrmRouteTest(unittest.TestCase):
         self.git('update-ref','refs/remotes/origin/main',self.approval)
 
     def git(self,*args):
-        return subprocess.run(['git',*args],cwd=self.root,check=True,capture_output=True,text=True,timeout=20).stdout.strip()
+        return subprocess.run(['git',*args],cwd=self.root,check=True,capture_output=True,
+                              text=True,encoding='utf-8',timeout=20).stdout.strip()
 
     def change(self,parent,path,value=None):
         self.git('checkout','--detach','-q',parent)
