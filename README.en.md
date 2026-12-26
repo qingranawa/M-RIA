@@ -41,7 +41,7 @@ Historical baseline: [M-RIA v0.1 / IRRM v0.3](standards/M-RIA_Framework_v0.1_IRR
 
 - [Model and variables](docs/model.md)
 - [Architecture and execution](docs/architecture.md)
-- [Research governance](docs/governance.md)
+- [Research governance](governance/README.md)
 - [Research data management](docs/data-management.md)
 - [GJ-1 evidence index](docs/gj1.md)
 - [Strategic directions](docs/strategy/README.md)
