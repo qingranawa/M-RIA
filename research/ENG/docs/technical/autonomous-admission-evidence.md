@@ -38,14 +38,14 @@
 
 ## 5. 复现方法
 
-在独立目录执行以下无科学任务命令：
+公共维护线仅共享准入算术和工程证据筛查接口，不携带 ENG 独有的旧账本或离线 LQC 候选。执行以下不依赖旧账本的无科学任务命令：
 
 ```sh
-python -m unittest engineering.autonomous_admission_test engineering.autonomous_research_test
-python -OO -m unittest engineering.autonomous_admission_test engineering.autonomous_research_test
+python -m unittest engineering.autonomous_admission_test
+python -OO -m unittest engineering.autonomous_admission_test
 python -m engineering.autonomous_admission
 # 仅在原生Mac已允许应用此隔离profile的执行器上：
 python -m engineering.autonomous_admission --mac-containment
 ```
 
-实际本机两种模式各 54/54 工程测试通过，包括截止、分数因子、角色上限、正确分离事后材料、所有资料形状完整仍不启动、新旧原子预算及本机受控停止夹具。启动资格仍为待实际能力核验，未发生科学启动或预算变更。
+实际在公共维护线候选上，独立准入工具的22项测试分别以普通及 `-OO` 模式通过。在 [ENG/dev 原始工程基线 `38bf038`](https://github.com/qingranawa/M-RIA/blob/38bf038700f7eb18e16470fb5ebf17d665905768/research/ENG/docs/technical/autonomous-admission-evidence.md) 上，两种模式各54/54工程测试通过（22项本工具及旧账本32项；完整旧账本测试仅在该固定ENG基线运行），包括截止、分数因子、角色上限、正确分离事后材料、所有资料形状完整仍不启动、新旧原子预算及本机受控停止夹具。启动资格仍为待实际能力核验，未发生科学启动或预算变更。
