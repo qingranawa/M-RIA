@@ -26,3 +26,15 @@
 |---|---|---|---|---|
 | R-JR02-001 | JR | v0.1 | 研究中 | PR #14 于 2026-12-06 07:16:16 UTC 合并；纯理论第一阶段曾于 07:17:33 UTC 启动（历史登记：[`faaf4a0db2e30c007dccfc5a78748543cfd1e58d`](https://github.com/qingranawa/M-RIA/commit/faaf4a0db2e30c007dccfc5a78748543cfd1e58d)）；续跑待资源核对，尚未验收 |
 | R-RICM-001 | RICM | v0.1 | 候选 | [独立专项立项提案](../modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md)；[有条件批准登记](../modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md)，独立复核职责与计量办法待落实，未启动 |
+
+## 前瞻候选版本登记
+
+依据 RES-001.01 的前瞻修订范围，下表登记候选版本的拟归档目标，不改变上表既有研究状态、条件批准、历史版本和原始路径。唯一机器权威为同目录 [治理登记](governance_registry.json) 的 `prospective_proposals`，按提案编号与版本联合识别，记录精确候选正文 SHA-256。
+
+| 提案与版本 | 目标研发分支 | 拟归档目录 | 阶段状态 |
+|---|---|---|---|
+| `R-IRRM-001 v0.2` | IRRM/dev | `research/IRRM/proposals/R-IRRM-001/v0.2/` | 候选，未启动 |
+| `R-JR02-001 v0.3` | JIRRM/dev | `research/JIRRM/proposals/R-JR02-001/v0.3/` | 候选，未启动 |
+| `R-RICM-001 v0.3` | RICM/dev | `research/RICM/proposals/R-RICM-001/v0.3/` | 候选，未启动 |
+
+前序版本原路径分别保留于各模块历史研发目录；未汇入主线的历史版本仍通过原研发分支追溯。主线登记候选拟归档路径时，目标研发分支尚未具备对应文件或签名提交属于待归档状态，不能据此认为候选已实施。归档后由对应研发分支核验实际正文摘要、唯一权威路径及历史版本兼容；同一编号及版本不能同时占用多个维护位置。正式生效、实际开工及科学阶段裁定另按已生效治理规范和独立证据执行，本表不作启动或验收裁定。
