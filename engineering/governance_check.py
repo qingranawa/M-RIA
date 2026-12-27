@@ -7,6 +7,8 @@ import subprocess
 import os
 import fnmatch
 import hashlib
+import posixpath
+import unicodedata
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -255,6 +257,14 @@ DIRECTORY_MIGRATION_DELTA = '2ab43193f75322deeb5bf205e9f439a6deec79770257447dc18
 # deny until the complete non-policy tree has been independently reviewed.
 DIRECTORY_MIGRATION_PHASE2_ANCHOR = '7ea838df9e59918dd9223bcfff769af8d5b1cf28'
 DIRECTORY_MIGRATION_PHASE2_DELTA = '66e9d5f027443c23a3982c7fded8e3636f4e236e4a9f3a74ad2a616a87c112be'
+# Stage three is an independent one-use path-only freeze transfer. The exact
+# delta is bound after independent review; an empty digest denies admission.
+DIRECTORY_MIGRATION_PHASE3_ANCHOR = '55beb531fa57623d746efa70b1728f5b151f91de'
+DIRECTORY_MIGRATION_PHASE3_DELTA = '31ad5721210bd7b212743f1f767883968a1a93391bff06fc2fe8b2bfbd3bed33'
+STAGE3_MAP = 'governance/frozen-assets-stage3.json'
+STAGE3_MAP_SHA256 = 'de6bc121defe6d08c7b3311f4a1f2a54b6129137fa334ea54a5edfc0b4a20c89'
+STAGE3_ROOTS = frozenset({'.github', 'MAE', 'archives', 'docs', 'engineering',
+                          'governance', 'research', 'results'})
 DIRECTORY_MIGRATION_POLICY_FILES = frozenset({
     'engineering/governance_check.py', 'engineering/governance_test.py',
 })
@@ -302,10 +312,12 @@ def check_registry(data, root):
             # RP-007 remains the same historical proposal/mapping. The only
             # admitted destination is its JIRRM authority; no twin version roots.
             selected = Path(p['path']).parent if p.get('path') else legacy_directory
-            allowed = {legacy_directory, migrated_directory} if ident == 'RP-007' else {legacy_directory}
+            if ident != 'RP-007':
+                migrated_directory = Path('research/IRRM/proposals') / ident
+            allowed = {legacy_directory, migrated_directory}
             if selected not in allowed:
                 errors.append('历史提案目录归属无效: ' + ident)
-            if ident == 'RP-007' and (root / legacy_directory).exists() and (root / migrated_directory).exists():
+            if (root / legacy_directory).exists() and (root / migrated_directory).exists():
                 errors.append('历史提案权威目录重复: ' + ident)
             directory = root / selected if selected in allowed else root / legacy_directory
             versions = sorted(x.name for x in directory.iterdir() if x.is_dir()) if directory.is_dir() else []
@@ -344,11 +356,28 @@ def check_registry(data, root):
     errors.extend(check_formal(data, root))
     for d in data.get('dependencies', []):
         if d.get('module') not in SERIES or d.get('series') not in SERIES or not all(d.get(k) for k in ('version','proposal','scope')): errors.append('依赖登记不完整')
-        if not (root / d.get('path','')).is_file(): errors.append('依赖路径不存在')
+        if not _registered_dependency_path(root, d.get('path','')): errors.append('依赖路径不存在')
         sha = d.get('commit','')
         if not re.fullmatch(r'[0-9a-f]{40}', sha) or subprocess.run(['git','cat-file','-e',sha+'^{commit}'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode: errors.append('依赖提交无效: ' + sha)
         elif subprocess.run(['git','cat-file','-e',sha+':'+d.get('path','')],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode: errors.append('依赖提交不包含登记路径: ' + d.get('path',''))
     return errors
+
+
+def _registered_dependency_path(root, path):
+    if _file(root, path):
+        return True
+    # Historical dependency path retains its original commit and path; only
+    # the mapped frozen object's current location is used for existence.
+    try:
+        raw = (root / STAGE3_MAP).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != STAGE3_MAP_SHA256:
+            return False
+        for row in json.loads(raw)['entries']:
+            if row['old_path'] == path and _file(root, row['new_path']):
+                return hashlib.sha256((root / row['new_path']).read_bytes()).hexdigest() == row['sha256']
+    except (ValueError, OSError, TypeError, KeyError):
+        return False
+    return False
 
 
 def _file(root, path):
@@ -852,7 +881,43 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     return False
 
 
-def check_markdown_text(text, source, root):
+def _historical_markdown_context(root, tree):
+    if STAGE3_MAP not in tree:
+        return None
+    mapping = _stage3_frozen_mapping(root, tree)
+    old_tree = _gate_tree(root, DIRECTORY_MIGRATION_PHASE3_ANCHOR)
+    from engineering.baseline_anchor import SOURCE
+    original = _gate_tree(root, SOURCE)
+    # Two immutable historical JR01 reports were relocated from modules; the
+    # remaining historical navigation stubs are live text and must use new links.
+    for path, obj in old_tree.items():
+        if path.startswith('modules/IRRM/research/M5E-JR01/') and obj[1] == 'blob':
+            candidate = 'research/JIRRM/reviews/technical/' + path.rsplit('/',1)[1]
+            if tree.get(candidate) == obj:
+                mapping[path] = candidate
+    sources = {new: old for old, new in mapping.items()}
+    return sources, mapping, old_tree, original
+
+
+def _historical_link(root, source, path, context):
+    sources, mapping, previous, original = context
+    old = sources.get(source.relative_to(root).as_posix())
+    if old is None:
+        return None
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(old), path)) if path else old
+    if target == '..' or target.startswith('../') or target.startswith('/') or '\\' in target:
+        return None
+    # Prefer the exact relocated original, then the historical Git object.
+    # Do not silently treat a nonexistent historical link as valid.
+    obj = previous.get(target) or original.get(target)
+    if target in mapping and (root/mapping[target]).is_file():
+        return 'path', root/mapping[target]
+    if obj is not None:
+        return 'object', obj
+    return None
+
+
+def check_markdown_text(text, source, root, history=None):
     errors = []
     text = re.sub(r'```.*?```', '', text, flags=re.S)
     for target in re.findall(r'(?<!!)\]\(([^)]+)\)', text):
@@ -861,10 +926,19 @@ def check_markdown_text(text, source, root):
         if parsed.scheme or parsed.netloc: continue
         path = unquote(parsed.path)
         destination = source.parent / path if path else source
-        if not destination.exists():
+        history_target = _historical_link(root, source, path, history) if history is not None else None
+        if history_target and history_target[0] == 'path':
+            destination = history_target[1]
+        historical_obj = history_target[1] if history_target and history_target[0] == 'object' else None
+        if historical_obj is None and not destination.resolve().is_relative_to(root.resolve()):
+            errors.append(f'{source.relative_to(root)}: 目标越界: {target}')
+        elif not destination.exists() and historical_obj is None:
             errors.append(f'{source.relative_to(root)}: 目标不存在: {target}')
-        elif parsed.fragment and destination.is_file() and destination.suffix.lower() == '.md':
-            content = destination.read_text(encoding='utf-8', errors='replace')
+        elif parsed.fragment and ((historical_obj and historical_obj[1] == 'blob' and
+                                  (path or source.name).endswith('.md'))
+                                  or destination.is_file() and destination.suffix.lower() == '.md'):
+            content = (_gate_git(root, 'cat-file', 'blob', historical_obj[2]).decode('utf-8', errors='replace')
+                       if historical_obj else destination.read_text(encoding='utf-8', errors='replace'))
             content = re.sub(r'```.*?```', '', content, flags=re.S)
             anchors = set(re.findall(r'(?:id|name)=[\"\']([^\"\']+)', content))
             counts = {}
@@ -1376,6 +1450,129 @@ def _directory_migration_matches(root, base, head, merge, common, declared, appl
     return before.get(registry) == after.get(registry) and directory_migration_digest(before, after) == digest
 
 
+def _stage3_path(name):
+    return (isinstance(name, str) and not name.startswith('/') and '\\' not in name
+            and ':' not in name and '\0' not in name
+            and not any(part in {'', '.', '..'} for part in name.split('/')))
+
+
+def _stage3_roots_match(tree):
+    roots = {path for path, obj in tree.items() if '/' not in path and obj[1] == 'tree'}
+    retired = {'modules','proposals','reviews','standards','ci'}
+    return roots == STAGE3_ROOTS and not retired & tree.keys() and all(
+        obj[:2] in {('100644', 'blob'), ('100755', 'blob'), ('040000', 'tree')}
+        for path, obj in tree.items() if '/' not in path)
+
+
+def _stage3_frozen_mapping(root, tree, *, check_destinations=True):
+    """Return verified immutable origin->authority map; fail closed on altered objects."""
+    from engineering.baseline_anchor import PREFIXES, SOURCE
+    obj = tree.get(STAGE3_MAP)
+    if not obj or obj[:2] != ('100644', 'blob'):
+        raise ValueError('第三阶段冻结路径映射不存在或非法模式')
+    raw = _gate_git(root, 'cat-file', 'blob', obj[2])
+    if hashlib.sha256(raw).hexdigest() != STAGE3_MAP_SHA256:
+        raise ValueError('第三阶段冻结路径映射摘要不符')
+    doc = json.loads(raw)
+    if (doc.get('schema') != 'm-ria-frozen-path-migration-1'
+            or doc.get('source_commit') != SOURCE
+            or doc.get('pre_migration_main') != DIRECTORY_MIGRATION_PHASE3_ANCHOR):
+        raise ValueError('第三阶段冻结路径映射来源不符')
+    original = {p: v for p, v in _gate_tree(root, SOURCE).items()
+                if p.startswith(PREFIXES) and v[1] != 'tree'}
+    if len(original) != 331 or len(doc['entries']) != 331:
+        raise ValueError('第三阶段冻结路径数量不符')
+    from engineering.baseline_check import EXPECTED_REGISTRY_SHA256
+    registry_path = 'engineering/baseline_registry.json'
+    registered_obj = _gate_tree(root, DIRECTORY_MIGRATION_PHASE3_ANCHOR).get(registry_path)
+    if (not registered_obj or registered_obj[:2] != ('100644','blob')
+            or tree.get(registry_path) != registered_obj):
+        raise ValueError('原始冻结登记册对象不符')
+    registry_raw = _gate_git(root, 'cat-file', 'blob', registered_obj[2])
+    if hashlib.sha256(registry_raw).hexdigest() != EXPECTED_REGISTRY_SHA256:
+        raise ValueError('原始冻结登记册摘要不符')
+    registry = json.loads(registry_raw)
+    registered = {r['path']: r['sha256'] for r in registry['entries']}
+    if (registry.get('source_commit') != SOURCE or len(registry['entries']) != 331
+            or registered.keys() != original.keys()):
+        raise ValueError('原始冻结登记册覆盖不全')
+    mapping = {}
+    targets = set()
+    canonical_targets = set()
+    for row in doc['entries']:
+        old, new = row['old_path'], row['new_path']
+        portable = unicodedata.normalize('NFC', new).casefold() if isinstance(new, str) else None
+        if (not _stage3_path(old) or not _stage3_path(new)
+                or new.split('/')[0] not in STAGE3_ROOTS
+                or old in mapping or new in targets or portable in canonical_targets
+                or original.get(old) != (row['mode'], 'blob', row['git_blob'])
+                or not re.fullmatch(r'[0-9a-f]{64}', row['sha256'])
+                or row['sha256'] != registered.get(old)):
+            raise ValueError('第三阶段冻结资产映射不唯一或对象不符: ' + str(old))
+        if (check_destinations and (tree.get(new) != original[old]
+                                    or old != new and old in tree)):
+            raise ValueError('第三阶段冻结资产遗失、模式变化或旧路径仍存: ' + old)
+        mapping[old] = new
+        targets.add(new)
+        canonical_targets.add(portable)
+    if mapping.keys() != original.keys():
+        raise ValueError('第三阶段冻结路径覆盖不完整')
+    return mapping
+
+
+def _stage3_migration_matches(root, base, head, merge, common, declared, applied):
+    anchor, digest = DIRECTORY_MIGRATION_PHASE3_ANCHOR, DIRECTORY_MIGRATION_PHASE3_DELTA
+    if not re.fullmatch(r'[0-9a-f]{40}', anchor) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        return False
+    if common != base or declared != applied or not applied or applied & DIRECTORY_MIGRATION_POLICY_FILES:
+        return False
+    parents = _gate_git(root, 'rev-list', '--parents', '-n', '1', base).decode('ascii').split()
+    if len(parents) != 3 or parents[:2] != [base, anchor]:
+        return False
+    policy = parents[2]
+    if _gate_git(root, 'rev-list', '--parents', '-n', '1', policy).decode('ascii').split() != [policy, anchor]:
+        return False
+    if _gate_git(root, 'rev-list', '--parents', '-n', '1', head).decode('ascii').split() != [head, base]:
+        return False
+    before, after, source, old = (_gate_tree(root, sha) for sha in (base, merge, head, anchor))
+    if after != source or not _stage3_roots_match(after) or STAGE3_MAP in before:
+        return False
+    changes = {p for p in old.keys() | before.keys() if old.get(p) != before.get(p)
+               and (old.get(p) or before.get(p))[1] != 'tree'}
+    if changes != DIRECTORY_MIGRATION_POLICY_FILES:
+        return False
+    from engineering.baseline_anchor import PREFIXES, SOURCE
+    frozen = {p: v for p, v in _gate_tree(root, SOURCE).items()
+              if p.startswith(PREFIXES) and v[1] != 'tree'}
+    if len(frozen) != 331 or any(before.get(p) != obj for p, obj in frozen.items()):
+        return False
+    try:
+        _stage3_frozen_mapping(root, after)
+    except (ValueError, KeyError, TypeError):
+        return False
+    registry = 'engineering/baseline_registry.json'
+    return before.get(registry) == after.get(registry) and directory_migration_digest(before, after) == digest
+
+
+def _stage3_active(root, ref, tree):
+    # Once a migration has been committed on this history, deleting the mapping
+    # or restoring old roots cannot disable enforcement.
+    return (STAGE3_MAP in tree or bool(_gate_git(
+        root, 'log', '--full-history', '-1', '--format=%H', ref, '--', STAGE3_MAP).strip()))
+
+
+def _stage3_tree_errors(root, ref, tree):
+    if not _stage3_active(root, ref, tree):
+        return []
+    try:
+        _stage3_frozen_mapping(root, tree)
+    except (ValueError, KeyError, TypeError) as exc:
+        return [str(exc)]
+    if not _stage3_roots_match(tree):
+        return ['第三阶段根目录须严格为八个规定目录，禁止旧目录、链接或子模块规避']
+    return []
+
+
 def _directory_migration_admissions():
     return ((DIRECTORY_MIGRATION_ANCHOR, DIRECTORY_MIGRATION_DELTA),
             (DIRECTORY_MIGRATION_PHASE2_ANCHOR, DIRECTORY_MIGRATION_PHASE2_DELTA))
@@ -1386,13 +1583,14 @@ def _directory_migration_admitted(root, base, head, merge, common, declared, app
     # independently pinned structural transition; no wildcard admission.
     return any(_directory_migration_matches(root, base, head, merge, common, declared, applied,
                                             anchor=anchor, digest=digest)
-               for anchor, digest in _directory_migration_admissions())
+               for anchor, digest in _directory_migration_admissions()) or _stage3_migration_matches(root, base, head, merge, common, declared, applied)
 
 
 def _directory_migration_policy_parent(base, parents):
     return any(re.fullmatch(r'[0-9a-f]{40}', anchor) and re.fullmatch(r'[0-9a-f]{64}', digest)
                and len(parents) == 3 and parents[:2] == [base, anchor]
-               for anchor, digest in _directory_migration_admissions())
+               for anchor, digest in (*_directory_migration_admissions(),
+                                      (DIRECTORY_MIGRATION_PHASE3_ANCHOR, DIRECTORY_MIGRATION_PHASE3_DELTA)))
 
 
 def _new_governance_documents_match(root, base, head, merge, common, declared, applied,
@@ -2365,6 +2563,11 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
         check_live()
         common, declared, applied = _trial_merge_changes(root, base_sha, head_sha, merge)
         modified = declared | applied
+        base_tree = _gate_tree(root, base_sha)
+        if _stage3_active(root, base_sha, base_tree):
+            errors = _stage3_tree_errors(root, merge, _gate_tree(root, merge))
+            if errors:
+                raise ValueError('; '.join(errors))
         if _directory_migration_admitted(root, base_sha, head_sha, merge, common, declared, applied):
             result['verified_commits'] = _verified_ricm_record_commit_count(root, common, head_sha, read_commit)
             check_live()
@@ -2440,8 +2643,11 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
 
         frozen = {path: entry for path, entry in _gate_tree(root, original or SOURCE).items()
                   if path.startswith(PREFIXES) and entry[1] != 'tree'}
+        locations = (_stage3_frozen_mapping(root, old) if STAGE3_MAP in old
+                     else {path: path for path in frozen})
         if len(frozen) != frozen_count or any(
-                old.get(path) != entry or new.get(path) != entry for path, entry in frozen.items()):
+                old.get(locations.get(path)) != entry or new.get(locations.get(path)) != entry
+                for path, entry in frozen.items()):
             raise ValueError('固定迁移提交的历史原件缺失、对象或模式改变')
         registry = 'engineering/baseline_registry.json'
         if old.get(registry) != new.get(registry) or (original is None and registry not in new):
@@ -2703,11 +2909,21 @@ def main():
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     prospective_route_denied = True
     errors = check_registry(load_registry(), ROOT)
+    try:
+        errors.extend(_stage3_tree_errors(ROOT, 'HEAD', _gate_tree(ROOT, 'HEAD')))
+    except (ValueError, OSError, TypeError, subprocess.SubprocessError) as exc:
+        errors.append('无法核验第三阶段根目录与冻结映射: ' + str(exc))
     if prospective_route_denied:
         errors.append('非治理路径不能改写、撤回或伪造前瞻候选登记；仅接收实际公共主线的已审记录')
+    try:
+        history = _historical_markdown_context(ROOT, _gate_tree(ROOT, 'HEAD'))
+    except (ValueError, OSError, TypeError, subprocess.SubprocessError):
+        history = None
     for path in ROOT.rglob('*.md'):
         if '.git' not in path.parts:
-            errors.extend(check_markdown_text(path.read_text(encoding='utf-8',errors='replace'), path, ROOT))
+            text = path.read_text(encoding='utf-8', errors='replace')
+            errors.extend(check_markdown_text(text, path, ROOT, history) if history is not None
+                          else check_markdown_text(text, path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
     elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified, eng_admission_share_verified=eng_admission_share_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     _print_diagnostic('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')

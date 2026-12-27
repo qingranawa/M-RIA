@@ -2996,6 +2996,7 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
              patch.object(g, 'DIRECTORY_MIGRATION_DELTA', first_delta), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', second), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', second_delta), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
              patch.object(g, '_directory_migration_matches', side_effect=lambda *a, **kw: kw == {'anchor': second, 'digest': second_delta}) as proof:
             self.assertTrue(g._directory_migration_admitted(*args))
             self.assertEqual(proof.call_count, 2)
@@ -3006,7 +3007,8 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', ''), \
              patch.object(g, 'DIRECTORY_MIGRATION_DELTA', ''), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', ''), \
-             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', ''):
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''):
             self.assertFalse(g._directory_migration_admitted(*args))
             self.assertFalse(g._directory_migration_policy_parent('base', ['base', '', 'policy']))
 
@@ -3045,6 +3047,149 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         trees[merge] = trees[head] = candidate
         parent_rows[base] = [base,anchor]
         self.assertFalse(run())
+
+
+
+class Stage3DirectoryMigrationPolicyTest(unittest.TestCase):
+    def setUp(self):
+        from engineering.baseline_anchor import SOURCE
+        self.source = SOURCE
+        self.anchor = '1'*40
+        self.policy = '2'*40
+        self.base = '3'*40
+        self.head = '4'*40
+        self.merge = '5'*40
+        self.frozen = {f'proposals/RP-001/frozen-{i}.md': ('100644','blob', f'{i+100:040x}')
+                       for i in range(331)}
+        self.entries = [
+            {'old_path': p, 'new_path': 'research/IRRM/'+p,
+             'mode': obj[0], 'git_blob': obj[2], 'sha256': hashlib.sha256(p.encode()).hexdigest()}
+            for p,obj in self.frozen.items()]
+        self.raw = json.dumps({'schema': 'm-ria-frozen-path-migration-1',
+                               'source_commit': self.source,
+                               'pre_migration_main': self.anchor,
+                               'entries': self.entries}).encode('utf8')
+        self.registry_raw = json.dumps({'source_commit': self.source, 'entries': [
+            {'path': row['old_path'], 'sha256': row['sha256']} for row in self.entries]}).encode()
+        self.roots = {p: ('040000','tree','a'*40) for p in g.STAGE3_ROOTS}
+        registry = {'engineering/baseline_registry.json': ('100644','blob','b'*40)}
+        self.before = self.frozen | registry | {
+            p: ('100644','blob','c'*40) for p in g.DIRECTORY_MIGRATION_POLICY_FILES
+        }
+        self.old = self.before | {p: ('100644','blob','d'*40)
+                                  for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        self.after = self.roots | registry | {
+            p: self.before[p] for p in g.DIRECTORY_MIGRATION_POLICY_FILES
+        } | {r['new_path']: self.frozen[r['old_path']] for r in self.entries} | {
+            g.STAGE3_MAP: ('100644','blob','e'*40)
+        }
+        self.trees = {self.source: self.frozen, self.anchor: self.old,
+                      self.base: self.before,self.head: self.after,self.merge: self.after}
+        self.parents = {self.base: [self.base,self.anchor,self.policy],
+                        self.policy: [self.policy,self.anchor],
+                        self.head: [self.head,self.base]}
+        self.scope = {p for p in self.before.keys()|self.after.keys()
+                      if self.before.get(p)!=self.after.get(p) and
+                      (self.before.get(p) or self.after.get(p))[1]!='tree'}
+
+    def run_admission(self, *, digest=None):
+        def git(root,*args):
+            if args[:2]==('cat-file','blob'):
+                return self.registry_raw if args[-1]=='b'*40 else self.raw
+            return (' '.join(self.parents[args[-1]])+'\n').encode()
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_ANCHOR',self.anchor), \
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_DELTA',digest or
+                          g.directory_migration_digest(self.before,self.after)), \
+             patch.object(g,'STAGE3_MAP_SHA256',hashlib.sha256(self.raw).hexdigest()), \
+             patch('engineering.baseline_check.EXPECTED_REGISTRY_SHA256',
+                   hashlib.sha256(self.registry_raw).hexdigest()), \
+             patch.object(g,'_gate_tree',side_effect=lambda root, sha: self.trees[sha]), \
+             patch.object(g,'_gate_git',side_effect=git):
+            return g._stage3_migration_matches(None,self.base,self.head,self.merge,
+                                              self.base,self.scope,self.scope)
+
+    def test_exact_leaf_delta_and_frozen_objects(self):
+        self.assertTrue(self.run_admission())
+        self.assertFalse(self.run_admission(digest='0'*64))
+        self.parents[self.head] = [self.head,self.base,self.anchor]
+        self.assertFalse(self.run_admission())
+        self.parents[self.head] = [self.head,self.base]
+        self.parents[self.base] = [self.base,self.anchor]
+        self.assertFalse(self.run_admission())
+
+    def test_reject_old_roots_missing_frozen_and_mode_drift_even_with_new_delta(self):
+        original = dict(self.after)
+        original_raw = self.raw
+        old = next(iter(self.frozen))
+        new = 'research/IRRM/'+old
+        for change in ('missing','mode','extra-old','root-symlink','map-duplicate','case-collision','wrong-sha','colon','nul'):
+            with self.subTest(change=change):
+                self.after.clear(); self.after.update(original)
+                self.raw = original_raw
+                if change=='missing':
+                    del self.after[new]
+                elif change=='mode':
+                    self.after[new]=('100755','blob',self.after[new][2])
+                elif change=='extra-old':
+                    self.after[old]=self.frozen[old]
+                elif change=='root-symlink':
+                    self.after['modules']=('120000','blob','f'*40)
+                else:
+                    doc=json.loads(self.raw)
+                    if change=='map-duplicate':
+                        doc['entries'][1]['new_path']=doc['entries'][0]['new_path']
+                    elif change=='case-collision':
+                        doc['entries'][1]['new_path']=doc['entries'][0]['new_path'].upper().replace('RESEARCH','research',1)
+                    elif change=='wrong-sha':
+                        doc['entries'][1]['sha256']='0'*64
+                    elif change=='colon':
+                        doc['entries'][1]['new_path']='research/C:/escape'
+                    elif change=='nul':
+                        doc['entries'][1]['new_path']='research/x\0y'
+                    self.raw=json.dumps(doc).encode()
+                self.assertFalse(self.run_admission())
+
+    def test_normalized_unicode_target_collision(self):
+        doc=json.loads(self.raw)
+        for i,new in enumerate(('research/IRRM/café.md','research/IRRM/cafe\u0301.md')):
+            entry=doc['entries'][i]
+            obj=self.after.pop(entry['new_path'])
+            entry['new_path']=new
+            self.after[new]=obj
+        self.raw=json.dumps(doc).encode()
+        # Both differently encoded destinations are real distinct Git objects,
+        # but collide after portable filesystem normalization.
+        self.assertFalse(self.run_admission())
+
+    def test_historical_markdown_only_resolves_known_old_targets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'research/IRRM/proposals/RP-001/a.md'
+            source.parent.mkdir(parents=True)
+            source.write_text('# A',encoding='utf8')
+            target = source.parent/'b.md'
+            target.write_text('# B',encoding='utf8')
+            previous = {'reviews/STATUS.md': ('100644','blob','a'*40)}
+            sources = {source.relative_to(root).as_posix():'proposals/RP-001/a.md'}
+            mapping = {'proposals/RP-001/b.md': target.relative_to(root).as_posix()}
+            context = (sources, mapping, previous, {})
+            with patch.object(g,'_gate_git',return_value=b'# Status'):
+                self.assertEqual(g.check_markdown_text(
+                    '[B](b.md#b) [Status](../../reviews/STATUS.md#status)',
+                    source,root,context), [])
+                self.assertTrue(g.check_markdown_text('[bad](../../reviews/STATUS.md#wrong)',
+                                                     source,root,context))
+                self.assertTrue(g.check_markdown_text('[bad](../../../../escape)',source,root,context))
+                self.assertTrue(g.check_markdown_text('[bad](does-not-exist.md)',source,root,context))
+
+    def test_permanent_root_gate_and_map_deletion(self):
+        self.assertTrue(g._stage3_roots_match(self.roots))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('040000','tree','f'*40)}))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('120000','blob','f'*40)}))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('100644','blob','f'*40)}))
+        with patch.object(g,'_gate_git',return_value=b'previous-map-commit'):
+            self.assertTrue(g._stage3_active(None,'HEAD',{}))
+            self.assertTrue(g._stage3_tree_errors(None,'HEAD',{}))
 
 
 
