@@ -36,4 +36,4 @@ python --version
 
 The printed bounds and G1 values are candidate outputs. Unknown scores contribute to bounds according to the frozen specification; these are not statistical confidence intervals. No output grants actual authority to initiate research.
 
-进一步阅读 [模型与变量](model.md)、[工程架构](architecture.md) 和 [审议状态](../reviews/STATUS.md)。自定义输入和真实研究必须另行满足相应配置、证据与授权要求。不要向公开仓库提交真实案件、身份资料、凭据或未解盲数据。
+进一步阅读 [模型与变量](model.md)、[工程架构](architecture.md) 和 [审议状态](../governance/review-status.md)。自定义输入和真实研究必须另行满足相应配置、证据与授权要求。不要向公开仓库提交真实案件、身份资料、凭据或未解盲数据。

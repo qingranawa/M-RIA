@@ -13,7 +13,7 @@ IDS_R=['RCI-01','RCI-02','RCI-03','RCI-04','RCI-05','RCI-06','RCI-07','RCI-08','
 IDS_D=['DCI-01','DCI-02','DCI-03','DCI-04','DCI-05','DCI-06','DCI-07','DCI-08','DCI-09','DCI-10']
 
 def matrix_errors(matrix=None,root=ROOT):
-    path=root/'ci/acceptance-matrix.json'
+    path=root/'engineering/ci/acceptance-matrix.json'
     if matrix is None:
         try: matrix=json.loads(path.read_text(encoding='utf8'))
         except Exception as ex: return [f'{path}: cannot read acceptance matrix: {ex}']
@@ -187,7 +187,9 @@ def docs_report(out:Path,base=None):
         if pair.get('gate')!='DCI-01' or lint!=pair.get('verified_legacy_diagnostics'):
             lint_err+=lint
         term_w+=terminology(text,rel); link_err+=links(text,p,ROOT)
-        if '/research/' in rel and p.name.lower().startswith(('readme','report')):
+        if (('/research/' in rel or re.match(r'research/(IRRM|JIRRM|RICM)/stages/', rel)
+                 or rel.startswith('research/IRRM/validation/robustness/M5E-统计测量复核/'))
+                and p.name.lower().startswith(('readme','report'))):
             sections=document_completeness('research_report',text)
             if pair.get('gate')!='DCI-08' or sections!=pair.get('verified_legacy_diagnostics'):
                 completeness+=sections
@@ -269,7 +271,7 @@ def main():
         report={'checks':[{'id':'DCI-05','name':'External URL availability (advisory)','status':'WARNING' if any(x['category']!='ok' for x in results) else 'PASS','results':results,'blocking':False}]}
     out.mkdir(parents=True,exist_ok=True); target=out/f'{a.mode}-quality-report.json'; target.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     try:
-        matrix=json.loads((ROOT/'ci/acceptance-matrix.json').read_text(encoding='utf8'))
+        matrix=json.loads((ROOT/'engineering/ci/acceptance-matrix.json').read_text(encoding='utf8'))
         context={'sha':os.environ.get('GITHUB_SHA'),'run_id':os.environ.get('GITHUB_RUN_ID'),'event':os.environ.get('GITHUB_EVENT_NAME','local')}
         (out/'acceptance-matrix-report.json').write_text(json.dumps(acceptance_report(matrix,report['checks'],a.mode,context),ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     except (OSError,json.JSONDecodeError) as ex:

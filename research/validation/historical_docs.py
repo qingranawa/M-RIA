@@ -24,15 +24,17 @@ class _Pair:
     sha256: str
     edition: str
     edition_sha256: str
+    ancestor_source: str | None = None
 
 
 # Fixed authorization, not a manifest supplied by the candidate checkout or Markdown.
 # Any new pair or scope requires its own governance review, not a new document marker.
 _PAIRS = (
-    _Pair('round2', 'modules/IRRM/research/M5-Round2/README.md',
+    _Pair('round2', 'research/IRRM/stages/M5/M5-Round2/README.md',
           'b65763513e4c2c52ab4989967e2e18b43b9c8842261111634b7a1526388034c6',
-          'modules/IRRM/research/M5-Round2/report-release-reading.md',
-          'ddf757bdf7faef115c1272f3d120b36813056fad90fa0b62dd1e296e9f2a1ebf'),
+          'research/IRRM/stages/M5/M5-Round2/report-release-reading.md',
+          'ddf757bdf7faef115c1272f3d120b36813056fad90fa0b62dd1e296e9f2a1ebf',
+          'modules/IRRM/research/M5-Round2/README.md'),
     _Pair('jr01', 'modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md',
           'd1bdfa7f20cd155aa03d2fa220de17c0bedfca5115c4a04542a173406618d9a0',
           'modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md',
@@ -105,7 +107,7 @@ def historical_reading_editions(root: Path):
             errors.append(f'{pair.edition}: expected one canonical declaration for {pair.key!r}')
         if view is None:
             errors.append(f'{pair.edition}: missing reading edition or not a regular repository path')
-        archived = _git(root, 'show', f'{_ANCESTOR}:{pair.source}')
+        archived = _git(root, 'show', f'{_ANCESTOR}:{pair.ancestor_source or pair.source}')
         if archived.returncode or _sha(archived.stdout) != pair.sha256:
             errors.append(f'{pair.source}: Git ancestor original SHA-256 mismatch')
         if src is None or _sha(src) != pair.sha256 or src != archived.stdout:

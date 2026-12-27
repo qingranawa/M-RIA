@@ -9,11 +9,13 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import tempfile
 import unittest
 
-from engineering import m5_round4 as study
+from engineering import m5_round4_entry
+
+study = m5_round4_entry.configure()
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / 'modules/IRRM/research/M5-Round4'
+PACK = ROOT / 'research/IRRM/stages/M5/M5-Round4'
 ARCHIVE = PACK / '实验归档'
 JOINT_BASELINES = ('uniform-2', 'thr-CD-center')
 JOINT_SCENARIOS = (

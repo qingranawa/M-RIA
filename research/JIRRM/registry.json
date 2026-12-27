@@ -6,14 +6,14 @@
     {
       "id": "RP-007",
       "version": "v0.3",
-      "path": "proposals/RP-007/v0.3",
+      "path": "research/JIRRM/proposals/RP-007/v0.3",
       "status": "accepted_research",
-      "review_record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md"
+      "review_record": "research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md"
     },
     {
       "id": "R-JR02-001",
       "version": "v0.1",
-      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
+      "path": "research/JIRRM/proposals/R-JR02-001/v0.1",
       "status": "in_research",
       "review_record": null
     }
@@ -28,13 +28,26 @@
     "research/JIRRM/docs/roadmap/README.md",
     "research/JIRRM/docs/technical/README.md"
   ],
-  "historical_paths": [
-    "modules/IRRM/extensions/JIRRM/docs/governance/jr02-resource-reconciliation.md",
-    "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1/proposal.md",
-    "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md",
-    "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订-独立AI技术复核记录-2026-12-06.md",
-    "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订正式裁定-2026-12-06.md",
-    "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订议案-2026-12-06.md"
+  "meaning": "当前权威位置及归属登记，不改变研究状态、科学批准或原件；原路径与摘要见研究迁移登记。冻结原件原位保留，正式状态见全局登记及具体裁定。",
+  "research_paths": [
+    "research/JIRRM/docs/technical/jr02-resource-reconciliation.md",
+    "research/JIRRM/proposals/R-JR02-001/v0.1/proposal.md",
+    "research/JIRRM/proposals/RP-007/v0.3/M-RIA-RP-007-v0.3-JR01(1).zip",
+    "research/JIRRM/proposals/RP-007/v0.3/M-RIA-RP-007-v0.3-errata-JR01.zip",
+    "research/JIRRM/proposals/RP-007/v0.3/README.md",
+    "research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md",
+    "research/JIRRM/reviews/scientific/JR01-勘误复核索引.md",
+    "research/JIRRM/reviews/scientific/JR01-归档摘要差异与文件差异记录-2026-12-06.md",
+    "research/JIRRM/reviews/scientific/JR01正式验收裁定候选稿-2026-12-06.md",
+    "modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md",
+    "modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md",
+    "research/JIRRM/reviews/scientific/JR02启动条件修订-独立AI技术复核记录-2026-12-06.md",
+    "research/JIRRM/reviews/scientific/JR02启动条件修订正式裁定-2026-12-06.md",
+    "research/JIRRM/reviews/scientific/JR02启动条件修订议案-2026-12-06.md",
+    "research/JIRRM/reviews/technical/PR-13-2026-12-06-限定范围合并记录.md"
   ],
-  "meaning": "归属与引用登记，不改变原件、研究状态或科学批准；原件在历史路径，正式状态见全局登记及具体裁定。"
+  "historical_paths": [
+    "modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md",
+    "modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md"
+  ]
 }
