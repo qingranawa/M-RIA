@@ -13,12 +13,22 @@ from unittest.mock import patch
 from engineering import governance_check as g
 
 
+# The legacy fixtures test historical semantics even after governance/integration
+# moves their live authority. Pin the independently verified pre-migration tree,
+# rather than quietly replacing old-path cases with new-path cases.
+_LEGACY_FIXTURE_SOURCE = '7ea838df9e59918dd9223bcfff769af8d5b1cf28'
+
+
 def _copy_legacy_fixture(root):
-    # Defect fixtures exercise historical module/registry rules independently of navigation stubs.
-    for folder in ('docs','modules','proposals','reviews','standards'):
-        shutil.copytree(g.ROOT / folder, root / folder)
+    import io
+    import tarfile
+    payload = g._gate_git(g.ROOT, 'archive', '--format=tar', _LEGACY_FIXTURE_SOURCE,
+                          'docs', 'modules', 'proposals', 'reviews', 'standards')
+    with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+        archive.extractall(root, filter='data')
     for name in ('series.md', 'proposals.md'):
-        shutil.copyfile(g.governance_document(g.ROOT, name), root / 'docs/governance' / name)
+        (root / 'docs/governance' / name).write_bytes(
+            g._gate_git(g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/{name}'))
 
 
 def _legacy_module_indexes(data):
@@ -28,6 +38,11 @@ def _legacy_module_indexes(data):
         module['index'] = ('modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR'
                            else f'modules/{owner}/README.md')
     return selected
+
+
+def _legacy_fixture_registry():
+    return _legacy_module_indexes(json.loads(g._gate_git(
+        g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/governance_registry.json')))
 
 
 class GovernanceTest(unittest.TestCase):
@@ -41,7 +56,7 @@ class GovernanceTest(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_new_g2_proposal_number_is_valid(self):
-        data = copy.deepcopy(self.data)
+        data = _legacy_fixture_registry()
         data['proposals'].append({'id': 'R-G2-001', 'series': 'G2', 'status': 'pending_archive'})
         with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
             root = Path(tmp)
@@ -388,7 +403,7 @@ class DefectReproduction(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(dir=g.ROOT)
         self.root = Path(self.tmp.name)
         _copy_legacy_fixture(self.root)
-        self.data = _legacy_module_indexes(g.load_registry())
+        self.data = _legacy_fixture_registry()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -2900,7 +2915,7 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _copy_legacy_fixture(root)
-            data = _legacy_module_indexes(g.load_registry())
+            data = _legacy_fixture_registry()
             ident = 'R-G2-001'
             legacy = root/'modules/G2/research/proposals'/ident
             canonical = root/'research/G2/proposals'/ident
@@ -2936,6 +2951,64 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         for extra in (dict(same_repository=False), dict(pr=True), dict(state='closed'),
                       dict(directory_migration_verified=False), dict(changed=[])):
             self.assertFalse(g.valid_branch_path('governance/integration','main', **(proof | extra)))
+
+    def test_phase2_migrated_historical_proposal_and_exact_predecessor_roots(self):
+        with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
+            root = Path(tmp)
+            _copy_legacy_fixture(root)
+            data = _legacy_fixture_registry()
+            record = next(row for row in data['proposals'] if row['id'] == 'RP-007')
+            old = root / 'proposals/RP-007'
+            new = root / 'research/JIRRM/proposals/RP-007'
+            new.parent.mkdir(parents=True)
+            old.rename(new)
+            record['path'] = 'research/JIRRM/proposals/RP-007/v0.3'
+            self.assertEqual(g.check_registry(data, root), [])
+            shutil.copytree(new, old)
+            self.assertIn('历史提案权威目录重复: RP-007', g.check_registry(data, root))
+            shutil.rmtree(old)
+            for ident, owner in (('R-JR02-001', 'JR'), ('R-RICM-001', 'RICM')):
+                proposal = next(row for row in data['proposals'] if row['id'] == ident)
+                legacy, canonical = g._proposal_roots(ident, owner)
+                (root/canonical).parent.mkdir(parents=True, exist_ok=True)
+                (root/legacy).rename(root/canonical)
+                proposal['path'] = (canonical/'v0.1').as_posix()
+                for candidate in data['prospective_proposals']:
+                    if candidate['id'] == ident:
+                        for predecessor in candidate['previous_versions']:
+                            if predecessor['version'] == 'v0.1':
+                                predecessor['path'] = (canonical/'v0.1').as_posix()
+            self.assertEqual(g.check_new_proposals(data, root), [])
+            # Wrong historical root, or promoting an unarchived historical
+            # predecessor to the new authority, is not an exact migration.
+            candidate = next(row for row in data['prospective_proposals'] if row['id'] == 'R-JR02-001')
+            present, absent = candidate['previous_versions']
+            present['path'] = g._proposal_roots('R-JR02-001','JR')[0].joinpath('v0.1').as_posix()
+            self.assertTrue(any('前瞻候选历史映射无效' in e for e in g.check_new_proposals(data, root)))
+            present['path'] = g._proposal_roots('R-JR02-001','JR')[1].joinpath('v0.1').as_posix()
+            absent['path'] = g._proposal_roots('R-JR02-001','JR')[1].joinpath('v0.2').as_posix()
+            self.assertTrue(any('前瞻候选历史映射无效' in e for e in g.check_new_proposals(data, root)))
+
+    def test_phase2_uses_separately_pinned_proof_and_never_activates_empty_placeholder(self):
+        first, first_delta, second, second_delta = '1'*40, '2'*64, '3'*40, '4'*64
+        args = ('root', 'base', 'head', 'merge', 'common', {'x'}, {'x'})
+        with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', first), \
+             patch.object(g, 'DIRECTORY_MIGRATION_DELTA', first_delta), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', second), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', second_delta), \
+             patch.object(g, '_directory_migration_matches', side_effect=lambda *a, **kw: kw == {'anchor': second, 'digest': second_delta}) as proof:
+            self.assertTrue(g._directory_migration_admitted(*args))
+            self.assertEqual(proof.call_count, 2)
+            self.assertTrue(g._directory_migration_policy_parent('base', ['base', second, 'policy']))
+            self.assertTrue(g._directory_migration_policy_parent('base', ['base', first, 'old-policy']))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', '0'*40, 'policy']))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', second]))
+        with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', ''):
+            self.assertFalse(g._directory_migration_admitted(*args))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', '', 'policy']))
 
     def test_exact_anchored_proof_pins_full_tree_and_rejects_replay(self):
         from engineering.baseline_anchor import SOURCE
