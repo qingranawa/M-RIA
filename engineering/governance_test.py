@@ -2997,6 +2997,7 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', second), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', second_delta), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA', ''), \
              patch.object(g, '_directory_migration_matches', side_effect=lambda *a, **kw: kw == {'anchor': second, 'digest': second_delta}) as proof:
             self.assertTrue(g._directory_migration_admitted(*args))
             self.assertEqual(proof.call_count, 2)
@@ -3008,7 +3009,8 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
              patch.object(g, 'DIRECTORY_MIGRATION_DELTA', ''), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', ''), \
              patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', ''), \
-             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''):
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA', ''):
             self.assertFalse(g._directory_migration_admitted(*args))
             self.assertFalse(g._directory_migration_policy_parent('base', ['base', '', 'policy']))
 
@@ -3098,7 +3100,8 @@ class Stage3DirectoryMigrationPolicyTest(unittest.TestCase):
                 return self.registry_raw if args[-1]=='b'*40 else self.raw
             return (' '.join(self.parents[args[-1]])+'\n').encode()
         with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_ANCHOR',self.anchor), \
-             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_DELTA',digest or
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_ANCHOR',self.anchor), \
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA',digest or
                           g.directory_migration_digest(self.before,self.after)), \
              patch.object(g,'STAGE3_MAP_SHA256',hashlib.sha256(self.raw).hexdigest()), \
              patch('engineering.baseline_check.EXPECTED_REGISTRY_SHA256',
@@ -3148,6 +3151,13 @@ class Stage3DirectoryMigrationPolicyTest(unittest.TestCase):
                         doc['entries'][1]['new_path']='research/x\0y'
                     self.raw=json.dumps(doc).encode()
                 self.assertFalse(self.run_admission())
+
+    def test_revoked_original_head_and_empty_repair_lock_never_admitted(self):
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REVOKED_HEAD',self.head):
+            self.assertFalse(self.run_admission())
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA',''):
+            self.assertFalse(g._stage3_migration_matches(
+                None,self.base,self.head,self.merge,self.base,self.scope,self.scope))
 
     def test_normalized_unicode_target_collision(self):
         doc=json.loads(self.raw)

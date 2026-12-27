@@ -261,6 +261,14 @@ DIRECTORY_MIGRATION_PHASE2_DELTA = '66e9d5f027443c23a3982c7fded8e3636f4e236e4a9f
 # delta is bound after independent review; an empty digest denies admission.
 DIRECTORY_MIGRATION_PHASE3_ANCHOR = '55beb531fa57623d746efa70b1728f5b151f91de'
 DIRECTORY_MIGRATION_PHASE3_DELTA = '31ad5721210bd7b212743f1f767883968a1a93391bff06fc2fe8b2bfbd3bed33'
+# #218 failed complete Ubuntu EQC because a non-frozen RP-006 runtime
+# path was not adapted. The original delta remains historical evidence,
+# no longer an admissible route. The separate corrective policy must
+# itself merge before the replacement candidate can enter main.
+DIRECTORY_MIGRATION_PHASE3_REVOKED_HEAD = 'cfefad4c309e9d5246dd1102289f951843832080'
+DIRECTORY_MIGRATION_PHASE3_REPAIR_ANCHOR = '124cd9b281bd71dae17c20d6e7bb19d8d1babe6f'
+DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA = '282315a395d3971ada3f9accb9f3a2b6d1333b024f21d58ed91ea30c2367703e'
+
 STAGE3_MAP = 'governance/frozen-assets-stage3.json'
 STAGE3_MAP_SHA256 = 'de6bc121defe6d08c7b3311f4a1f2a54b6129137fa334ea54a5edfc0b4a20c89'
 STAGE3_ROOTS = frozenset({'.github', 'MAE', 'archives', 'docs', 'engineering',
@@ -1521,7 +1529,12 @@ def _stage3_frozen_mapping(root, tree, *, check_destinations=True):
 
 
 def _stage3_migration_matches(root, base, head, merge, common, declared, applied):
-    anchor, digest = DIRECTORY_MIGRATION_PHASE3_ANCHOR, DIRECTORY_MIGRATION_PHASE3_DELTA
+    # The original approved migration attempt is explicitly revoked;
+    # the exact replacement only follows the separate corrective policy.
+    anchor = DIRECTORY_MIGRATION_PHASE3_REPAIR_ANCHOR
+    digest = DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA
+    if head == DIRECTORY_MIGRATION_PHASE3_REVOKED_HEAD:
+        return False
     if not re.fullmatch(r'[0-9a-f]{40}', anchor) or not re.fullmatch(r'[0-9a-f]{64}', digest):
         return False
     if common != base or declared != applied or not applied or applied & DIRECTORY_MIGRATION_POLICY_FILES:
@@ -1590,7 +1603,8 @@ def _directory_migration_policy_parent(base, parents):
     return any(re.fullmatch(r'[0-9a-f]{40}', anchor) and re.fullmatch(r'[0-9a-f]{64}', digest)
                and len(parents) == 3 and parents[:2] == [base, anchor]
                for anchor, digest in (*_directory_migration_admissions(),
-                                      (DIRECTORY_MIGRATION_PHASE3_ANCHOR, DIRECTORY_MIGRATION_PHASE3_DELTA)))
+                                      (DIRECTORY_MIGRATION_PHASE3_ANCHOR, DIRECTORY_MIGRATION_PHASE3_DELTA),
+                                      (DIRECTORY_MIGRATION_PHASE3_REPAIR_ANCHOR, DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA)))
 
 
 def _new_governance_documents_match(root, base, head, merge, common, declared, applied,
