@@ -90,4 +90,16 @@
 | RICM | [RICM/dev](https://github.com/qingranawa/M-RIA/tree/RICM/dev) |
 | 科学验证设施 | [research-validation/dev](https://github.com/qingranawa/M-RIA/tree/research-validation/dev) |
 
+### 已核验的在研状态入口（2026-12-27）
+
+主线的原提案、模块说明与[审议状态](../governance/review-status.md)保存其登记、归档时的历史状态；尚未集成至主线的后续事实以各模块实际合并的审议与证据记录为准。以下是当前可核验的研发导航，不替代原记录，不产生新的科学批准或验收裁定。
+
+| 模块 | 已生效或已归档的研发事实 | 尚待的科学条件 |
+| --- | --- | --- |
+| IRRM | [#170 指定 Windows 本机取证登记](https://github.com/qingranawa/M-RIA/pull/170)已合至 IRRM/dev，三项构造检查来源及原件完整性已独立核验。[#207 前瞻 v0.3 候选](https://github.com/qingranawa/M-RIA/pull/207)已归档。 | 原 GJ-1 正式签收、真实准入及 GJ-2/GJ-3/M6 未完成；前瞻候选尚未启动，独立 5,400 AI 等效秒上限实际待锁。 |
+| JIRRM | [#190 独立分支切换锚](https://github.com/qingranawa/M-RIA/pull/190)已登记，并经 [#194 公共同步](https://github.com/qingranawa/M-RIA/pull/194)生效，保留历史 IRRM/dev 归属。历史资源池经 [#196 未结算封存决定](https://github.com/qingranawa/M-RIA/pull/196)登记；[#208 三版前瞻候选归档](https://github.com/qingranawa/M-RIA/pull/208)已合至 JIRRM/dev。 | 旧 16 小时池实际消耗及余额、v17 原件与第四轮独立复核仍未知或未恢复，不转入新池；旧阶段未验收。新 7,200 AI 等效秒上限待锁，前瞻候选未启动。 |
+| RICM | 旧 RICM-1 经 [#116 启动登记](https://github.com/qingranawa/M-RIA/pull/116)与 [#120 首批研究工程集成](https://github.com/qingranawa/M-RIA/pull/120)，历史资源池经 [#189 未结算封存决定](https://github.com/qingranawa/M-RIA/pull/189)登记；[#209 前瞻 v0.4 候选](https://github.com/qingranawa/M-RIA/pull/209)已归档。 | 旧完整资源总额与余额、计量窗口和公开条目映射未核实；旧 RICM-1 尚未科学验收。新 3,600 AI 等效秒上限待锁，前瞻候选未启动，RICM-2 未获准入。 |
+
+新批次分别适用 [RES-001.01](../governance/research-validation.md#6-res-00101-全面-ai-自主科研与自动化审议决议) 与 [#180](https://github.com/qingranawa/M-RIA/pull/180)、[#200](https://github.com/qingranawa/M-RIA/pull/200) 的候选登记。真实计量因子、全池绝对停止、原子预留及独立会话隔离和实际协议采用尚须核证；工程工具通过不构成科学启动。历史实际消费、旧余额及新批尚未得出可核验的实际耗用，不以预留或未启动状态记作零。本索引只指向已经合入的模块记录，不追溯改变科学裁定。
+
 新增、迁移或废弃公共文档时同步更新本索引中的入口；研究进度以对应模块和审议登记为准。
