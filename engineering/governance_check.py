@@ -251,6 +251,10 @@ def _research_validation_file(path):
 # Empty values deny the route; fill both only after the full candidate tree is reviewed.
 DIRECTORY_MIGRATION_ANCHOR = 'ba8967e6fe03f89c3b5f90d49fa681c189f27e2d'
 DIRECTORY_MIGRATION_DELTA = '2ab43193f75322deeb5bf205e9f439a6deec79770257447dc189fe251dce12cf'
+# Phase 2 is independent of the historical phase-1 binding. Empty placeholders
+# deny until the complete non-policy tree has been independently reviewed.
+DIRECTORY_MIGRATION_PHASE2_ANCHOR = '7ea838df9e59918dd9223bcfff769af8d5b1cf28'
+DIRECTORY_MIGRATION_PHASE2_DELTA = '66e9d5f027443c23a3982c7fded8e3636f4e236e4a9f3a74ad2a616a87c112be'
 DIRECTORY_MIGRATION_POLICY_FILES = frozenset({
     'engineering/governance_check.py', 'engineering/governance_test.py',
 })
@@ -293,7 +297,17 @@ def check_registry(data, root):
             expected = 'JR' if re.fullmatch(r'JR0[1-6]', part) else part
             if expected != series or series in {'ENG', 'DEV'}: errors.append('提案编号与系列不一致: ' + ident)
         if ident.startswith('RP-'):
-            directory = root / 'proposals' / ident
+            legacy_directory = Path('proposals') / ident
+            migrated_directory = Path('research/JIRRM/proposals/RP-007')
+            # RP-007 remains the same historical proposal/mapping. The only
+            # admitted destination is its JIRRM authority; no twin version roots.
+            selected = Path(p['path']).parent if p.get('path') else legacy_directory
+            allowed = {legacy_directory, migrated_directory} if ident == 'RP-007' else {legacy_directory}
+            if selected not in allowed:
+                errors.append('历史提案目录归属无效: ' + ident)
+            if ident == 'RP-007' and (root / legacy_directory).exists() and (root / migrated_directory).exists():
+                errors.append('历史提案权威目录重复: ' + ident)
+            directory = root / selected if selected in allowed else root / legacy_directory
             versions = sorted(x.name for x in directory.iterdir() if x.is_dir()) if directory.is_dir() else []
             if sorted(p.get('versions', [])) != versions or len(p.get('versions', [])) != len(set(p.get('versions', []))): errors.append('提案版本登记不一致: ' + ident)
             if any(not re.fullmatch(r'v\d+\.\d+|Rev\.\d+', v) for v in versions): errors.append('提案版本格式无效: ' + ident)
@@ -503,7 +517,11 @@ def _prospective_versions(data, root, historical, optional, text):
                 invalid = True; break
             prior[v] = item['path']
         old_base = Path(old['path']).parent if old.get('path') else None
-        expected_prior = ({v: (legacy/v).as_posix() for v in fixed_prior}
+        # Historical unarchived predecessors retain their recorded location;
+        # actual archived versions must use the single authoritative registry
+        # root, which may be the explicitly supported canonical module root.
+        actual_prior_root = old_base if old_base in (legacy, canonical) else legacy
+        expected_prior = ({v: ((actual_prior_root if v in declared else legacy)/v).as_posix() for v in fixed_prior}
                           | {v: (canonical/v).as_posix() for v in canonical_prior})
         if (invalid or prior != expected_prior
                 or any(v not in prior or old_base is None or prior[v] != (old_base/v).as_posix() for v in declared)
@@ -1356,6 +1374,25 @@ def _directory_migration_matches(root, base, head, merge, common, declared, appl
         return False
     registry = 'engineering/baseline_registry.json'
     return before.get(registry) == after.get(registry) and directory_migration_digest(before, after) == digest
+
+
+def _directory_migration_admissions():
+    return ((DIRECTORY_MIGRATION_ANCHOR, DIRECTORY_MIGRATION_DELTA),
+            (DIRECTORY_MIGRATION_PHASE2_ANCHOR, DIRECTORY_MIGRATION_PHASE2_DELTA))
+
+
+def _directory_migration_admitted(root, base, head, merge, common, declared, applied):
+    # Same exact frozen-protection / source-parent / trial-tree proof for each
+    # independently pinned structural transition; no wildcard admission.
+    return any(_directory_migration_matches(root, base, head, merge, common, declared, applied,
+                                            anchor=anchor, digest=digest)
+               for anchor, digest in _directory_migration_admissions())
+
+
+def _directory_migration_policy_parent(base, parents):
+    return any(re.fullmatch(r'[0-9a-f]{40}', anchor) and re.fullmatch(r'[0-9a-f]{64}', digest)
+               and len(parents) == 3 and parents[:2] == [base, anchor]
+               for anchor, digest in _directory_migration_admissions())
 
 
 def _new_governance_documents_match(root, base, head, merge, common, declared, applied,
@@ -2328,7 +2365,7 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
         check_live()
         common, declared, applied = _trial_merge_changes(root, base_sha, head_sha, merge)
         modified = declared | applied
-        if _directory_migration_matches(root, base_sha, head_sha, merge, common, declared, applied):
+        if _directory_migration_admitted(root, base_sha, head_sha, merge, common, declared, applied):
             result['verified_commits'] = _verified_ricm_record_commit_count(root, common, head_sha, read_commit)
             check_live()
             return result | {'reason': '目录迁移精确登记，执行完整验收'}
@@ -2336,8 +2373,7 @@ def evaluate_governance_documentation(*, root, event, repository, event_name,
         # Reject structural changes outside the ordinary governance set on trusted base code
         # rather than falling through to checks controlled by the candidate.
         base_parents = _gate_git(root, 'rev-list', '--parents', '-n', '1', base_sha).decode('ascii').split()
-        if (DIRECTORY_MIGRATION_DELTA and len(base_parents) == 3
-                and base_parents[:2] == [base_sha, DIRECTORY_MIGRATION_ANCHOR]
+        if (_directory_migration_policy_parent(base_sha, base_parents)
                 and modified - GOVERNANCE_INTEGRATION_FILES
                 and _reviewed_governance_scope(modified) is None):
             raise ValueError('跨目录治理变更须匹配父级已登记的目录迁移精确范围')
@@ -2585,7 +2621,7 @@ def main():
                 directory_migration_verified = (same_repository and
                     (args.head, args.base) == ('governance/integration', 'main') and
                     (payload.get('pull_request') or {}).get('draft') is False and
-                    _directory_migration_matches(ROOT, base, head, merge, common, declared, applied))
+                    _directory_migration_admitted(ROOT, base, head, merge, common, declared, applied))
                 if directory_migration_verified:
                     args.changed = sorted(touched)
                 if not directory_migration_verified and touched & NEW_GOVERNANCE_DOCUMENTS:
