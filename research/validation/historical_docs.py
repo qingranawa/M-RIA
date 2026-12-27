@@ -35,10 +35,11 @@ _PAIRS = (
           'research/IRRM/stages/M5/M5-Round2/report-release-reading.md',
           'ddf757bdf7faef115c1272f3d120b36813056fad90fa0b62dd1e296e9f2a1ebf',
           'modules/IRRM/research/M5-Round2/README.md'),
-    _Pair('jr01', 'modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md',
+    _Pair('jr01', 'research/JIRRM/reviews/technical/JR01独立理论复核与限定范围验收建议.md',
           'd1bdfa7f20cd155aa03d2fa220de17c0bedfca5115c4a04542a173406618d9a0',
-          'modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md',
-          '7771ce13065ada29184758dc18c2bc9b36898d11d835950b9bbeb4a1d1754f3e'),
+          'research/JIRRM/reviews/technical/JR01独立理论复核-发布阅读版.md',
+          '7771ce13065ada29184758dc18c2bc9b36898d11d835950b9bbeb4a1d1754f3e',
+          'modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md'),
 )
 
 

@@ -137,7 +137,7 @@ def research_report(out:Path):
     except Exception as ex: coverage={}; missing=[str(ex)]; status='ERROR'
     missing += matrix_errors()
     add('RCI-02','Specification and reference-engine coverage',status if not missing else 'ERROR',f'{len(coverage.get("rules",[]))} explicit rule mappings; 20-item acceptance matrix and empirical-review boundary are checked.',missing,'Frozen regression replays and mapped unit/conformance tests')
-    m2=ROOT/'proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py'; m5=ROOT/'proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md'
+    m2=ROOT/'research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py'; m5=ROOT/'research/IRRM/proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md'
     locked=run([sys.executable,'-m','engineering','integrity'])
     error=parameter_integrity_errors(m2.read_text(encoding='utf8'),m5.read_text(encoding='utf8'),locked.returncode==0)
     add('RCI-03','Metric, weight, threshold and parameter integrity','PASS' if not error else 'ERROR','W7 is checked against the frozen candidate definition; 70-point threshold is protected by frozen baseline hash.',error,'Types/ranges are schema-checked; candidate theory/calibration remains human review')
@@ -175,18 +175,56 @@ def research_report(out:Path):
     return {'checks':checks,'legacy_adapters':legacy,'migration_register':'research/indexes/migration-register.json','traceability_index':'research-traceability-index.json','counts':{s:sum(1 for c in checks if c['status']==s) for s in ('PASS','WARNING','NOTICE','ERROR')},'scope_note':'Schema-validity, replay and reference integrity do not establish theory, evidence authenticity, human validation or authorization.'}
 
 
+def frozen_migration_lint_diagnostics(root, source, text):
+    """For byte-identical moved originals, retain previous diagnostic identity.
+    New content and any altered byte remain subject to the normal lint gate.
+    """
+    from engineering.baseline_check import migration_paths, digest
+    registry = root / 'engineering/baseline_registry.json'
+    if not (root / 'governance/frozen-assets-stage3.json').is_file():
+        return []
+    data = json.loads(registry.read_text(encoding='utf8'))
+    mapped = migration_paths(root, data['entries'])
+    rel = source.relative_to(root).as_posix()
+    for entry in data['entries']:
+        old = entry['path']
+        if mapped.get(old) != rel or old == rel:
+            continue
+        if source.is_symlink() or digest(source) != entry['sha256']:
+            return []
+        historical = subprocess.run(['git', '--no-replace-objects', 'show',
+                                     data['source_commit'] + ':' + old],
+                                    cwd=root,capture_output=True,check=True).stdout
+        if historical != source.read_bytes():
+            return []
+        # The findings are demonstrated against the historical bytes, and
+        # rebased only for the current diagnostic location.
+        old_diagnostics, _ = markdown_lint(historical.decode('utf8'), old)
+        return [message.replace(old + ':', rel + ':', 1)
+                for message in old_diagnostics]
+    return []
+
+
 def docs_report(out:Path,base=None):
     files,changed_errors=changed_markdown(base); term_w=[]; lint_w=[]; link_err=[]; lint_err=[]
     paired_files, historical, document_errors = historical_reading_editions(ROOT)
     files=sorted(set(files) | paired_files)
     citations=[]; index_errors=[]; completeness=[]; report_errors=[]; index_objects=[]; rendered_documents={}
+    history = None
+    if (ROOT/'governance/frozen-assets-stage3.json').is_file():
+        from engineering.governance_check import _gate_tree, _historical_markdown_context
+        history = _historical_markdown_context(ROOT, _gate_tree(ROOT, 'HEAD'))
     for p in files:
         text=p.read_text(encoding='utf8',errors='replace')
         rel=p.relative_to(ROOT).as_posix(); pair=historical.get(rel,{})
         lint,warn=markdown_lint(text,rel); lint_w+=warn
         if pair.get('gate')!='DCI-01' or lint!=pair.get('verified_legacy_diagnostics'):
-            lint_err+=lint
-        term_w+=terminology(text,rel); link_err+=links(text,p,ROOT)
+            historical_lint = frozen_migration_lint_diagnostics(ROOT, p, text) if lint else []
+            if lint and lint == historical_lint:
+                lint_w += ['冻结原件既有格式信息（字节未变）: ' + issue for issue in lint]
+            else:
+                lint_err += lint
+        term_w+=terminology(text,rel); link_err+=links(text,p,ROOT,history=history)
         if (('/research/' in rel or re.match(r'research/(IRRM|JIRRM|RICM)/stages/', rel)
                  or rel.startswith('research/IRRM/validation/robustness/M5E-统计测量复核/'))
                 and p.name.lower().startswith(('readme','report'))):

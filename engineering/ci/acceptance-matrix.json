@@ -36,11 +36,11 @@
       "id": "RCI-03",
       "name": "Parameter integrity",
       "implementation": [
-        "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
-        "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md"
+        "research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
+        "research/IRRM/proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md"
       ],
       "tests": [
-        "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
+        "research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
         "research/validation/test_quality.py"
       ],
       "ci": "engineering integrity + M2 replay",
@@ -121,11 +121,11 @@
       "name": "Research reproducibility",
       "implementation": [
         "engineering/regression.py",
-        "proposals/RP-005/v0.4/validate_m5.py"
+        "research/IRRM/proposals/RP-005/v0.4/validate_m5.py"
       ],
       "tests": [
         "engineering/engine_input_test.py",
-        "proposals/RP-005/v0.4/validate_m5.py"
+        "research/IRRM/proposals/RP-005/v0.4/validate_m5.py"
       ],
       "ci": "Research CI seven-suite regression job",
       "automated": "stable outputs, hashes, archive and engine version",
