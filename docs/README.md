@@ -2,7 +2,7 @@
 
 这里是全仓库的阅读与研发导航入口。各项规范、研究资料和审议记录仍以链接指向的原件为准。
 
-[返回项目主页](../README.md) · [快速入门](quickstart.md) · [审议状态](../reviews/STATUS.md) · [变更记录](../CHANGELOG.md)
+[返回项目主页](../README.md) · [快速入门](quickstart.md) · [审议状态](../governance/review-status.md) · [变更记录](../CHANGELOG.md)
 
 ## 1. 我应该先读什么？
 
@@ -10,7 +10,7 @@
 |---|---|
 | 了解 M-RIA | [长期战略规划](strategy.md) → [总体架构](architecture.md) → [研发系列登记册](../governance/series.md) |
 | 运行模型或计算示例 | [快速入门](quickstart.md) → [IRRM 模型与变量](model.md) → [公共模型调用契约](../research/CORE/docs/technical/core-model-contract.md) |
-| 查找当前研究及下一阶段 | [总体路线](strategy/roadmap.md) → [研究提案登记册](../governance/proposals.md) → [审议状态](../reviews/STATUS.md) |
+| 查找当前研究及下一阶段 | [总体路线](strategy/roadmap.md) → [研究提案登记册](../governance/proposals.md) → [审议状态](../governance/review-status.md) |
 | 提交 PR 或开展研发 | [研发治理](../governance/README.md) → [分支与集成](../governance/branch-management.md) → [MQG 质量门禁](../governance/quality-gates.md) |
 | 进行科学验证 | [科学验证战略](../governance/research-validation.md) → [研究数据管理](data-management.md) → [验证工具](../research/validation/README.md) |
 
@@ -36,7 +36,7 @@
 - [M1：RP-001 Rev.3](../proposals/RP-001/Rev.3/) · [M2：RP-002 v0.2](../proposals/RP-002/v0.2/) · [M3：RP-003 v0.2](../proposals/RP-003/v0.2/) · [M4：RP-004 v0.3](../proposals/RP-004/v0.3/)。
 - [M5-P：RP-005 v0.4](../proposals/RP-005/v0.4/) · [PREP-02 实证准备](../research/PREP-02/README.md) · [M5–M6：RP-006 v0.2](../proposals/RP-006/v0.2/README.md)。
 - [GJ-1 准入与证据索引](gj1.md)：真实研究启动条件、证据位置及准入事项。
-- [Round 2](../modules/IRRM/research/M5-Round2/README.md) · [Round 2.1](../modules/IRRM/research/M5-Round2/Round2.1/README.md) · [Round 3](../modules/IRRM/research/M5-Round3/README.md) · [Round 4](../modules/IRRM/research/M5-Round4/README.md)。
+- [Round 2](../research/IRRM/stages/M5/M5-Round2/README.md) · [Round 2.1](../research/IRRM/stages/M5/M5-Round2/Round2.1/README.md) · [Round 3](../research/IRRM/stages/M5/M5-Round3/README.md) · [Round 4](../research/IRRM/stages/M5/M5-Round4/README.md)。
 - [历史框架标准](../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md) · [研究提案原件目录](../proposals/) · [历史归档及摘要](../archives/SHA256SUMS.txt)。
 
 ## 4. 核心工程与应用
@@ -57,8 +57,8 @@
 - [统一成果交付与登记](../governance/review-management.md#统一成果交付与登记)：成果类别、首批候选、准入及实际版本化交付。
 - [研发与模块治理](../governance/development.md) · [分支与集成](../governance/branch-management.md) · [分支归属与迁移记录](../governance/branch-inventory.md)。
 - [研发系列登记册](../governance/series.md) · [研究提案登记册](../governance/proposals.md) · [提案管理](../governance/proposal-management.md)。
-- [分级审议与发布](../governance/review-management.md) · [全仓审议状态](../reviews/STATUS.md) · [贡献指南](../CONTRIBUTING.md)。
-- 历史例外记录：[PR #15](governance/pr-15-open-source-readiness.md) · [PR #20](governance/pr-20-ci-exception.md) · [PR #21](governance/pr-21-ci-exception.md)。
+- [分级审议与发布](../governance/review-management.md) · [全仓审议状态](../governance/review-status.md) · [贡献指南](../CONTRIBUTING.md)。
+- 历史例外记录：[PR #15](../archives/governance/pr-15-open-source-readiness.md) · [PR #20](../archives/governance/pr-20-ci-exception.md) · [PR #21](../archives/governance/pr-21-ci-exception.md)。
 
 ## 6. 科学验证、证据与质量门禁
 
@@ -66,7 +66,7 @@
 - [研究数据管理与隐私](data-management.md) · [研究索引与迁移登记](../research/indexes/README.md) · [研究数据 Schema](../research/schema/README.md) · [验证工具](../research/validation/README.md)。
 - [MQG 质量门禁体系](../governance/quality-gates.md)：检查注册、适用范围及工程验收。
 - [MQG、QC 与 MGB 术语及分支门禁登记](../governance/quality-gates.md#mgb-分支专属门禁)：MQG 统一定义 QC，MGB 负责分支适配，列明六个独有 MGB 和按需执行原则。
-- [科学与文档检查明细](ci/checks.md) · [二十项检查机器登记](../ci/acceptance-matrix.json) · [术语字典](ci/terms-v1.json) · [版本策略](ci/version-policy.json)。
+- [科学与文档检查明细](ci/checks.md) · [二十项检查机器登记](../engineering/ci/acceptance-matrix.json) · [术语字典](ci/terms-v1.json) · [版本策略](ci/version-policy.json)。
 - [实际 GitHub Actions 工作流](../.github/workflows/)。
 
 ## 7. 工程发行与历史资料
@@ -85,7 +85,8 @@
 |---|---|
 | 公共架构及治理 | [CORE/dev](https://github.com/qingranawa/M-RIA/tree/CORE/dev) |
 | 公共工程 | [ENG/dev](https://github.com/qingranawa/M-RIA/tree/ENG/dev) |
-| IRRM、JIRRM | [IRRM/dev](https://github.com/qingranawa/M-RIA/tree/IRRM/dev) |
+| IRRM | [IRRM/dev](https://github.com/qingranawa/M-RIA/tree/IRRM/dev) |
+| JIRRM | [JIRRM/dev](https://github.com/qingranawa/M-RIA/tree/JIRRM/dev) |
 | RICM | [RICM/dev](https://github.com/qingranawa/M-RIA/tree/RICM/dev) |
 | 科学验证设施 | [research-validation/dev](https://github.com/qingranawa/M-RIA/tree/research-validation/dev) |
 

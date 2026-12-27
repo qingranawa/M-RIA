@@ -43,24 +43,18 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 
 ## 仓库目录
 
-| 目录 | 内容 |
-|---|---|
-| `standards/` | 历史标准与候选规范 |
-| `proposals/` | 各版本研究提案及验收材料 |
-| `research/` | 实证研究准备、工具与模板 |
-| `reviews/` | 审议状态 |
-| `archives/` | 原始送审 ZIP 与 SHA-256 清单 |
-| `engineering/` | 工程入口与测试 |
-| `docs/` | 研发说明及规划 |
+| 目录 | 职责 |
+| --- | --- |
+| [research/](research/README.md) | 五个研发模块的研究、工程研发和验证材料 |
+| [results/](results/README.md) | 实际交付资产、版本登记与使用说明 |
+| [MAE/](MAE/README.md) | 应用生态规划与登记；产品研发待 1.0.x 后启动 |
+| [governance/](governance/README.md) | 公共制度、决议、研究与质量门禁登记 |
+| [engineering/](engineering/) | 公共运行、测试、构建及工程支撑 |
+| [archives/](archives/) | 原始档案与完整性证明 |
+| [docs/](docs/README.md) | 全局说明、架构、战略和阅读导航 |
+| [.github/](.github/) | 协作配置与实际 MQG 工作流 |
 
-### 核心业务与支撑目录
-
-- [research/](research/)：五个研发方向；历史研究原件仍保留原路径。
-- [results/](results/)：可使用成果、版本及来源登记。
-- [MAE/](MAE/)：应用生态管理，不启动产品研发。
-- [governance/](governance/)：公共制度和登记；[engineering/](engineering/)、[archives/](archives/)、[docs/](docs/)、[.github/](.github/) 为公共工程、归档、说明和协作支撑。
-
-历史 `modules/`、`proposals/`、`standards/`、`reviews/` 和 `ci/` 保留原件及兼容入口。正式研究状态依研究协议及裁定，工程发行与科学模型发布独立登记。
+冻结历史提案、框架标准与研究准备原件保留原路径。它们不是新增研发材料的存放位置。逐项保护及保留依据见 [冻结登记册](engineering/baseline_registry.json)；实际迁移和清理见 [第一阶段结构改革登记](governance/structure-migration.json)与[第二阶段全量路径审计](governance/structure-migration-stage2.csv)。
 
 ## 研发文档
 
@@ -69,7 +63,7 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 - [研发治理与路线图](governance/README.md)
 - [研究数据管理](docs/data-management.md)
 - [GJ-1 准入与证据索引](docs/gj1.md)
-- [审议状态](reviews/STATUS.md)
+- [审议状态](governance/review-status.md)
 - [参与研发](CONTRIBUTING.md)
 - [变更记录](CHANGELOG.md)
 

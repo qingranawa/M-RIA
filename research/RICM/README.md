@@ -4,7 +4,7 @@
 
 RICM 独立专项第一阶段（定义、测量规程和比较设计）已由清然有条件批准，研究负责人为清然；独立复核职责与资源计量办法待落实，尚未启动。尚无已登记的独立正式发布成果。历史框架和候选引擎冻结于迁移提交 `b0a6226df168b782d35c174708a57e9255de2c92`，原始摘要见[冻结登记册](../../engineering/baseline_registry.json)。
 
-独立专项[立项提案 R-RICM-001 v0.1](../../modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md)及[审议表](../../modules/RICM/research/proposals/R-RICM-001/v0.1/review-brief.md)已按[有条件批准登记](../../modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md)获得限定范围和预算。
+独立专项[立项提案 R-RICM-001 v0.1](proposals/R-RICM-001/v0.1/proposal.md)及[审议表](proposals/R-RICM-001/v0.1/review-brief.md)已按[有条件批准登记](reviews/initiation/ricm-1-conditional-approval-2026-12-24.md)获得限定范围和预算。
 
 [治理](docs/overview/governance.md) · [技术](docs/technical/README.md) · [问题](docs/issues/README.md) · [档案](docs/references/archives.md) · [路线](docs/roadmap/README.md) · [研究](docs/overview/research.md) · [审议](docs/references/reviews.md)。
 

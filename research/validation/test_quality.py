@@ -8,11 +8,11 @@ ROOT=Path(__file__).resolve().parents[2]
 class QualityMatrixTests(unittest.TestCase):
     def test_positive_all_20_check_rows_have_real_files_and_scope(self): self.assertEqual(matrix_errors(root=ROOT),[])
     def test_negative_missing_check_and_file_are_rejected(self):
-        data=json.loads((ROOT/'ci/acceptance-matrix.json').read_text(encoding='utf8'))
+        data=json.loads((ROOT/'engineering/ci/acceptance-matrix.json').read_text(encoding='utf8'))
         data['checks'].pop(); self.assertIn('each RCI/DCI identifier', '\n'.join(matrix_errors(data,ROOT)))
-        data=json.loads((ROOT/'ci/acceptance-matrix.json').read_text(encoding='utf8')); data['checks'][0]['tests']=['missing-test.py']
+        data=json.loads((ROOT/'engineering/ci/acceptance-matrix.json').read_text(encoding='utf8')); data['checks'][0]['tests']=['missing-test.py']
         self.assertIn('missing tests file', '\n'.join(matrix_errors(data,ROOT)))
-        data=json.loads((ROOT/'ci/acceptance-matrix.json').read_text(encoding='utf8')); data['checks'][0]['id']=['RCI-01']
+        data=json.loads((ROOT/'engineering/ci/acceptance-matrix.json').read_text(encoding='utf8')); data['checks'][0]['id']=['RCI-01']
         self.assertIn('identifiers must be strings','\n'.join(matrix_errors(data,ROOT)))
     def test_boundary_matrix_empty_is_not_reported_as_complete(self):
         self.assertTrue(matrix_errors({'version':'1','checks':[]},ROOT))
@@ -30,13 +30,13 @@ class QualityMatrixTests(unittest.TestCase):
         self.assertIn('must be an object',coverage_errors(None,ROOT)[0])
         self.assertIn('must be an object','\n'.join(coverage_errors({'rules':[None]},ROOT)))
     def test_positive_acceptance_report_keeps_all_20_and_marks_other_gate_unrun(self):
-        matrix=json.loads((ROOT/'ci/acceptance-matrix.json').read_text(encoding='utf8'))
+        matrix=json.loads((ROOT/'engineering/ci/acceptance-matrix.json').read_text(encoding='utf8'))
         report=acceptance_report(matrix,[{'id':'RCI-01','status':'PASS','detail':'anchor ok'}],'research')
         self.assertEqual(len(report['checks']),20)
         self.assertEqual(report['checks'][0]['latest_verification']['status'],'PASS')
         self.assertEqual(report['checks'][10]['latest_verification']['status'],'NOT_RUN_IN_THIS_WORKFLOW')
     def test_negative_acceptance_report_preserves_error_detail(self):
-        matrix=json.loads((ROOT/'ci/acceptance-matrix.json').read_text(encoding='utf8'))
+        matrix=json.loads((ROOT/'engineering/ci/acceptance-matrix.json').read_text(encoding='utf8'))
         report=acceptance_report(matrix,[{'id':'DCI-03','status':'ERROR','errors':['missing section anchor']}],'docs')
         row=next(x for x in report['checks'] if x['id']=='DCI-03')
         self.assertEqual(row['latest_verification']['errors'],['missing section anchor'])
@@ -177,11 +177,11 @@ from urllib.parse import unquote, urlsplit
 
 class HistoricalReadingPairTests(unittest.TestCase):
     originals = (
-        'modules/IRRM/research/M5-Round2/README.md',
+        'research/IRRM/stages/M5/M5-Round2/README.md',
         'modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md',
     )
     editions = (
-        'modules/IRRM/research/M5-Round2/report-release-reading.md',
+        'research/IRRM/stages/M5/M5-Round2/report-release-reading.md',
         'modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md',
     )
 
@@ -291,7 +291,7 @@ class HistoricalReadingPairTests(unittest.TestCase):
         self.assertIn('link its exact original', '\n'.join(error))
 
     def test_original_links_still_run_outside_diff_even_with_a_valid_reading_edition(self):
-        target = self.root / 'modules/IRRM/research/M5-Round2/研究方案及统计计划.md'
+        target = self.root / 'research/IRRM/stages/M5/M5-Round2/研究方案及统计计划.md'
         target.unlink()
         report = self.report(paths=())
         errors = self.errors(report, 'DCI-05')
