@@ -95,7 +95,7 @@ GOV 与 RES 分别建立独立编号序列，不互相占用编号或混用。�
 
 | 现有名称或编号 | 原始依据或典型位置 | 兼容处理 |
 | --- | --- | --- |
-| IRRM v0.1、v0.2、v0.3、v0.4；历史文件 M-RIA_Framework_v0.1_IRRM_v0.3.md | [历史框架规范](../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md)、[IRRM 模块索引](../research/IRRM/README.md)；候选 v0.4 仍按原状态管理 | 旧模型版本未使用新三段式，不修改历史名称和冻结文件；后续正式登记使用新格式，不自行补齐版本数字 |
+| IRRM v0.1、v0.2、v0.3、v0.4；历史文件 M-RIA_Framework_v0.1_IRRM_v0.3.md | [历史框架规范](../research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md)、[IRRM 模块索引](../research/IRRM/README.md)；候选 v0.4 仍按原状态管理 | 旧模型版本未使用新三段式，不修改历史名称和冻结文件；后续正式登记使用新格式，不自行补齐版本数字 |
 | IRRM v0.0.2 构造候选重放预检、未来 IRRM v1.0 或 v1.0.0 目标 | [构造候选预检](../research/IRRM/validation/reproducibility/v002-构造候选重放预检.md)、[M6 交接](../research/IRRM/validation/independent/M6-独立验证复盘与审议交接.md) | 前者是工程候选标识，后者是未来目标，均不认定为已发布的模型版本；后续新登记采用模型版本格式 |
 | JIRRM、RICM 的独立版本位置 | [JIRRM 索引](../research/JIRRM/README.md)、[RICM 索引](../research/RICM/README.md) | 现有模型名称和研究提案版本保持原样；新格式示例不分配模型版本 |
 | M-RIA 软件发行 v0.0.2、v0.0.3、v0.0.4；历史 release/v0.0.1 | [发行审查索引](../docs/README.md#7-工程发行与历史资料)、[历史发布集成规则](branch-management.md)、[GitHub Releases](https://github.com/qingranawa/M-RIA/releases) | 工程标签、分支名称和软件发行版本独立管理，不转换为科学模型版本或重写版本历史 |
@@ -114,7 +114,7 @@ GOV 与 RES 分别建立独立编号序列，不互相占用编号或混用。�
 
 ### 三个核心目录与五个支撑目录
 
-后续仓库采用三个核心目录和五个支撑目录。取消 `modules/` 作为独立研发层级；已有历史、锁定研究及依赖其实际路径的资料暂留原位，作为有准确出处的兼容区域。新结构经准入生效后，各研发职责分别进入 `research/` 的所属子目录，不再默认向旧位置新增研究材料。
+仓库采用三个核心目录和五个支撑目录。第三阶段经独立治理准入实施，四个旧根目录不再保留；原始冻结资产依据[冻结资产路径映射](frozen-assets-stage3.json)及[逐项迁移登记](structure-migration-stage3.json)保存原始字节、Git 对象、模式及原路径出处。下文历史盘点和原路径保留例外是当时的快照，不代表当前结构。
 
 | 类别 | 目标目录 | 职责 |
 | --- | --- | --- |

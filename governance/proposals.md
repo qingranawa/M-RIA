@@ -4,13 +4,13 @@
 
 | 原编号 | 系列 | 原始入口 | 当前状态与已裁定范围 |
 |---|---|---|---|
-| RP-001 Rev.3 | IRRM | [原材料](../proposals/RP-001/Rev.3/) | G1 决策规范与抽象逻辑 |
-| RP-002 v0.2 | IRRM | [原材料](../proposals/RP-002/v0.2/) | 候选构念与四臂试评 |
-| RP-003 v0.2 | IRRM | [原材料](../proposals/RP-003/v0.2/) | 候选测量及构造用例 |
-| RP-004 v0.3 | IRRM | [原材料](../proposals/RP-004/v0.3/) | 候选引擎及构造用例 |
-| RP-005 v0.4 | IRRM | [原材料](../proposals/RP-005/v0.4/) | M5-P 协议与工具构造复验 |
-| RP-006 v0.2 | IRRM | [原材料](../proposals/RP-006/v0.2/) | 联合方案及工具构造复验 |
-| RP-007 v0.3 | JR / R-JR01-001 | [原始包与勘误包归档](../research/JIRRM/proposals/RP-007/v0.3)；[独立理论复核报告](../modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md)；[正式裁定](../research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md) | JR01 理论与概念限定范围验收通过；M5-E/GJ-1/实证均未验收 |
+| RP-001 Rev.3 | IRRM | [原材料](../research/IRRM/proposals/RP-001/Rev.3) | G1 决策规范与抽象逻辑 |
+| RP-002 v0.2 | IRRM | [原材料](../research/IRRM/proposals/RP-002/v0.2) | 候选构念与四臂试评 |
+| RP-003 v0.2 | IRRM | [原材料](../research/IRRM/proposals/RP-003/v0.2) | 候选测量及构造用例 |
+| RP-004 v0.3 | IRRM | [原材料](../research/IRRM/proposals/RP-004/v0.3) | 候选引擎及构造用例 |
+| RP-005 v0.4 | IRRM | [原材料](../research/IRRM/proposals/RP-005/v0.4) | M5-P 协议与工具构造复验 |
+| RP-006 v0.2 | IRRM | [原材料](../research/IRRM/proposals/RP-006/v0.2) | 联合方案及工具构造复验 |
+| RP-007 v0.3 | JR / R-JR01-001 | [原始包与勘误包归档](../research/JIRRM/proposals/RP-007/v0.3)；[独立理论复核报告](../research/JIRRM/reviews/technical/JR01独立理论复核与限定范围验收建议.md)；[正式裁定](../research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md) | JR01 理论与概念限定范围验收通过；M5-E/GJ-1/实证均未验收 |
 
 历史文件摘要、阶段、范围及迁移快照 SHA 见[冻结登记](../engineering/baseline_registry.json)；原始 ZIP 和摘要见[归档](../archives/)。历史迁移基线为 `b0a6226df168b782d35c174708a57e9255de2c92`，不推定其为每项研究的独立裁定提交。
 

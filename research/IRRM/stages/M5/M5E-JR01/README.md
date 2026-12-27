@@ -6,7 +6,7 @@
 
 ## 依赖与边界
 
-RP-006 v0.2 的 `validate_joint.py` 联合的是 M5-E 与 M6，不是 JR01 联测。2026-12-06 用户提供 Library 文档交接 ZIP（SHA-256 `131f9d483c5e69f59193fcab2524f197a38ba6dc843cd4f30ca2a324696ade48`），ZIP CRC 及包内 HANDOFF 所列文档摘要核验通过；该 ZIP 不是 RP-007 原始 ZIP 或正式勘误 ZIP。随后用户提供的 RP-007 原始 ZIP（SHA-256 `8e851ef3ae6af0a44a03a19c0688e223389ff613c8dbdc7b534b966b6d63f55f`）与正式勘误 ZIP（SHA-256 `b19d300e3d6b90568d19c107a9fcbdf423b1ad4c8f78ad598017d72fbde9e155`）已独立核验 CRC、清单、差异、原始程序、勘误程序、补丁及引用。旧 `self-review.md` 摘要 `8f33…` 的具体历史成因仍无对应归档可供证实，影响限定为历史自审与当前 ZIP 的归档谱系未闭合；本次复核直接锚定上述两个 ZIP。候选裁定稿保留当时的空签发栏；清然已签发的正式裁定另存于上方所链记录。JR01 工具是理论与构造校验程序，非正式评分接口；详见[独立理论复核报告](../../../../../modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md)及[归档摘要差异记录](../../../../JIRRM/reviews/scientific/JR01-归档摘要差异与文件差异记录-2026-12-06.md)。
+RP-006 v0.2 的 `validate_joint.py` 联合的是 M5-E 与 M6，不是 JR01 联测。2026-12-06 用户提供 Library 文档交接 ZIP（SHA-256 `131f9d483c5e69f59193fcab2524f197a38ba6dc843cd4f30ca2a324696ade48`），ZIP CRC 及包内 HANDOFF 所列文档摘要核验通过；该 ZIP 不是 RP-007 原始 ZIP 或正式勘误 ZIP。随后用户提供的 RP-007 原始 ZIP（SHA-256 `8e851ef3ae6af0a44a03a19c0688e223389ff613c8dbdc7b534b966b6d63f55f`）与正式勘误 ZIP（SHA-256 `b19d300e3d6b90568d19c107a9fcbdf423b1ad4c8f78ad598017d72fbde9e155`）已独立核验 CRC、清单、差异、原始程序、勘误程序、补丁及引用。旧 `self-review.md` 摘要 `8f33…` 的具体历史成因仍无对应归档可供证实，影响限定为历史自审与当前 ZIP 的归档谱系未闭合；本次复核直接锚定上述两个 ZIP。候选裁定稿保留当时的空签发栏；清然已签发的正式裁定另存于上方所链记录。JR01 工具是理论与构造校验程序，非正式评分接口；详见[独立理论复核报告](../../../../JIRRM/reviews/technical/JR01独立理论复核与限定范围验收建议.md)及[归档摘要差异记录](../../../../JIRRM/reviews/scientific/JR01-归档摘要差异与文件差异记录-2026-12-06.md)。
 
 ## 方法与候选设计
 

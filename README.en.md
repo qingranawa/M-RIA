@@ -27,15 +27,15 @@ On systems where the Python 3 executable is named python3, substitute python3 fo
 
 | Stage | Subject | Baseline |
 | --- | --- | --- |
-| M1 | G1 decision rules | [RP-001 Rev.3](proposals/RP-001/Rev.3/) |
-| M2 | Indicator constructs | [RP-002 v0.2](proposals/RP-002/v0.2/) |
-| M3 | SQS measurement standards | [RP-003 v0.2](proposals/RP-003/v0.2/) |
-| M4 | Reference engine and configuration governance | [RP-004 v0.3](proposals/RP-004/v0.3/) |
-| M5-P | Trial protocol and tools | [RP-005 v0.4](proposals/RP-005/v0.4/) |
+| M1 | G1 decision rules | [RP-001 Rev.3](research/IRRM/proposals/RP-001/Rev.3) |
+| M2 | Indicator constructs | [RP-002 v0.2](research/IRRM/proposals/RP-002/v0.2) |
+| M3 | SQS measurement standards | [RP-003 v0.2](research/IRRM/proposals/RP-003/v0.2) |
+| M4 | Reference engine and configuration governance | [RP-004 v0.3](research/IRRM/proposals/RP-004/v0.3) |
+| M5-P | Trial protocol and tools | [RP-005 v0.4](research/IRRM/proposals/RP-005/v0.4) |
 | M5-E preparation | Screening, recruitment and preflight | [PREP-02](research/PREP-02/) |
-| M5–M6 joint plan | Initiation, parameter locking, independent validation and release review | [RP-006 v0.2](proposals/RP-006/v0.2/) |
+| M5–M6 joint plan | Initiation, parameter locking, independent validation and release review | [RP-006 v0.2](research/IRRM/proposals/RP-006/v0.2) |
 
-Historical baseline: [M-RIA v0.1 / IRRM v0.3](standards/M-RIA_Framework_v0.1_IRRM_v0.3.md).
+Historical baseline: [M-RIA v0.1 / IRRM v0.3](research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md).
 
 ## Repository navigation
 

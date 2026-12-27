@@ -7,7 +7,7 @@
 | 我想要 | 入口 |
 | --- | --- |
 | 运行现有模型示例 | [快速入门](docs/quickstart.md) → [统一工程入口](engineering/__main__.py) |
-| 查找参考模型及计算程序 | [IRRM 模型与变量](docs/model.md) · [M4 冻结参考引擎](proposals/RP-004/v0.3/irrm_engine.py) |
+| 查找参考模型及计算程序 | [IRRM 模型与变量](docs/model.md) · [M4 冻结参考引擎](research/IRRM/proposals/RP-004/v0.3/irrm_engine.py) |
 | 查看研究进度、授权及下一阶段 | [研发系列登记册](governance/series.md) · [提案登记册](governance/proposals.md) · [审议状态](governance/review-status.md) |
 | 开发、提交或审查代码 | [贡献指南](CONTRIBUTING.md) · [分支与集成](governance/branch-management.md) · [工程质量门禁](governance/quality-gates.md) |
 | 获取发行版及引用信息 | [GitHub Releases](https://github.com/qingranawa/M-RIA/releases) · [变更记录](CHANGELOG.md) · [引用信息](CITATION.cff) |
@@ -25,7 +25,7 @@
 | [docs/](docs/README.md) | 架构、运行指南、战略、研究数据和历史发行说明。 |
 | [.github/](.github/) | GitHub Actions、议题及 PR 协作配置。 |
 
-冻结原件继续原路径保管，包括 [历史提案](proposals/)、[历史框架](standards/M-RIA_Framework_v0.1_IRRM_v0.3.md) 及 [冻结登记册](engineering/baseline_registry.json)。实际历史保留例外见[第一阶段结构迁移登记](governance/structure-migration.json)及[第二阶段全量路径审计](governance/structure-migration-stage2.csv)，新增材料按所属研发与支撑目录管理。
+冻结原件依第三阶段一次性路径映射保管，包括 [历史提案](research/IRRM/proposals)、[历史框架](research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md) 及 [冻结登记册](engineering/baseline_registry.json)。原始路径与迁移源 Git 对象见[冻结路径映射](governance/frozen-assets-stage3.json)及[第三阶段全量映射](governance/structure-migration-stage3.json)；新增材料按所属研发与支撑目录管理。
 
 ## 3. 模块地图
 
@@ -45,12 +45,12 @@
 
 | 资产 | 实际源码及说明 |
 | --- | --- |
-| IRRM 冻结参考引擎与试评工具 | [M4 引擎](proposals/RP-004/v0.3/irrm_engine.py) · [M4 验证程序](proposals/RP-004/v0.3/validate.py) · [M5 试评与验证目录](proposals/RP-005/v0.4/) · [联合研究工具](proposals/RP-006/v0.2/) |
+| IRRM 冻结参考引擎与试评工具 | [M4 引擎](research/IRRM/proposals/RP-004/v0.3/irrm_engine.py) · [M4 验证程序](research/IRRM/proposals/RP-004/v0.3/validate.py) · [M5 试评与验证目录](research/IRRM/proposals/RP-005/v0.4) · [联合研究工具](research/IRRM/proposals/RP-006/v0.2) |
 | CORE 模型注册、调用契约和调度 | [调用契约](engineering/model_contract.py) · [注册实现](engineering/v003_registry.py) · [工程架构指南](docs/architecture.md) |
 | ENG 构造运行及报告、SDK、CLI 原型 | [工程入口](engineering/__main__.py) · [离线工作台源码](engineering/v003_workbench.py) · [本机工作台说明](research/ENG/docs/technical/v0.0.3-offline-workbench.md) |
 | 研究准备与构造验证工具 | [PREP-02](research/PREP-02/README.md) · [IRRM 统计审计](engineering/m5e_statistics_audit.py) · [JR02 资源核查](engineering/jr02_resource_reconciliation.py) · [RICM 准备工具](engineering/v003_ricm_readiness.py) |
 | 自动质量检查与复现 | [MQG 登记](governance/quality-gates.md) · [验收矩阵](engineering/ci/acceptance-matrix.json) · [工作流](.github/workflows/) · [冻结登记册](engineering/baseline_registry.json) |
-| 规范及研究依据 | [历史规范](standards/) · [研究提案](proposals/) · [审议记录](governance/review-status.md) · [机器治理登记册](governance/governance_registry.json) |
+| 规范及研究依据 | [历史规范](research/IRRM/standards/definitions) · [研究提案](research/IRRM/proposals) · [审议记录](governance/review-status.md) · [机器治理登记册](governance/governance_registry.json) |
 
 工程发行、候选模型、研究准备工具和正式科学成果分别登记。源代码可运行、构造验证通过或工程发行完成，并不等同于该科学模型已经正式发布；查证以[正式成果登记与审议](governance/review-management.md)为准。
 

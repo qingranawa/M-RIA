@@ -1,6 +1,6 @@
 # IRRM 模型与变量
 
-本页介绍候选模型的计算方法及指标。完整规则见 [M1 决策规范](../proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md)、[M2 指标定义](../proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md)、[M3 测量手册](../proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md) 和 [M4 参考引擎](../proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md)。评分与授权以相应冻结规范为准。
+本页介绍候选模型的计算方法及指标。完整规则见 [M1 决策规范](../research/IRRM/proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md)、[M2 指标定义](../research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md)、[M3 测量手册](../research/IRRM/proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md) 和 [M4 参考引擎](../research/IRRM/proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md)。评分与授权以相应冻结规范为准。
 
 ## 计算方法
 
