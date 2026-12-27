@@ -1,0 +1,34 @@
+{
+  "actual_dot_role_isolation_verified": false,
+  "all_filesystem_isolation_verified": false,
+  "dispatch_authorized": false,
+  "elapsed_monotonic_ns": 40797621,
+  "errors": {
+    "evidence": {
+      "returncode": 71,
+      "stderr_sha256": "d34a4e4359a4dc36526cf5b363da32f7b7594a3a09eea17cbdfd6425b052d93e",
+      "type": "JSONDecodeError"
+    },
+    "mathematics": {
+      "returncode": 71,
+      "stderr_sha256": "d34a4e4359a4dc36526cf5b363da32f7b7594a3a09eea17cbdfd6425b052d93e",
+      "type": "JSONDecodeError"
+    }
+  },
+  "factor_verified": false,
+  "finished_unix_ns": 1798374206421899000,
+  "fixture_sha256": "a744a394b4dde68eec8ca7e89245c9bc8f3f902af719bdb043f65e9dd66215fe",
+  "hard_stop_verified": false,
+  "hardlink_isolation_verified": false,
+  "kind": "fixed-macos-local-role-path-observation",
+  "observations": {},
+  "profile_sha256": {
+    "evidence": "f27e43a498fc28d2984df2c282b0149bcf29b3baed1f271d6b64c9a812d9af11",
+    "mathematics": "8f6f88479b6e8e35a42b3997aa3cecd5c9b136ae696a8fa5199a542199dbc0f0"
+  },
+  "reference_inputs_intact": true,
+  "scientific_acceptance": false,
+  "scope": "engineering-fixture-only",
+  "started_unix_ns": 1798374206381097000,
+  "status": "UNVERIFIED"
+}
