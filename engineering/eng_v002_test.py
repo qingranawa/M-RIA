@@ -8,6 +8,9 @@ import sys
 import unittest
 
 from engineering import eng_v002 as eng
+# Include the portable contract tests in the existing ENG regression;
+# the native Mac fixture is invoked separately and never required on CI.
+from engineering.autonomous_isolation_probe_test import IsolationProbeTests
 
 
 ROOT = Path(__file__).resolve().parent.parent

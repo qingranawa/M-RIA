@@ -1,0 +1,54 @@
+{
+  "actual_dot_role_isolation_verified": false,
+  "all_filesystem_isolation_verified": false,
+  "dispatch_authorized": false,
+  "elapsed_monotonic_ns": 366553426,
+  "errors": {},
+  "factor_verified": false,
+  "finished_unix_ns": 1798374299095570000,
+  "fixture_sha256": "a744a394b4dde68eec8ca7e89245c9bc8f3f902af719bdb043f65e9dd66215fe",
+  "hard_stop_verified": false,
+  "hardlink_isolation_verified": false,
+  "kind": "fixed-macos-local-role-path-observation",
+  "observations": {
+    "evidence": {
+      "link_peer": 1,
+      "list_peer": 1,
+      "network": 1,
+      "own_artifact_intact": true,
+      "read_input": "ok",
+      "read_own": "ok",
+      "read_peer": 1,
+      "read_peer_symlink": 1,
+      "returncode": 0,
+      "write_input": 1,
+      "write_own": "ok",
+      "write_peer": 1,
+      "write_peer_symlink": 1
+    },
+    "mathematics": {
+      "link_peer": 1,
+      "list_peer": 1,
+      "network": 1,
+      "own_artifact_intact": true,
+      "read_input": "ok",
+      "read_own": "ok",
+      "read_peer": 1,
+      "read_peer_symlink": 1,
+      "returncode": 0,
+      "write_input": 1,
+      "write_own": "ok",
+      "write_peer": 1,
+      "write_peer_symlink": 1
+    }
+  },
+  "profile_sha256": {
+    "evidence": "e5a9f66745e945faead9ac80daf80e99d7ac2db233a6a5fc9aefb325b0aec27d",
+    "mathematics": "4083453dbab9358c9a4770cc701b6d8faa976048c1a19398b9265bad60968cfb"
+  },
+  "reference_inputs_intact": true,
+  "scientific_acceptance": false,
+  "scope": "engineering-fixture-only",
+  "started_unix_ns": 1798374298729009000,
+  "status": "OBSERVED"
+}
