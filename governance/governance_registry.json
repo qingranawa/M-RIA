@@ -563,6 +563,96 @@
       "target_branch": "RICM/dev",
       "candidate_commit": null,
       "proposal_sha256": "4783ba214ada4f36d925c356ae9fb805cc787992d0656e1c0554a7781b565de5"
+    },
+    {
+      "id": "R-IRRM-001",
+      "series": "IRRM",
+      "version": "v0.4",
+      "path": "research/IRRM/proposals/R-IRRM-001/v0.4",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "research/IRRM/proposals/R-IRRM-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "research/IRRM/proposals/R-IRRM-001/v0.2"
+        },
+        {
+          "version": "v0.3",
+          "path": "research/IRRM/proposals/R-IRRM-001/v0.3"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "IRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "fc773e219c5d7e677153079547275c300b74a51aca287b364b8ccfa72a00e608"
+    },
+    {
+      "id": "R-JR02-001",
+      "series": "JR",
+      "version": "v0.6",
+      "path": "research/JIRRM/proposals/R-JR02-001/v0.6",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.2"
+        },
+        {
+          "version": "v0.3",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.3"
+        },
+        {
+          "version": "v0.4",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.4"
+        },
+        {
+          "version": "v0.5",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.5"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "JIRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "f35ec74478f5bcdc814195d794a27720fa38c73b396beb7cda180e8ed9dc4471"
+    },
+    {
+      "id": "R-RICM-001",
+      "series": "RICM",
+      "version": "v0.5",
+      "path": "research/RICM/proposals/R-RICM-001/v0.5",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "research/RICM/proposals/R-RICM-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "modules/RICM/research/proposals/R-RICM-001/v0.2"
+        },
+        {
+          "version": "v0.3",
+          "path": "research/RICM/proposals/R-RICM-001/v0.3"
+        },
+        {
+          "version": "v0.4",
+          "path": "research/RICM/proposals/R-RICM-001/v0.4"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "RICM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "311c2d4e5fd9c703a463e84607a1da70498e633bdf4be03e30484ce66f8128ac"
     }
   ]
 }
