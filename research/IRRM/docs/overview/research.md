@@ -8,15 +8,15 @@
 
 ## 方法与工程记录
 
-- [M5 Round 2 公开预试与独立人类评审材料](../../../../modules/IRRM/research/M5-Round2/README.md)：来源筛查、方法与工程补正、构造重放及仍未放行的试验门禁。
+- [M5 Round 2 公开预试与独立人类评审材料](../../stages/M5/M5-Round2/README.md)：来源筛查、方法与工程补正、构造重放及仍未放行的试验门禁。
 
-- [v0.0.2 构造候选重放预检](../../../../modules/IRRM/research/v002-构造候选重放预检.md)：复核冻结计算的候选报告、分母、序次和手工放行条件。
+- [v0.0.2 构造候选重放预检](../../validation/reproducibility/v002-构造候选重放预检.md)：复核冻结计算的候选报告、分母、序次和手工放行条件。
 
 ## 结果入口
 
-[M5 Round 4 测量误差与裁定稳健性](../../../../modules/IRRM/research/M5-Round4/README.md)汇集构造实验的结果和复现材料。其 Round 3 依赖已随 PR #22 合入 `IRRM/dev`。
+[M5 Round 4 测量误差与裁定稳健性](../../stages/M5/M5-Round4/README.md)汇集构造实验的结果和复现材料。其 Round 3 依赖已随 PR #22 合入 `IRRM/dev`。
 
-[M6 独立验证复盘与审议交接](../../../../modules/IRRM/research/M5E-JR01/M6-独立验证复盘与审议交接.md)提供构造性锁定回放、原分母核对、整簇影响诊断和两类募集产出情景。
+[M6 独立验证复盘与审议交接](../../validation/independent/M6-独立验证复盘与审议交接.md)提供构造性锁定回放、原分母核对、整簇影响诊断和两类募集产出情景。
 
 ## 局限与验收边界
 

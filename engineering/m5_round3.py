@@ -15,7 +15,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN = ROOT / 'proposals/RP-005/v0.4'
+FROZEN = ROOT / 'research/IRRM/proposals/RP-005/v0.4'
 MODEL, REFERENCE = ['r1', 'r2', 'r3'], ['synthetic-ref-1', 'synthetic-ref-2', 'synthetic-ref-3']
 SEED = 401
 EARLY, LATE = '2026-01-01T00:10:00Z', '2026-01-01T00:20:00Z'

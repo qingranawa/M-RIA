@@ -17,8 +17,8 @@ from threading import Lock
 from engineering import baseline_check
 
 ROOT = Path(__file__).resolve().parent.parent
-RP004 = ROOT / "proposals/RP-004/v0.3/example"
-RP005 = ROOT / "proposals/RP-005/v0.4/pilot.py"
+RP004 = ROOT / "research/IRRM/proposals/RP-004/v0.3/example"
+RP005 = ROOT / "research/IRRM/proposals/RP-005/v0.4/pilot.py"
 ARCHIVE_PIN = "1dc71e6116e1afd8d75da3b3174e3c9808072b6fb1c7b1c20cf5a53dc12fe625"
 RUN_PIN = "094b2eae336dfa53588037306141727c10eb6a344bae5cace31496a4f80db616"
 CUSTODIAN = "synthetic-custodian"

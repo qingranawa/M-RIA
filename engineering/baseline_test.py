@@ -44,6 +44,31 @@ class BaselineCheckTest(unittest.TestCase):
         self.write_registry()
         self.assertFalse(checker.check()['passed'])
 
+    def test_migration_requires_exact_map_and_absent_old_path(self):
+        old_map_hash = checker.MAP_SHA256
+        manifest = self.root / 'governance/frozen-assets-stage3.json'
+        manifest.parent.mkdir()
+        relocated = self.root / 'research/frozen.txt'
+        relocated.parent.mkdir()
+        data = {'schema':'m-ria-frozen-path-migration-1','entries':[
+            {'old_path':self.entry['path'], 'new_path':'research/frozen.txt',
+             'sha256':self.entry['sha256']}
+        ]}
+        manifest.write_text(json.dumps(data),encoding='utf8')
+        checker.MAP_SHA256 = checker.digest(manifest)
+        try:
+            self.path.rename(relocated)
+            self.assertTrue(checker.check()['passed'])
+            self.path.write_bytes(relocated.read_bytes())
+            with self.assertRaises(ValueError):
+                checker.check()
+            self.path.unlink()
+            manifest.write_text('{}',encoding='utf8')
+            with self.assertRaises(ValueError):
+                checker.check()
+        finally:
+            checker.MAP_SHA256 = old_map_hash
+
     def test_registry_tampering(self):
         checker.REGISTRY.write_text('{"entries": []}', encoding='utf-8')
         self.assertFalse(checker.check()['passed'])
