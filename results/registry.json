@@ -11,12 +11,18 @@
       "version": "construction v1",
       "source_commit": "construction-tree",
       "source": {},
-      "sha256": "eec64e50e51b087355c62c7882f4fc8e53400a8e423fd480da2726e58cd9a136",
+      "sha256": "06e985b7f4ae5cc5c10b58240fcae93bc4fac97aca3ed95abafd08438913499a",
       "status": "candidate_engineering_distribution",
       "scientific_status": "not_formally_released",
       "review_basis": "Construction package verification",
       "scope": "成果总索引",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "construction package definition",
+      "distribution": "construction_tree",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "docs/LICENSE",
@@ -32,7 +38,13 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Construction package verification",
       "scope": "原软件许可证",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "docs/LICENSE-CC-BY-SA-4.0",
@@ -48,7 +60,13 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Construction package verification",
       "scope": "原文档许可证",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "docs/README.md",
@@ -62,7 +80,13 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Construction package verification",
       "scope": "使用说明",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "construction package definition",
+      "distribution": "construction_tree",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "engines/reference-runtime.zip",
@@ -133,7 +157,16 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Existing fixed synthetic demonstration; smoke verification below",
       "scope": "Fixed synthetic engine and offline workbench only",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "frameworks/M-RIA-framework-v0.1.zip",
@@ -149,7 +182,16 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Frozen source bytes; no new scientific adjudication",
       "scope": "Versioned reference/candidate copy, not a standalone formal scientific model",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "models/IRRM-M4-candidate.md",
@@ -165,7 +207,16 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Frozen source bytes; no new scientific adjudication",
       "scope": "Versioned reference/candidate copy, not a standalone formal scientific model",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "standards/M-RIA-RP-001_Rev.3_G1_review.md",
@@ -181,7 +232,16 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Frozen source bytes; no new scientific adjudication",
       "scope": "Versioned reference/candidate copy, not a standalone formal scientific model",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "standards/M-RIA-RP-002_v0.2_M2_review.md",
@@ -197,7 +257,16 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Frozen source bytes; no new scientific adjudication",
       "scope": "Versioned reference/candidate copy, not a standalone formal scientific model",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "standards/M-RIA-RP-003_v0.2_M3_review.md",
@@ -213,7 +282,16 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Frozen source bytes; no new scientific adjudication",
       "scope": "Versioned reference/candidate copy, not a standalone formal scientific model",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "fixed source commit and source digest",
+      "distribution": "derived_read_only",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     },
     {
       "path": "workflows/synthetic_workflow.py",
@@ -227,7 +305,17 @@
       "scientific_status": "not_formally_released",
       "review_basis": "Construction package verification",
       "scope": "固定合成工程入口",
-      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained"
+      "license": "Apache-2.0 (code), CC BY-SA 4.0 (original research/docs); original notices retained",
+      "authority": "construction package definition",
+      "distribution": "construction_tree",
+      "review_status": "existing_source_scope_or_construction_review_only",
+      "validation_status": "construction_package; see recorded review basis",
+      "dependencies": [
+        "docs/LICENSE",
+        "docs/LICENSE-CC-BY-SA-4.0",
+        "engines/reference-runtime.zip"
+      ],
+      "usage_limit": "See scope; no new scientific decision, real-case admission or formal model release"
     }
   ]
 }

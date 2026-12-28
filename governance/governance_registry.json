@@ -20,10 +20,10 @@
       "id": "RP-001",
       "series": "IRRM",
       "version": "Rev.3",
-      "path": "proposals/RP-001/Rev.3",
+      "path": "research/IRRM/proposals/RP-001/Rev.3",
       "status": "accepted_research",
       "release_decision": null,
-      "review_record": "reviews/STATUS.md",
+      "review_record": "governance/review-status.md",
       "versions": [
         "Rev.1",
         "Rev.2",
@@ -34,10 +34,10 @@
       "id": "RP-002",
       "series": "IRRM",
       "version": "v0.2",
-      "path": "proposals/RP-002/v0.2",
+      "path": "research/IRRM/proposals/RP-002/v0.2",
       "status": "accepted_research",
       "release_decision": null,
-      "review_record": "reviews/STATUS.md",
+      "review_record": "governance/review-status.md",
       "versions": [
         "v0.1",
         "v0.2"
@@ -47,10 +47,10 @@
       "id": "RP-003",
       "series": "IRRM",
       "version": "v0.2",
-      "path": "proposals/RP-003/v0.2",
+      "path": "research/IRRM/proposals/RP-003/v0.2",
       "status": "accepted_research",
       "release_decision": null,
-      "review_record": "reviews/STATUS.md",
+      "review_record": "governance/review-status.md",
       "versions": [
         "v0.1",
         "v0.2"
@@ -60,10 +60,10 @@
       "id": "RP-004",
       "series": "IRRM",
       "version": "v0.3",
-      "path": "proposals/RP-004/v0.3",
+      "path": "research/IRRM/proposals/RP-004/v0.3",
       "status": "accepted_research",
       "release_decision": null,
-      "review_record": "reviews/STATUS.md",
+      "review_record": "governance/review-status.md",
       "versions": [
         "v0.1",
         "v0.2",
@@ -74,10 +74,10 @@
       "id": "RP-005",
       "series": "IRRM",
       "version": "v0.4",
-      "path": "proposals/RP-005/v0.4",
+      "path": "research/IRRM/proposals/RP-005/v0.4",
       "status": "accepted_research",
       "release_decision": null,
-      "review_record": "reviews/STATUS.md",
+      "review_record": "governance/review-status.md",
       "versions": [
         "v0.1",
         "v0.2",
@@ -89,10 +89,10 @@
       "id": "RP-006",
       "series": "IRRM",
       "version": "v0.2",
-      "path": "proposals/RP-006/v0.2",
+      "path": "research/IRRM/proposals/RP-006/v0.2",
       "status": "accepted_research",
       "release_decision": null,
-      "review_record": "reviews/STATUS.md",
+      "review_record": "governance/review-status.md",
       "versions": [
         "v0.1",
         "v0.2"
@@ -103,19 +103,19 @@
       "mapping": "R-JR01-001",
       "series": "JR",
       "version": "v0.3",
-      "path": "proposals/RP-007/v0.3",
+      "path": "research/JIRRM/proposals/RP-007/v0.3",
       "status": "accepted_research",
       "release_decision": null,
       "versions": [
         "v0.3"
       ],
-      "review_record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md"
+      "review_record": "research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md"
     },
     {
       "id": "R-JR02-001",
       "series": "JR",
       "version": "v0.1",
-      "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1",
+      "path": "research/JIRRM/proposals/R-JR02-001/v0.1",
       "status": "in_research",
       "versions": [
         "v0.1"
@@ -126,13 +126,13 @@
         "actor": "清然",
         "date": "2026-12-06",
         "scope": "JR02第一阶段：冻结规范映射、构念定义、候选测量路径比较、操作手册设计、合成边界验证及后续研究方案准备",
-        "record": "modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md",
+        "record": "research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md",
         "amendment": {
           "id": "JR02-START-2026-12-06",
           "status": "approved",
           "actor": "清然",
           "date": "2026-12-06",
-          "record": "modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订正式裁定-2026-12-06.md",
+          "record": "research/JIRRM/reviews/scientific/JR02启动条件修订正式裁定-2026-12-06.md",
           "proposal_sha256": "6b0adf217312036e132cbb11ec302475fc19e93f552be6fefd9e12400af5e512",
           "amendment_sha256": "f3aba95a05fb9b56f32b8cc279ec0cd6bafdb0ce56c175aaf997211bf3ec640c",
           "review_sha256": "1df313a0bdc53bb1dccdebaa6dd954c8716d6531d6d0fd5aab63407359f3a3b7",
@@ -173,7 +173,7 @@
       "id": "R-RICM-001",
       "series": "RICM",
       "version": "v0.1",
-      "path": "modules/RICM/research/proposals/R-RICM-001/v0.1",
+      "path": "research/RICM/proposals/R-RICM-001/v0.1",
       "status": "candidate",
       "versions": [
         "v0.1"
@@ -189,7 +189,7 @@
         "ai_equivalent_hour_limit": 8,
         "person_hour_limit": 12,
         "external_purchase_cny_limit": 0,
-        "record": "modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md",
+        "record": "research/RICM/reviews/initiation/ricm-1-conditional-approval-2026-12-24.md",
         "independent_reviewer_status": "pending_confirmation",
         "resource_accounting_status": "pending_lock",
         "activation_status": "not_started"
@@ -228,11 +228,11 @@
   "series_controls": {
     "CORE": {
       "state": "governance",
-      "evidence": "docs/governance.md"
+      "evidence": "governance/README.md"
     },
     "IRRM": {
       "state": "existing",
-      "evidence": "reviews/STATUS.md"
+      "evidence": "governance/review-status.md"
     },
     "JR": {
       "state": "existing",
@@ -240,7 +240,7 @@
     },
     "RICM": {
       "state": "existing",
-      "evidence": "standards/M-RIA_Framework_v0.1_IRRM_v0.3.md"
+      "evidence": "research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md"
     },
     "G2": {
       "state": "reserve",
@@ -291,7 +291,7 @@
       "base": "main",
       "status": "pending_review",
       "expires": "pr_closed",
-      "evidence": "docs/governance/branch-inventory.md",
+      "evidence": "governance/branch-inventory.md",
       "paths": [
         "README.md",
         "CONTRIBUTING.md",
@@ -311,7 +311,7 @@
       "base": "main",
       "status": "pending_review",
       "expires": "pr_closed",
-      "evidence": "docs/governance/pr-15-open-source-readiness.md",
+      "evidence": "archives/governance/pr-15-open-source-readiness.md",
       "paths": [
         ".github/ISSUE_TEMPLATE/bug_report.md",
         ".github/ISSUE_TEMPLATE/config.yml",
@@ -333,7 +333,7 @@
       "base": "main",
       "status": "pending_review",
       "expires": "pr_closed",
-      "evidence": "docs/governance/pr-20-ci-exception.md",
+      "evidence": "archives/governance/pr-20-ci-exception.md",
       "paths": [
         ".github/workflows/docs.yml",
         ".github/workflows/research.yml",
@@ -348,7 +348,7 @@
       "base": "main",
       "status": "authorized",
       "expires": "pr_closed",
-      "evidence": "docs/governance/pr-21-ci-exception.md",
+      "evidence": "archives/governance/pr-21-ci-exception.md",
       "paths": [
         ".github/workflows/docs.yml",
         ".github/workflows/research.yml",
@@ -381,7 +381,7 @@
         "actor": "qingranawa",
         "date": "2026-12-21",
         "scope": "PR #21 only: ci/research-schema-v2 to main; exact 24 paths in this exception; expires when PR closes",
-        "path": "docs/governance/pr-21-ci-exception.md"
+        "path": "archives/governance/pr-21-ci-exception.md"
       }
     }
   ],
@@ -414,7 +414,7 @@
       "previous_versions": [
         {
           "version": "v0.1",
-          "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1"
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.1"
         },
         {
           "version": "v0.2",
@@ -436,7 +436,7 @@
       "previous_versions": [
         {
           "version": "v0.1",
-          "path": "modules/RICM/research/proposals/R-RICM-001/v0.1"
+          "path": "research/RICM/proposals/R-RICM-001/v0.1"
         },
         {
           "version": "v0.2",
@@ -447,6 +447,110 @@
       "target_branch": "RICM/dev",
       "candidate_commit": null,
       "proposal_sha256": "ce249507e5f3cd13ea2c24d707671745ce1c4da9a007b66599ea343f1af43d2e"
+    },
+    {
+      "id": "R-IRRM-001",
+      "series": "IRRM",
+      "version": "v0.3",
+      "path": "research/IRRM/proposals/R-IRRM-001/v0.3",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "modules/IRRM/research/proposals/R-IRRM-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "research/IRRM/proposals/R-IRRM-001/v0.2"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "IRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "711cd6d8421a8655491c62824135332bc6969a32e5b9ad3e6837165e9f9a4f44"
+    },
+    {
+      "id": "R-JR02-001",
+      "series": "JR",
+      "version": "v0.4",
+      "path": "research/JIRRM/proposals/R-JR02-001/v0.4",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2"
+        },
+        {
+          "version": "v0.3",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.3"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "JIRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "339821785ce785ed53e3840b240f293ed4b8095802f9225bfb7acd65ec9ec2c0"
+    },
+    {
+      "id": "R-JR02-001",
+      "series": "JR",
+      "version": "v0.5",
+      "path": "research/JIRRM/proposals/R-JR02-001/v0.5",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2"
+        },
+        {
+          "version": "v0.3",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.3"
+        },
+        {
+          "version": "v0.4",
+          "path": "research/JIRRM/proposals/R-JR02-001/v0.4"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "JIRRM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "2c5fa69332930b659c7c1598247bb5d30bd94687b83cf692fbe5bab4a6d52713"
+    },
+    {
+      "id": "R-RICM-001",
+      "series": "RICM",
+      "version": "v0.4",
+      "path": "research/RICM/proposals/R-RICM-001/v0.4",
+      "status": "candidate",
+      "activation_status": "not_started",
+      "previous_versions": [
+        {
+          "version": "v0.1",
+          "path": "research/RICM/proposals/R-RICM-001/v0.1"
+        },
+        {
+          "version": "v0.2",
+          "path": "modules/RICM/research/proposals/R-RICM-001/v0.2"
+        },
+        {
+          "version": "v0.3",
+          "path": "research/RICM/proposals/R-RICM-001/v0.3"
+        }
+      ],
+      "governance_decision": "RES-001.01",
+      "target_branch": "RICM/dev",
+      "candidate_commit": null,
+      "proposal_sha256": "4783ba214ada4f36d925c356ae9fb805cc787992d0656e1c0554a7781b565de5"
     }
   ]
 }

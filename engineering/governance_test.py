@@ -13,12 +13,22 @@ from unittest.mock import patch
 from engineering import governance_check as g
 
 
+# The legacy fixtures test historical semantics even after governance/integration
+# moves their live authority. Pin the independently verified pre-migration tree,
+# rather than quietly replacing old-path cases with new-path cases.
+_LEGACY_FIXTURE_SOURCE = '7ea838df9e59918dd9223bcfff769af8d5b1cf28'
+
+
 def _copy_legacy_fixture(root):
-    # Defect fixtures exercise historical module/registry rules independently of navigation stubs.
-    for folder in ('docs','modules','proposals','reviews','standards'):
-        shutil.copytree(g.ROOT / folder, root / folder)
+    import io
+    import tarfile
+    payload = g._gate_git(g.ROOT, 'archive', '--format=tar', _LEGACY_FIXTURE_SOURCE,
+                          'docs', 'modules', 'proposals', 'reviews', 'standards')
+    with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+        archive.extractall(root, filter='data')
     for name in ('series.md', 'proposals.md'):
-        shutil.copyfile(g.governance_document(g.ROOT, name), root / 'docs/governance' / name)
+        (root / 'docs/governance' / name).write_bytes(
+            g._gate_git(g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/{name}'))
 
 
 def _legacy_module_indexes(data):
@@ -28,6 +38,11 @@ def _legacy_module_indexes(data):
         module['index'] = ('modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR'
                            else f'modules/{owner}/README.md')
     return selected
+
+
+def _legacy_fixture_registry():
+    return _legacy_module_indexes(json.loads(g._gate_git(
+        g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/governance_registry.json')))
 
 
 class GovernanceTest(unittest.TestCase):
@@ -41,7 +56,7 @@ class GovernanceTest(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_new_g2_proposal_number_is_valid(self):
-        data = copy.deepcopy(self.data)
+        data = _legacy_fixture_registry()
         data['proposals'].append({'id': 'R-G2-001', 'series': 'G2', 'status': 'pending_archive'})
         with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
             root = Path(tmp)
@@ -86,9 +101,17 @@ class GovernanceTest(unittest.TestCase):
             self.assertTrue(g.valid_branch_path(head, base), (head, base))
         self.assertTrue(g.valid_branch_path('CORE/001-governance-and-layout','main', pr=6, state='open', changed=['README.md'], exceptions=self.data['branch_exceptions']))
         self.assertFalse(g.valid_branch_path('JR01/001-test','IRRM/dev'))
-        self.assertTrue(g.valid_branch_path('JR01/001-test','IRRM/dev', pr=901, state='open',
-                                           changed=['modules/IRRM/extensions/JIRRM/docs/legacy.md'],
-                                           same_repository=True, jirrm_route_verified=True))
+        legacy = dict(pr=901, state='open',
+                      changed=['modules/IRRM/extensions/JIRRM/docs/legacy.md'],
+                      same_repository=True, jirrm_route_verified=True)
+        # Both sides of the governance transition remain regression-tested:
+        # the exact historic route is valid before, and denied after cutover.
+        with patch.object(g, 'JIRRM_CUTOVER_ANCHOR', None):
+            self.assertTrue(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy))
+        with patch.object(g, 'JIRRM_CUTOVER_ANCHOR', 'a' * 40):
+            self.assertFalse(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy))
+        self.assertEqual(g.valid_branch_path('JR01/001-test','IRRM/dev', **legacy),
+                         g.JIRRM_CUTOVER_ANCHOR is None)
         for head, base in [('JR01/001-test','main'), ('IRRM/M6','G2/dev'),
                            ('IRRM/dev','main'), ('foo/','IRRM/dev')]:
             self.assertFalse(g.valid_branch_path(head, base), (head, base))
@@ -134,6 +157,27 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('CORE/dev', 'main', changed=entries))
         self.assertFalse(g.valid_branch_path('ci/identity', 'main', pr=901, state='open',
                                              same_repository=True, changed=['.mailmap']))
+
+    def test_agents_identity_is_one_exact_signed_full_route(self):
+        path = 'AGENTS.md'
+        self.assertEqual(g.REVIEWED_AGENTS_IDENTITY_BLOBS,
+                         {path: (None, 'd712420e42f5b04ae0e6d89c99f16ab162cebfdb')})
+        self.assertNotIn(path, g.GOVERNANCE_INTEGRATION_FILES)
+        self.assertNotIn(path, g.GOVERNANCE_DOCUMENTATION_FILES)
+        proof = dict(pr=300, state='open', same_repository=True, reviewed_entries_verified=True)
+        self.assertTrue(g.valid_branch_path('governance/integration', 'main', changed=[path], **proof))
+        for head, base in (('CORE/dev', 'governance/integration'),
+                           ('CORE/identity', 'main'), ('ci/identity', 'main'),
+                           ('release/v9.9.9', 'main')):
+            self.assertFalse(g.valid_branch_path(head, base, changed=[path], **proof))
+        self.assertTrue(g.valid_branch_path('main', 'CORE/dev', changed=[path], **proof))
+        for variant in ([path, 'engineering/governance_check.py'], [path, 'CONTRIBUTING.md'],
+                        [path + '.bak'], ['docs/' + path]):
+            self.assertFalse(g.valid_branch_path('governance/integration', 'main', changed=variant, **proof))
+        for wrong in ({'same_repository': False}, {'state': 'closed'}, {'pr': 0},
+                      {'reviewed_entries_verified': False}):
+            self.assertFalse(g.valid_branch_path('governance/integration', 'main', changed=[path],
+                                                 **(proof | wrong)))
 
     def test_documentation_index_is_exact_governance_path(self):
         doc = 'docs/README.md'
@@ -359,7 +403,7 @@ class DefectReproduction(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(dir=g.ROOT)
         self.root = Path(self.tmp.name)
         _copy_legacy_fixture(self.root)
-        self.data = _legacy_module_indexes(g.load_registry())
+        self.data = _legacy_fixture_registry()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -777,6 +821,112 @@ class MQGNamingMigrationGitTest(unittest.TestCase):
         new = self.git('rev-parse', 'HEAD:' + g.MQG_ENG_ENTRY)
         with patch.object(g, 'MQG_ENG_ENTRY_BLOBS', (old, new)):
             self.assertTrue(self.verify(head))
+
+
+class EngAdmissionShareExactTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.git('init', '-q')
+        self.git('config', 'user.name', 'Synthetic fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.git('config', 'core.autocrlf', 'false')
+        self.git('commit', '--allow-empty', '-qm', 'main')
+        self.base = self.git('rev-parse', 'HEAD')
+        self.git('update-ref', 'refs/remotes/origin/main', self.base)
+        self.paths = sorted(g.ENG_ADMISSION_SHARE_BLOBS)
+        for path in self.paths:
+            self.write(path, ('ENG original '+path+'\n'))
+        self.git('commit', '-qm', 'ENG originals')
+        self.eng = self.git('rev-parse', 'HEAD')
+        self.git('update-ref', 'refs/remotes/origin/ENG/dev', self.eng)
+        self.original_doc = self.git('rev-parse', self.eng+':'+g.ENG_ADMISSION_DOC)
+        self.git('checkout', '--detach', '-f', '-q', self.base)
+        for path in self.paths:
+            content = ('Public adapted doc\n' if path == g.ENG_ADMISSION_DOC else 'ENG original '+path+'\n')
+            self.write(path, content)
+        self.git('commit', '-qm', 'exact share')
+        self.head = self.git('rev-parse', 'HEAD')
+        self.tree = self.git('rev-parse', self.head+'^{tree}')
+        self.blobs = {p: self.git('rev-parse', self.head+':'+p) for p in self.paths}
+        self.repo = {'id': 123, 'full_name': 'fixture/test'}
+
+    def git(self, *args):
+        return subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True,
+                              text=True, timeout=20).stdout.strip()
+
+    def write(self, path, content):
+        target = self.root/path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content.encode('utf-8'))
+        self.git('add', '--', path)
+
+    def commit(self, tree, *parents):
+        return self.git('commit-tree', tree, *[a for p in parents for a in ('-p', p)], '-m', 'local fixture')
+
+    def evaluate(self, base=None, head=None, trial=None, *, draft=False, fork=False,
+                 event_name='pull_request', source=None, target=None):
+        base, head = base or self.base, head or self.head
+        source, target = source or g.ENG_ADMISSION_SHARE_ROUTE[0], target or g.ENG_ADMISSION_SHARE_ROUTE[1]
+        trial = trial or self.commit(self.git('rev-parse', head+'^{tree}'), base, head)
+        self.git('checkout', '--detach', '-f', '-q', trial)
+        event = {'number': 800, 'repository': self.repo, 'pull_request': {'state': 'open', 'draft': draft,
+            'base': {'sha': base, 'ref': target, 'repo': dict(self.repo)},
+            'head': {'sha': head, 'ref': source, 'repo': dict(self.repo, id=124 if fork else 123)}}}
+        env = {'GITHUB_SHA': trial, 'GITHUB_REPOSITORY': self.repo['full_name'], 'GITHUB_EVENT_NAME': event_name}
+        with patch.dict(os.environ, env), patch.object(g, 'ENG_ADMISSION_SOURCE', self.eng), \
+             patch.object(g, 'ENG_ADMISSION_SOURCE_DOC', self.original_doc), \
+             patch.object(g, 'ENG_ADMISSION_SHARE_BLOBS', self.blobs):
+            return g._eng_admission_share_paths(self.root, event)
+
+    def variant(self, path, value=None, mode=None):
+        self.git('checkout', '--detach', '-f', '-q', self.head)
+        if value is not None:
+            self.write(path, value)
+        if mode is not None:
+            oid = self.git('rev-parse', self.head+':'+path)
+            self.git('update-index', '--cacheinfo', mode+','+oid+','+path)
+        return self.commit(self.git('write-tree'), self.base)
+
+    def test_exact_route_and_single_commit(self):
+        self.assertEqual(self.evaluate(), self.paths)
+        args = {'pr': 800, 'state': 'open', 'same_repository': True, 'changed': self.paths}
+        self.assertFalse(g.valid_branch_path(*g.ENG_ADMISSION_SHARE_ROUTE, **args))
+        self.assertTrue(g.valid_branch_path(*g.ENG_ADMISSION_SHARE_ROUTE, **args, eng_admission_share_verified=True))
+        self.assertFalse(g.valid_branch_path(*g.ENG_ADMISSION_SHARE_ROUTE, **(args | {'changed': self.paths+["other"]}),eng_admission_share_verified=True))
+        self.assertEqual(self.evaluate(head=self.commit(self.tree,self.head)), [])
+        self.assertEqual(self.evaluate(head=self.commit(self.tree,self.eng,self.base)), [])
+
+    def test_wrong_scope_and_blobs_or_modes(self):
+        for extra in ('engineering/autonomous_research.py', 'engineering/lqc/lqc.py', '.github/workflows/mqg-lqc.yml', 'research/JIRRM/forbidden.md'):
+            self.assertEqual(self.evaluate(head=self.variant(extra,'forbidden\n')), [])
+        self.assertEqual(self.evaluate(head=self.variant(self.paths[0], 'tampered\n')), [])
+        self.assertEqual(self.evaluate(head=self.variant(self.paths[0], mode='100755')), [])
+        self.assertEqual(self.evaluate(head=self.variant(g.ENG_ADMISSION_DOC, 'wrong doc\n')), [])
+        self.git('checkout', '--detach', '-f', '-q', self.head)
+        self.write('outside.txt', 'trial only\n')
+        altered = self.commit(self.git('write-tree'), self.base, self.head)
+        self.assertEqual(self.evaluate(trial=altered), [])
+
+    def test_authenticated_and_latest_actual_refs(self):
+        for kw in ({'draft':True},{'fork':True},{'event_name':'push'},{'source':'ENG/other'},{'target':'ENG/dev'}):
+            self.assertEqual(self.evaluate(**kw), [])
+        self.git('update-ref','refs/remotes/origin/main',self.eng)
+        self.assertEqual(self.evaluate(), [])
+        self.git('update-ref','refs/remotes/origin/main',self.base)
+        self.git('update-ref','refs/remotes/origin/ENG/dev',self.base)
+        self.assertEqual(self.evaluate(), [])
+
+    def test_historical_add_delete_does_not_reopen_one_use(self):
+        self.git('checkout', '--detach', '-f', '-q', self.head)
+        self.git('rm', '--', *self.paths)
+        self.git('commit', '-qm', 'deleted previously shared paths')
+        retired = self.git('rev-parse','HEAD')
+        self.git('update-ref','refs/remotes/origin/main',retired)
+        reopened = self.commit(self.tree, retired)
+        self.assertEqual(self.evaluate(base=retired, head=reopened), [])
 
 
 class V004ExactReleaseSyncTest(unittest.TestCase):
@@ -1619,6 +1769,46 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
             self.event['pull_request']['draft'] = True
             self.assertEqual(self._run_ricm_full_cli(('governance/integration', 'main')), 1)
 
+    def test_prospective_revision_requires_trusted_signed_full_gate(self):
+        paths = ('governance/proposals.md','governance/governance_registry.json')
+        first = {'id':'R-JR02-001','version':'v0.3','status':'candidate'}
+        revision = {'id':'R-JR02-001','version':'v0.4','status':'candidate',
+                    'activation_status':'not_started','candidate_commit':None}
+        initial = {paths[0]:'# Historical\n',paths[1]:'{"proposals":[]}'}
+        registered = {paths[0]:'# Historical\nOld candidate\n',
+                      paths[1]:json.dumps({'proposals':[],'prospective_proposals':[first]})}
+        revised = {paths[0]:'# Historical\nOld and new candidates\n',
+                   paths[1]:json.dumps({'proposals':[],'prospective_proposals':[first,revision]})}
+        for path,value in initial.items():
+            self.write(path,value)
+        first_base = self.commit()
+        for path,value in registered.items():
+            self.write(path,value)
+        self.base = self.commit()
+        self.git('branch','-f','main',self.base)
+        original_scope = {path:(self.git('rev-parse',first_base+':'+path),
+                               self.git('rev-parse',self.base+':'+path)) for path in paths}
+        for path,value in revised.items():
+            self.write(path,value)
+        revision_scope = {path:(self.git('rev-parse',self.base+':'+path),
+                               self.git('hash-object',path)) for path in paths}
+        self.commit()
+        self.bind()
+        with patch.object(g,'REVIEWED_PROSPECTIVE_RECORD_BLOBS',original_scope), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',revision_scope), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_VERSIONS',(('R-JR02-001','v0.4'),)), patch.object(g,'JIRRM_CUTOVER_ANCHOR',self.base):
+            accepted = self.evaluate()
+            self.assertEqual((accepted['lane'],accepted['verified_commits']),('full',1),accepted)
+            self.assertEqual(self.evaluate(read_commit=lambda sha:{
+                'sha':sha,'commit':{'verification':{'verified':False,'reason':'unsigned'}}
+            })['lane'],'blocked')
+            self.assertEqual(self._run_ricm_full_cli(('CORE/dev','governance/integration')),1)
+            self.assertEqual(self._run_ricm_full_cli(('governance/integration','main')),0)
+            with patch.object(g,'JIRRM_CUTOVER_ANCHOR',None):
+                self.assertEqual(self._run_ricm_full_cli(('governance/integration','main')),1)
+            self.event['pull_request']['draft']=True
+            self.assertEqual(self._run_ricm_full_cli(('governance/integration','main')),1)
+
     def test_prospective_record_bad_tree_history_refused(self):
         from unittest.mock import patch
         for variant in ('extra', 'missing', 'wrong-blob', 'replay', 'hidden', 'reverted'):
@@ -1769,6 +1959,85 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
             trees[path_tree].pop(path)
         trees['head'].pop(path)
         self.assertFalse(result())
+
+    def test_agents_identity_trusted_gate_requires_exact_blob_and_verified_signature(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        self.write(doc, '# Synthetic agent identity instructions\n')
+        self.commit()
+        scope = {doc: (None, self.git('rev-parse', 'HEAD:' + doc))}
+        self.bind()
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+            result = self.evaluate()
+            self.assertEqual((result['lane'], result['verified_commits']), ('full', 1), result)
+            self.assertEqual(self.evaluate(read_commit=lambda sha: {
+                'sha': sha, 'commit': {'verification': {'verified': False, 'reason': 'unsigned'}}
+            })['lane'], 'blocked')
+            self.assertEqual(self.evaluate(read_commit=None)['lane'], 'blocked')
+            self.git('checkout', '-q', '--detach', self.merge)
+            with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+                self.assertTrue(g._verified_full_only_entry_merge(self.root, self.event, [doc]))
+                self.event['pull_request']['draft'] = True
+                self.assertFalse(g._verified_full_only_entry_merge(self.root, self.event, [doc]))
+                self.event['pull_request']['draft'] = False
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', {doc: (None, 'a' * 40)}):
+            self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_agents_identity_rejects_nonplain_extra_parent_and_withdrawn_history(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        for variant in ('mode', 'extra', 'multi', 'withdrawn'):
+            with self.subTest(variant=variant):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                fixture.write(doc, '# Synthetic agent instructions\n')
+                fixture.commit()
+                scope = {doc: (None, fixture.git('rev-parse', 'HEAD:' + doc))}
+                if variant == 'mode':
+                    fixture.git('config', 'core.filemode', 'false')
+                    fixture.git('update-index', '--chmod=+x', doc)
+                    fixture.git('commit', '-qm', 'fixture mode')
+                elif variant == 'extra':
+                    fixture.write(fixture.FROZEN, '# Unapproved frozen change\n')
+                    fixture.commit()
+                elif variant == 'multi':
+                    fixture.git('commit', '--allow-empty', '-qm', 'fixture extra commit')
+                else:
+                    fixture.git('rm', doc)
+                    fixture.write(fixture.DOC, '# Ordinary doc change after withdrawal\n')
+                    fixture.commit()
+                fixture.bind()
+                with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+                    self.assertEqual(fixture.evaluate()['lane'], 'blocked')
+                    if variant == 'withdrawn':
+                        common, _, _ = g._trial_merge_changes(fixture.root, fixture.base, fixture.head, fixture.merge)
+                        self.assertTrue(g._source_history_touches_paths(
+                            fixture.root, common, fixture.head, scope))
+
+    def test_agents_identity_consumed_history_cannot_reopen_after_removal(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        self.write(doc, '# Synthetic agent identity instructions\n')
+        self.commit()
+        scope = {doc: (None, self.git('rev-parse', 'HEAD:' + doc))}
+        self.bind()
+        old_tree = self.git('rev-parse', self.base + '^{tree}')
+        new_tree = self.git('rev-parse', self.head + '^{tree}')
+        def commit(tree, *parents):
+            return self.git('commit-tree', tree, *[word for parent in parents for word in ('-p', parent)],
+                            '-m', 'fixture history')
+        def verify(target):
+            head = commit(new_tree, target)
+            trial = commit(new_tree, target, head)
+            common, declared, applied = g._trial_merge_changes(self.root, target, head, trial)
+            return g._matches_full_only_governance_entries(
+                self.root, target, head, trial, common, declared, applied)
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+            self.assertTrue(verify(self.base))
+            removed = commit(old_tree, self.merge)
+            self.assertFalse(verify(removed))
+            self.assertFalse(verify(commit(old_tree, self.base, self.merge)))
 
     def test_new_governance_actual_nonplain_document_blocks_instead_of_falling_back(self):
         doc = 'docs/governance/research-validation.md'
@@ -2451,6 +2720,107 @@ class ProspectiveProposalVersionMappingTest(unittest.TestCase):
         self.write(old/'v0.1/proposal.md', b'# This is not registered as archived')
         self.assertTrue(self.errors())
 
+    def test_explicit_revision_preserves_predecessor_row_and_canonical_path(self):
+        prior = copy.deepcopy(self.candidate)
+        revised = copy.deepcopy(prior)
+        revised.update(version='v0.4', path=(self.canonical/'v0.4').as_posix())
+        revised['previous_versions'].append({'version':'v0.3','path':(self.canonical/'v0.3').as_posix()})
+        new_body = b'# Review-only revision\n'
+        revised['proposal_sha256'] = hashlib.sha256(new_body).hexdigest()
+        self.data['prospective_proposals'].append(revised)
+        self.write(self.canonical/'v0.4/proposal.md',new_body)
+        history = '| R-JR02-001 | JR | v0.1、v0.2 | 研究中 |\n'
+        self.write_table(history)
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.data['prospective_proposals'][0], prior)
+        self.data['prospective_proposals'].pop(0)
+        self.write_table(history)
+        self.assertTrue(self.errors())
+        self.data['prospective_proposals'].insert(0,prior)
+        self.write_table(history)
+        revised['previous_versions'][-1]['path'] = (self.legacy/'v0.3').as_posix()
+        self.assertTrue(self.errors())
+        revised['previous_versions'][-1]['path'] = (self.canonical/'v0.3').as_posix()
+        self.write(self.canonical/'v0.4/proposal.md',new_body+b'tamper')
+        self.assertTrue(self.errors())
+
+    def test_jr02_comprehensive_revision_retains_both_prior_candidates(self):
+        v03 = copy.deepcopy(self.candidate)
+        v04 = copy.deepcopy(v03)
+        v04.update(version='v0.4',path=(self.canonical/'v0.4').as_posix())
+        v04['previous_versions'].append({'version':'v0.3','path':(self.canonical/'v0.3').as_posix()})
+        v05 = copy.deepcopy(v04)
+        v05.update(version='v0.5',path=(self.canonical/'v0.5').as_posix())
+        v05['previous_versions'].append({'version':'v0.4','path':(self.canonical/'v0.4').as_posix()})
+        self.data['prospective_proposals']=[v03,v04,v05]
+        for version in ('v0.4','v0.5'):
+            self.write(self.canonical/version/'proposal.md',self.body)
+        history='| R-JR02-001 | JR | v0.1、v0.2 | 研究中 |\n'
+        self.write_table(history)
+        self.assertEqual(self.errors(),[])
+        self.data['prospective_proposals'].remove(v04)
+        self.write_table(history)
+        self.assertTrue(self.errors())
+        self.data['prospective_proposals'].insert(1,v04)
+        self.write_table(history)
+        v05['previous_versions'].pop()
+        self.assertTrue(self.errors())
+
+    def test_explicit_ricm_revision_retains_canonical_prior(self):
+        self.data['proposals'] = []
+        self.data['prospective_proposals'] = []
+        shutil.rmtree(self.root/self.legacy)
+        shutil.rmtree(self.root/self.canonical)
+        ident = 'R-RICM-001'
+        legacy,canonical = g._proposal_roots(ident,'RICM')
+        old = {'id':ident,'series':'RICM','status':'in_research',
+               'versions':['v0.1','v0.2'],'version':'v0.2','path':(legacy/'v0.2').as_posix()}
+        self.data['proposals'] = [old]
+        for version in old['versions']:
+            self.write(legacy/version/'proposal.md',b'# Historical')
+        prior = dict(self.candidate,id=ident,series='RICM',target_branch='RICM/dev',
+                     path=(canonical/'v0.3').as_posix(),
+                     previous_versions=[{'version':v,'path':(legacy/v).as_posix()} for v in old['versions']])
+        revised = copy.deepcopy(prior)
+        revised.update(version='v0.4',path=(canonical/'v0.4').as_posix())
+        revised['previous_versions'].append({'version':'v0.3','path':(canonical/'v0.3').as_posix()})
+        self.data['prospective_proposals']=[prior,revised]
+        self.write(canonical/'v0.3/proposal.md',self.body)
+        self.write(canonical/'v0.4/proposal.md',self.body)
+        history='| R-RICM-001 | RICM | v0.1、v0.2 | 研究中 |\n'
+        self.write_table(history)
+        self.assertEqual(self.errors(),[])
+        self.data['prospective_proposals'].remove(prior)
+        self.write_table(history)
+        self.assertTrue(self.errors())
+
+    def test_explicit_irrm_revision_retains_canonical_prior(self):
+        self.data['proposals'] = []
+        self.data['prospective_proposals'] = []
+        shutil.rmtree(self.root/self.legacy)
+        shutil.rmtree(self.root/self.canonical)
+        ident = 'R-IRRM-001'
+        legacy,canonical = g._proposal_roots(ident,'IRRM')
+        old = {'id':ident,'series':'IRRM','status':'in_research',
+               'versions':['v0.1'],'version':'v0.1','path':(legacy/'v0.1').as_posix()}
+        self.data['proposals'] = [old]
+        self.write(legacy/'v0.1/proposal.md',b'# Historical')
+        prior = dict(self.candidate,id=ident,series='IRRM',target_branch='IRRM/dev',version='v0.2',
+                     path=(canonical/'v0.2').as_posix(),
+                     previous_versions=[{'version':'v0.1','path':(legacy/'v0.1').as_posix()}])
+        revised = copy.deepcopy(prior)
+        revised.update(version='v0.3',path=(canonical/'v0.3').as_posix())
+        revised['previous_versions'].append({'version':'v0.2','path':(canonical/'v0.2').as_posix()})
+        self.data['prospective_proposals']=[prior,revised]
+        self.write(canonical/'v0.2/proposal.md',self.body)
+        self.write(canonical/'v0.3/proposal.md',self.body)
+        history='| R-IRRM-001 | IRRM | v0.1 | 研究中 |\n'
+        self.write_table(history)
+        self.assertEqual(self.errors(),[])
+        self.data['prospective_proposals'].remove(prior)
+        self.write_table(history)
+        self.assertTrue(self.errors())
+
     def test_duplicate_same_version_across_both_roots(self):
         self.write(self.legacy/'v0.3/proposal.md', self.body)
         self.assertTrue(self.errors())
@@ -2545,7 +2915,7 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _copy_legacy_fixture(root)
-            data = _legacy_module_indexes(g.load_registry())
+            data = _legacy_fixture_registry()
             ident = 'R-G2-001'
             legacy = root/'modules/G2/research/proposals'/ident
             canonical = root/'research/G2/proposals'/ident
@@ -2581,6 +2951,68 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         for extra in (dict(same_repository=False), dict(pr=True), dict(state='closed'),
                       dict(directory_migration_verified=False), dict(changed=[])):
             self.assertFalse(g.valid_branch_path('governance/integration','main', **(proof | extra)))
+
+    def test_phase2_migrated_historical_proposal_and_exact_predecessor_roots(self):
+        with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
+            root = Path(tmp)
+            _copy_legacy_fixture(root)
+            data = _legacy_fixture_registry()
+            record = next(row for row in data['proposals'] if row['id'] == 'RP-007')
+            old = root / 'proposals/RP-007'
+            new = root / 'research/JIRRM/proposals/RP-007'
+            new.parent.mkdir(parents=True)
+            old.rename(new)
+            record['path'] = 'research/JIRRM/proposals/RP-007/v0.3'
+            self.assertEqual(g.check_registry(data, root), [])
+            shutil.copytree(new, old)
+            self.assertIn('历史提案权威目录重复: RP-007', g.check_registry(data, root))
+            shutil.rmtree(old)
+            for ident, owner in (('R-JR02-001', 'JR'), ('R-RICM-001', 'RICM')):
+                proposal = next(row for row in data['proposals'] if row['id'] == ident)
+                legacy, canonical = g._proposal_roots(ident, owner)
+                (root/canonical).parent.mkdir(parents=True, exist_ok=True)
+                (root/legacy).rename(root/canonical)
+                proposal['path'] = (canonical/'v0.1').as_posix()
+                for candidate in data['prospective_proposals']:
+                    if candidate['id'] == ident:
+                        for predecessor in candidate['previous_versions']:
+                            if predecessor['version'] == 'v0.1':
+                                predecessor['path'] = (canonical/'v0.1').as_posix()
+            self.assertEqual(g.check_new_proposals(data, root), [])
+            # Wrong historical root, or promoting an unarchived historical
+            # predecessor to the new authority, is not an exact migration.
+            candidate = next(row for row in data['prospective_proposals'] if row['id'] == 'R-JR02-001')
+            present, absent = candidate['previous_versions']
+            present['path'] = g._proposal_roots('R-JR02-001','JR')[0].joinpath('v0.1').as_posix()
+            self.assertTrue(any('前瞻候选历史映射无效' in e for e in g.check_new_proposals(data, root)))
+            present['path'] = g._proposal_roots('R-JR02-001','JR')[1].joinpath('v0.1').as_posix()
+            absent['path'] = g._proposal_roots('R-JR02-001','JR')[1].joinpath('v0.2').as_posix()
+            self.assertTrue(any('前瞻候选历史映射无效' in e for e in g.check_new_proposals(data, root)))
+
+    def test_phase2_uses_separately_pinned_proof_and_never_activates_empty_placeholder(self):
+        first, first_delta, second, second_delta = '1'*40, '2'*64, '3'*40, '4'*64
+        args = ('root', 'base', 'head', 'merge', 'common', {'x'}, {'x'})
+        with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', first), \
+             patch.object(g, 'DIRECTORY_MIGRATION_DELTA', first_delta), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', second), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', second_delta), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA', ''), \
+             patch.object(g, '_directory_migration_matches', side_effect=lambda *a, **kw: kw == {'anchor': second, 'digest': second_delta}) as proof:
+            self.assertTrue(g._directory_migration_admitted(*args))
+            self.assertEqual(proof.call_count, 2)
+            self.assertTrue(g._directory_migration_policy_parent('base', ['base', second, 'policy']))
+            self.assertTrue(g._directory_migration_policy_parent('base', ['base', first, 'old-policy']))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', '0'*40, 'policy']))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', second]))
+        with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA', ''):
+            self.assertFalse(g._directory_migration_admitted(*args))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', '', 'policy']))
 
     def test_exact_anchored_proof_pins_full_tree_and_rejects_replay(self):
         from engineering.baseline_anchor import SOURCE
@@ -2620,6 +3052,381 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
 
 
 
+class Stage3DirectoryMigrationPolicyTest(unittest.TestCase):
+    def setUp(self):
+        from engineering.baseline_anchor import SOURCE
+        self.source = SOURCE
+        self.anchor = '1'*40
+        self.policy = '2'*40
+        self.base = '3'*40
+        self.head = '4'*40
+        self.merge = '5'*40
+        self.frozen = {f'proposals/RP-001/frozen-{i}.md': ('100644','blob', f'{i+100:040x}')
+                       for i in range(331)}
+        self.entries = [
+            {'old_path': p, 'new_path': 'research/IRRM/'+p,
+             'mode': obj[0], 'git_blob': obj[2], 'sha256': hashlib.sha256(p.encode()).hexdigest()}
+            for p,obj in self.frozen.items()]
+        self.raw = json.dumps({'schema': 'm-ria-frozen-path-migration-1',
+                               'source_commit': self.source,
+                               'pre_migration_main': self.anchor,
+                               'entries': self.entries}).encode('utf8')
+        self.registry_raw = json.dumps({'source_commit': self.source, 'entries': [
+            {'path': row['old_path'], 'sha256': row['sha256']} for row in self.entries]}).encode()
+        self.roots = {p: ('040000','tree','a'*40) for p in g.STAGE3_ROOTS}
+        registry = {'engineering/baseline_registry.json': ('100644','blob','b'*40)}
+        self.before = self.frozen | registry | {
+            p: ('100644','blob','c'*40) for p in g.DIRECTORY_MIGRATION_POLICY_FILES
+        }
+        self.old = self.before | {p: ('100644','blob','d'*40)
+                                  for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        self.after = self.roots | registry | {
+            p: self.before[p] for p in g.DIRECTORY_MIGRATION_POLICY_FILES
+        } | {r['new_path']: self.frozen[r['old_path']] for r in self.entries} | {
+            g.STAGE3_MAP: ('100644','blob','e'*40)
+        }
+        self.trees = {self.source: self.frozen, self.anchor: self.old,
+                      self.base: self.before,self.head: self.after,self.merge: self.after}
+        self.parents = {self.base: [self.base,self.anchor,self.policy],
+                        self.policy: [self.policy,self.anchor],
+                        self.head: [self.head,self.base]}
+        self.scope = {p for p in self.before.keys()|self.after.keys()
+                      if self.before.get(p)!=self.after.get(p) and
+                      (self.before.get(p) or self.after.get(p))[1]!='tree'}
+
+    def run_admission(self, *, digest=None):
+        def git(root,*args):
+            if args[:2]==('cat-file','blob'):
+                return self.registry_raw if args[-1]=='b'*40 else self.raw
+            return (' '.join(self.parents[args[-1]])+'\n').encode()
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_ANCHOR',self.anchor), \
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_ANCHOR',self.anchor), \
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA',digest or
+                          g.directory_migration_digest(self.before,self.after)), \
+             patch.object(g,'STAGE3_MAP_SHA256',hashlib.sha256(self.raw).hexdigest()), \
+             patch('engineering.baseline_check.EXPECTED_REGISTRY_SHA256',
+                   hashlib.sha256(self.registry_raw).hexdigest()), \
+             patch.object(g,'_gate_tree',side_effect=lambda root, sha: self.trees[sha]), \
+             patch.object(g,'_gate_git',side_effect=git):
+            return g._stage3_migration_matches(None,self.base,self.head,self.merge,
+                                              self.base,self.scope,self.scope)
+
+    def test_exact_leaf_delta_and_frozen_objects(self):
+        self.assertTrue(self.run_admission())
+        self.assertFalse(self.run_admission(digest='0'*64))
+        self.parents[self.head] = [self.head,self.base,self.anchor]
+        self.assertFalse(self.run_admission())
+        self.parents[self.head] = [self.head,self.base]
+        self.parents[self.base] = [self.base,self.anchor]
+        self.assertFalse(self.run_admission())
+
+    def test_reject_old_roots_missing_frozen_and_mode_drift_even_with_new_delta(self):
+        original = dict(self.after)
+        original_raw = self.raw
+        old = next(iter(self.frozen))
+        new = 'research/IRRM/'+old
+        for change in ('missing','mode','extra-old','root-symlink','map-duplicate','case-collision','wrong-sha','colon','nul'):
+            with self.subTest(change=change):
+                self.after.clear(); self.after.update(original)
+                self.raw = original_raw
+                if change=='missing':
+                    del self.after[new]
+                elif change=='mode':
+                    self.after[new]=('100755','blob',self.after[new][2])
+                elif change=='extra-old':
+                    self.after[old]=self.frozen[old]
+                elif change=='root-symlink':
+                    self.after['modules']=('120000','blob','f'*40)
+                else:
+                    doc=json.loads(self.raw)
+                    if change=='map-duplicate':
+                        doc['entries'][1]['new_path']=doc['entries'][0]['new_path']
+                    elif change=='case-collision':
+                        doc['entries'][1]['new_path']=doc['entries'][0]['new_path'].upper().replace('RESEARCH','research',1)
+                    elif change=='wrong-sha':
+                        doc['entries'][1]['sha256']='0'*64
+                    elif change=='colon':
+                        doc['entries'][1]['new_path']='research/C:/escape'
+                    elif change=='nul':
+                        doc['entries'][1]['new_path']='research/x\0y'
+                    self.raw=json.dumps(doc).encode()
+                self.assertFalse(self.run_admission())
+
+    def test_revoked_original_head_and_empty_repair_lock_never_admitted(self):
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REVOKED_HEAD',self.head):
+            self.assertFalse(self.run_admission())
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA',''):
+            self.assertFalse(g._stage3_migration_matches(
+                None,self.base,self.head,self.merge,self.base,self.scope,self.scope))
+
+    def test_normalized_unicode_target_collision(self):
+        doc=json.loads(self.raw)
+        for i,new in enumerate(('research/IRRM/café.md','research/IRRM/cafe\u0301.md')):
+            entry=doc['entries'][i]
+            obj=self.after.pop(entry['new_path'])
+            entry['new_path']=new
+            self.after[new]=obj
+        self.raw=json.dumps(doc).encode()
+        # Both differently encoded destinations are real distinct Git objects,
+        # but collide after portable filesystem normalization.
+        self.assertFalse(self.run_admission())
+
+    def test_historical_markdown_only_resolves_known_old_targets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'research/IRRM/proposals/RP-001/a.md'
+            source.parent.mkdir(parents=True)
+            source.write_text('# A',encoding='utf8')
+            target = source.parent/'b.md'
+            target.write_text('# B',encoding='utf8')
+            previous = {'reviews/STATUS.md': ('100644','blob','a'*40)}
+            sources = {source.relative_to(root).as_posix():'proposals/RP-001/a.md'}
+            mapping = {'proposals/RP-001/b.md': target.relative_to(root).as_posix()}
+            context = (sources, mapping, previous, {})
+            with patch.object(g,'_gate_git',return_value=b'# Status'):
+                self.assertEqual(g.check_markdown_text(
+                    '[B](b.md#b) [Status](../../reviews/STATUS.md#status)',
+                    source,root,context), [])
+                self.assertTrue(g.check_markdown_text('[bad](../../reviews/STATUS.md#wrong)',
+                                                     source,root,context))
+                self.assertTrue(g.check_markdown_text('[bad](../../../../escape)',source,root,context))
+                self.assertTrue(g.check_markdown_text('[bad](does-not-exist.md)',source,root,context))
+
+    def test_permanent_root_gate_and_map_deletion(self):
+        self.assertTrue(g._stage3_roots_match(self.roots))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('040000','tree','f'*40)}))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('120000','blob','f'*40)}))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('100644','blob','f'*40)}))
+        with patch.object(g,'_gate_git',return_value=b'previous-map-commit'):
+            self.assertTrue(g._stage3_active(None,'HEAD',{}))
+            self.assertTrue(g._stage3_tree_errors(None,'HEAD',{}))
+
+
+
+class Stage3BranchSyncPolicyTest(unittest.TestCase):
+    def setUp(self):
+        self.anchor = '1'*40
+        self.policy = '2'*40
+        self.latest = '3'*40
+        self.base = '4'*40
+        self.upstream = '5'*40
+        self.head = '6'*40
+        self.merge = '7'*40
+        self.route = ('CORE/stage3-public-sync','CORE/dev')
+        self.pr = {'number': 217, 'state':'open','draft':False,
+                   'head':{'ref':self.route[0],'sha':self.head},
+                   'base':{'ref':self.route[1],'sha':self.base}}
+        self.event = {'number':217,'pull_request':self.pr}
+        roots = {p: ('040000','tree','a'*40) for p in g.STAGE3_ROOTS}
+        self.public = roots | {
+            p: ('100644','blob','b'*40) for p in g.JIRRM_BOOTSTRAP_LIVE_PATHS
+        } | {g.MQG_LQC_SHADOW_WORKFLOW:('100644','blob','c'*40)}
+        self.old_public = self.public | {p:('100644','blob','d'*40)
+                                         for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        self.source = self.public | {'research/IRRM/unique.md':('100644','blob','e'*40)}
+        self.old_target = {'proposals/RP-001/old.md':('100644','blob','f'*40)}
+        self.trees = {self.anchor:self.old_public,self.latest:self.public,self.base:self.old_target,
+                      self.head:self.source,self.merge:self.source}
+        self.parents = {self.latest:[self.latest,self.anchor,self.policy],
+                        self.policy:[self.policy,self.anchor],self.head:[self.head,self.base,self.latest]}
+        self.scope = {p for p in self.old_target.keys()|self.source.keys()
+                      if self.old_target.get(p)!=self.source.get(p) and
+                      (self.old_target.get(p) or self.source.get(p))[1]!='tree'}
+        self.data_lock = g._jirrm_bootstrap_digest(self.source)
+
+    def run_proof(self, *, retain=False, result_lock=None, common=None, scope=None):
+        lock=(self.base,self.upstream,result_lock or self.data_lock,retain)
+        def fake_git(root,*args):
+            if args[0]=='rev-parse':
+                return (self.latest+'\n').encode('ascii')
+            if args[0]=='merge-base':
+                return (self.upstream+'\n').encode('ascii')
+            if args[:2]==('cat-file','blob'):
+                return b'retained test bytes'
+            return (' '.join(self.parents[args[-1]])+'\n').encode('ascii')
+        with patch.object(g,'STAGE3_SYNC_ANCHOR',self.anchor), \
+             patch.object(g,'STAGE3_SYNC_PUBLIC_DIGEST',g._jirrm_bootstrap_digest(self.public)), \
+             patch.object(g,'STAGE3_SYNC_RULES',{(g.STAGE3_SYNC_REPAIRS[self.route][0] if
+                                              self.route in g.STAGE3_SYNC_REPAIRS
+                                              else self.route):lock}), \
+             patch.object(g,'_gate_git',side_effect=fake_git), \
+             patch.object(g,'_gate_tree',side_effect=lambda root,ref:self.trees[ref]), \
+             patch.object(g,'same_repository_pr',return_value=True), \
+             patch.object(g,'_checked_out_pr_changes',return_value=(
+                 self.base,self.head,self.merge,common or self.base,self.scope,scope or self.scope)), \
+             patch.object(g,'_stage3_frozen_mapping',return_value={}), \
+             patch.object(g,'_stage3_branch_map',return_value=({}, {}, {})), \
+             patch.object(g,'_stage3_prospective_path_only',return_value=True), \
+             patch.object(g,'_jirrm_bootstrap_test_bytes',return_value=b'retained test bytes'), \
+             patch.dict(os.environ,{'GITHUB_EVENT_NAME':'pull_request','GITHUB_REPOSITORY':'qingranawa/M-RIA'}):
+            return g._stage3_branch_sync_paths(None,self.event)
+
+    def test_route_denied_without_machine_verified_exact_proof(self):
+        proof={'pr':217,'state':'open','changed':['research/IRRM/unique.md'],'same_repository':True}
+        self.assertFalse(g.valid_branch_path(*self.route,**proof))
+        self.assertTrue(g.valid_branch_path(*self.route,**proof,stage3_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(*self.route,**(proof|{'same_repository':False}),
+                                             stage3_sync_verified=True))
+
+    def test_exact_public_policy_parents_and_candidate_tree(self):
+        self.assertEqual(self.run_proof(),sorted(self.scope))
+        self.assertEqual(self.run_proof(retain=True),sorted(self.scope))
+        self.assertEqual(self.run_proof(result_lock='0'*64),[])
+        self.assertEqual(self.run_proof(common='9'*40),[])
+        self.assertEqual(self.run_proof(scope={'research/IRRM/unique.md'}),[])
+        self.parents[self.head]=[self.head,self.latest,self.base]
+        self.assertEqual(self.run_proof(),[])
+        self.parents[self.head]=[self.head,self.base,self.latest]
+        self.parents[self.latest]=[self.latest,self.anchor]
+        self.assertEqual(self.run_proof(),[])
+        self.parents[self.latest]=[self.latest,self.anchor,self.policy]
+        self.pr['base']['sha']='0'*40
+        self.assertEqual(self.run_proof(),[])
+
+    def test_facility_repair_uses_only_new_exact_policy_and_no_legacy_fallback(self):
+        old = ('research-validation/stage3-public-sync','research-validation/dev')
+        repair = ('research-validation/stage3-public-sync-repair','research-validation/dev')
+        self.assertFalse(g._research_validation_legacy_route(*old))
+        self.assertFalse(g._research_validation_legacy_route(*repair))
+        self.assertTrue(g._research_validation_legacy_route('research-validation/ordinary','research-validation/dev'))
+        self.assertTrue(g._research_validation_legacy_route('main','research-validation/dev'))
+        self.assertFalse(g._research_validation_legacy_route('CORE/task','CORE/dev'))
+        self.route = repair
+        self.pr['head']['ref'], self.pr['base']['ref'] = repair
+        with patch.object(g,'STAGE3_SYNC_REPAIR_ANCHOR',self.anchor), \
+             patch.object(g,'STAGE3_SYNC_REPAIRS',{repair:(old,
+                 '403fef192b0c7db24edbfdbec6ff8c6c4ab201c4',self.data_lock)}):
+            self.assertEqual(self.run_proof(),sorted(self.scope))
+            with patch.object(g,'STAGE3_SYNC_REPAIRS',{repair:(old,'403fef192b0c7db24edbfdbec6ff8c6c4ab201c4','0'*64)}):
+                self.assertEqual(self.run_proof(),[])
+            self.pr['head']['sha']='403fef192b0c7db24edbfdbec6ff8c6c4ab201c4'
+            self.assertEqual(self.run_proof(),[])
+            self.pr['head']['sha']=self.head
+            self.pr['head']['ref']=old[0]
+            self.assertEqual(self.run_proof(),[])
+        self.pr['head']['ref']=repair[0]
+        self.assertEqual(self.run_proof(),[])  # Correct data, but no effective repair policy.
+        proof={'pr':224,'state':'open','changed':self.scope,'same_repository':True}
+        self.assertFalse(g.valid_branch_path(*old,**proof,stage3_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(*repair,**proof))
+        self.assertTrue(g.valid_branch_path(*repair,**proof,stage3_sync_verified=True))
+
+    def test_each_failed_route_is_revoked_and_uses_its_own_repair_lock(self):
+        for replacement,(old,failed,digest) in g.STAGE3_SYNC_REPAIRS.items():
+            self.assertIn(old,g.STAGE3_SYNC_REVOKED_ROUTES)
+            self.assertIn(failed,g.STAGE3_SYNC_REVOKED_HEADS)
+            self.assertNotEqual(old,replacement)
+            self.assertEqual(old[1],replacement[1])
+            self.route = replacement
+            self.pr['head']['ref'],self.pr['base']['ref']=replacement
+            with patch.object(g,'STAGE3_SYNC_REPAIR_ANCHOR',self.anchor), \
+                 patch.object(g,'STAGE3_SYNC_REPAIRS',{replacement:(old,failed,self.data_lock)}):
+                self.assertEqual(self.run_proof(),sorted(self.scope))
+                self.pr['head']['sha']=failed
+                self.assertEqual(self.run_proof(),[])
+                self.pr['head']['sha']=self.head
+                self.pr['head']['ref']=old[0]
+                self.assertEqual(self.run_proof(),[])
+                self.pr['head']['ref']=replacement[0]
+                with patch.object(g,'STAGE3_SYNC_REPAIRS',{replacement:(old,failed,'0'*64)}):
+                    self.assertEqual(self.run_proof(),[])
+
+    def test_facility_cli_keeps_verified_stage3_scope_without_legacy_overwrite(self):
+        # Dispatch-only fixture: independently proven scopes enter the real
+        # CLI routing and final branch gate; no legacy proof may overwrite it.
+        import contextlib, io
+        route=('research-validation/stage3-public-sync-repair','research-validation/dev')
+        self.pr['head']['ref'],self.pr['base']['ref']=route
+        scope={'research/IRRM/unique.md'}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); event_path=root/'event.json'
+            event_path.write_text(json.dumps(self.event),encoding='utf-8')
+            env=dict(GITHUB_EVENT_NAME='pull_request',GITHUB_REPOSITORY='qingranawa/M-RIA',
+                     GITHUB_HEAD_REF=route[0],GITHUB_BASE_REF=route[1],
+                     GITHUB_EVENT_PATH=str(event_path),GITHUB_SHA=self.merge)
+            with patch.object(sys,'argv',['governance_check']),patch.dict(os.environ,env), \
+                 patch.object(g,'ROOT',root),patch.object(g,'same_repository_pr',return_value=True), \
+                 patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'research/IRRM/unique.md\x00',b'')), \
+                 patch.object(g,'_checked_out_pr_changes',return_value=(self.base,self.head,self.merge,self.base,scope,scope)), \
+                 patch.object(g,'_stage3_branch_sync_paths',return_value=sorted(scope)) as proof, \
+                 patch.object(g,'_prospective_non_governance_pr_matches',return_value=True), \
+                 patch.object(g,'_research_validation_pr_paths',return_value=[]) as legacy, \
+                 patch.object(g,'load_registry',return_value={}),patch.object(g,'check_registry',return_value=[]), \
+                 patch.object(g,'_gate_tree',return_value={}),patch.object(g,'_stage3_tree_errors',return_value=[]), \
+                 patch.object(g,'_historical_markdown_context',return_value=None),contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(g.main())
+                legacy.assert_not_called()
+                proof.return_value=[]  # Failed exact proof cannot fall through.
+                self.assertTrue(g.main())
+                legacy.assert_not_called()
+
+    def test_reject_nonexact_trial_old_roots_and_policy_drift(self):
+        self.trees[self.merge]=self.source|{'extra.md':('100644','blob','f'*40)}
+        self.assertEqual(self.run_proof(),[])
+        self.trees[self.merge]=self.source
+        self.source['proposals']=('120000','blob','f'*40)
+        self.assertEqual(self.run_proof(result_lock=g._jirrm_bootstrap_digest(self.source)),[])
+        del self.source['proposals']
+        self.source['engineering/governance_check.py']=('100644','blob','f'*40)
+        self.assertEqual(self.run_proof(),[])
+        self.source['engineering/governance_check.py']=self.public['engineering/governance_check.py']
+        self.source[g.MQG_LQC_SHADOW_WORKFLOW]=('100644','blob','0'*40)
+        self.assertEqual(self.run_proof(result_lock=g._jirrm_bootstrap_digest(self.source)),[])
+
+
+class Stage3BranchHistoricalPathTest(unittest.TestCase):
+    def test_prospective_normalizes_only_known_predecessor_locations(self):
+        rows=[{'id':'R-JR02-001','series':'JR','version':'v0.3','status':'candidate',
+               'activation_status':'not_started','previous_versions':[{
+                   'version':'v0.1','path':'modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1'}]}]
+        historical=(True,json.dumps(rows))
+        moved=json.loads(json.dumps(rows))
+        path='research/JIRRM/proposals/R-JR02-001/v0.1'
+        moved[0]['previous_versions'][0]['path']=path
+        tree={path:('040000','tree','x')}
+        self.assertEqual(g._stage3_prospective_semantic_field(historical,{}),
+                         g._stage3_prospective_semantic_field((True,json.dumps(moved)),tree,current=True))
+        with self.assertRaises(ValueError):
+            g._stage3_prospective_semantic_field((True,json.dumps(moved)),{},current=True)
+        moved[0]['previous_versions'][0]['path']='archives/unknown'
+        with self.assertRaises(ValueError):
+            g._stage3_prospective_semantic_field((True,json.dumps(moved)),tree,current=True)
+
+    def test_branch_map_integrity_and_only_exact_historical_objects(self):
+        owner='IRRM'
+        source=g.STAGE3_SYNC_HISTORY_BASES[owner]
+        old='modules/IRRM/raw.md'; new='research/IRRM/raw.md'
+        name='governance/structure-migration-stage3-sync-IRRM.json'
+        before=('100644','blob','1'*40); after=('100644','blob','2'*40)
+        source_raw=b'raw'; target_raw=b'adapted'
+        row={'old_path':old,'new_path':new,'source_commit':source,'source_mode':before[0],
+             'source_git_blob':before[2],'source_sha256':hashlib.sha256(source_raw).hexdigest(),
+             'target_mode':before[0],'target_git_blob':before[2],
+             'target_sha256':hashlib.sha256(source_raw).hexdigest()}
+        doc={'schema':'m-ria-stage3-branch-sync-1','branch':owner+'/dev',
+             'source_commit':source,'entries':[row]}
+        tree={name:('100644','blob','3'*40),new:before}
+        def run(exact=False):
+            raw=json.dumps(doc).encode()
+            payloads={'1'*40:source_raw,'2'*40:target_raw,'3'*40:raw}
+            with patch.object(g,'STAGE3_SYNC_MAP_DIGESTS',{owner:hashlib.sha256(raw).hexdigest()}), \
+                 patch.object(g,'_jirrm_ancestor',return_value=True), \
+                 patch.object(g,'_gate_tree',return_value={old:before}), \
+                 patch.object(g,'_gate_git',side_effect=lambda root,*args:payloads[args[-1]]):
+                return g._stage3_branch_map(None,tree,owner,'4'*40,exact_targets=exact)
+        self.assertEqual(run(True)[2],{new:old})
+        tree[new]=after
+        self.assertEqual(run()[2],{})
+        with self.assertRaises(ValueError):
+            run(True)
+        row['target_git_blob']=after[2]
+        row['target_sha256']=hashlib.sha256(target_raw).hexdigest()
+        self.assertEqual(run(True)[2],{})
+        row['source_sha256']='0'*64
+        with self.assertRaises(ValueError):
+            run(True)
+
+
 class JirrmRouteTest(unittest.TestCase):
     MODULE = 'research/JIRRM/validation/fixture.py'
     LEGACY = 'modules/IRRM/extensions/JIRRM/docs/legacy.md'
@@ -2644,7 +3451,8 @@ class JirrmRouteTest(unittest.TestCase):
         self.git('update-ref','refs/remotes/origin/main',self.approval)
 
     def git(self,*args):
-        return subprocess.run(['git',*args],cwd=self.root,check=True,capture_output=True,text=True,timeout=20).stdout.strip()
+        return subprocess.run(['git',*args],cwd=self.root,check=True,capture_output=True,
+                              text=True,encoding='utf-8',timeout=20).stdout.strip()
 
     def change(self,parent,path,value=None):
         self.git('checkout','--detach','-q',parent)
@@ -2653,7 +3461,8 @@ class JirrmRouteTest(unittest.TestCase):
             self.git('rm','--',path)
         else:
             target.parent.mkdir(parents=True,exist_ok=True)
-            target.write_text(value,encoding='utf-8')
+            # Fixture specifies Git blob bytes; keep LF on every platform.
+            target.write_bytes(value.encode('utf-8'))
             self.git('add','--',path)
         self.git('commit','-qm','change '+path)
         return self.git('rev-parse','HEAD')
@@ -2671,7 +3480,10 @@ class JirrmRouteTest(unittest.TestCase):
 
     def evaluate(self,event,merge,**overrides):
         env={'GITHUB_SHA':merge,'GITHUB_REPOSITORY':self.repo['full_name'],'GITHUB_EVENT_NAME':'pull_request'}
-        kw={'research_anchor':self.research,'public_anchor':self.public,'governance_anchor':self.approval}
+        pr=event['pull_request']
+        route=g._jirrm_route_kind(pr['head']['ref'],pr['base']['ref'])
+        kw={'research_anchor':self.research,'public_anchor':self.public,'governance_anchor':self.approval,
+            'cutover_anchor':self.approval if route in {'module','release'} else None}
         with patch.dict(os.environ,env),patch.object(g,'JIRRM_CUTOVER_ANCHOR',None):
             return g._jirrm_pr_paths(self.root,event,**(kw|overrides))
 
@@ -2679,7 +3491,10 @@ class JirrmRouteTest(unittest.TestCase):
         proof={'pr':800,'state':'open','changed':[self.MODULE],'same_repository':True,'jirrm_route_verified':True}
         with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',None):
             self.assertFalse(g.valid_branch_path('JIRRM/task',g.JIRRM_DEV,**proof))
-        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval):
+        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval), patch.object(g,'JIRRM_CUTOVER_ANCHOR',None):
+            self.assertFalse(g.valid_branch_path('JIRRM/task',g.JIRRM_DEV,**proof))
+            self.assertFalse(g.valid_branch_path(g.JIRRM_DEV,'release/v0.0.5',**proof))
+        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval), patch.object(g,'JIRRM_CUTOVER_ANCHOR',self.approval):
             for owner in ('JIRRM','JR02'):
                 self.assertTrue(g.valid_branch_path(owner+'/task',g.JIRRM_DEV,**proof))
                 self.assertFalse(g.valid_branch_path(owner+'/task','main',**proof))
@@ -2753,6 +3568,114 @@ class JirrmRouteTest(unittest.TestCase):
             event['pull_request']['head']['repo']['id']=999
             self.assertFalse(proof(event,merge))
 
+    def test_prospective_revision_exact_transition_and_public_inheritance(self):
+        registry = 'governance/governance_registry.json'
+        doc = 'governance/proposals.md'
+        first = {'id':'R-JR02-001','version':'v0.3','status':'candidate'}
+        revision = {'id':'R-JR02-001','version':'v0.4','status':'candidate',
+                    'activation_status':'not_started','candidate_commit':None}
+        def field(*rows):
+            return json.dumps({'proposals': [], 'prospective_proposals': list(rows)})
+        absent = self.change(self.start,registry,'{"proposals":[]}')
+        absent = self.change(absent,doc,'historical')
+        p1 = self.change(absent,registry,field(first))
+        p1 = self.change(p1,doc,'old approved candidate')
+        p2 = self.change(p1,registry,field(first,revision))
+        p2 = self.change(p2,doc,'old and new approved candidates')
+        def scope(before,after):
+            return {path:(self.git('rev-parse',before+':'+path),
+                          self.git('rev-parse',after+':'+path)) for path in (registry,doc)}
+        initial_scope, revision_scope = scope(absent,p1), scope(p1,p2)
+        def exact(base,head):
+            event,merge=self.event(base,head,'governance/integration','main')
+            common,declared,applied=g._trial_merge_changes(self.root,base,head,merge)
+            return g._matches_full_only_governance_entries(self.root,base,head,merge,common,declared,applied)
+        def inherited(base,head,merge=None):
+            event,trial=self.event(base,head,'main','JIRRM/dev',merge=merge)
+            return g._prospective_non_governance_pr_matches(self.root,event,trial,self.repo['full_name'])
+        with patch.object(g,'REVIEWED_PROSPECTIVE_RECORD_BLOBS',initial_scope), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',revision_scope), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_VERSIONS',(('R-JR02-001','v0.4'),)), patch.object(
+                g,'JIRRM_CUTOVER_ANCHOR',p1):
+            self.assertTrue(exact(absent,p1))
+            self.assertTrue(exact(p1,p2))
+            with patch.object(g,'JIRRM_CUTOVER_ANCHOR',None):
+                self.assertFalse(exact(p1,p2))
+            self.assertFalse(exact(absent,p2))
+            with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',{}):
+                self.assertFalse(exact(p1,p2))
+            self.git('update-ref','refs/remotes/origin/main',p1)
+            stale = self.change(absent,self.OTHER,'stale module')
+            self.assertTrue(inherited(stale,p1))
+            self.assertFalse(inherited(stale,p2)) # not public yet
+            old_synced = self.merged(stale,p1,'actual old sync')
+            self.git('update-ref','refs/remotes/origin/main',p2)
+            self.assertTrue(inherited(stale,p2)) # actual public ancestors carry both generations
+            self.assertTrue(inherited(old_synced,p2))
+            self.assertTrue(inherited(stale,self.merged(stale,p2,'actual fresh sync')))
+            manual = self.change(old_synced,registry,field(first,revision))
+            withdrawn = self.change(p2,registry,field(first))
+            hidden = self.change(withdrawn,registry,field(first,revision))
+            forged = self.change(p1,registry,field(revision))
+            for base,head in ((old_synced,manual),(p2,withdrawn),(p2,hidden),(p1,forged)):
+                self.assertFalse(inherited(base,head))
+            # Revision predecessor mismatched, or tampered prior rows, may
+            # not pass even if a locally patched exact scope matches bytes.
+            tampered = self.change(p1,registry,field(dict(first,status='altered'),revision))
+            tampered = self.change(tampered,doc,'old and new approved candidates')
+            with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',scope(p1,tampered)):
+                self.assertFalse(exact(p1,tampered))
+            active = self.change(p1,registry,field(first,dict(revision,activation_status='started')))
+            active = self.change(active,doc,'old and new approved candidates')
+            with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',scope(p1,active)):
+                self.assertFalse(exact(p1,active))
+            old_payload_mutation = self.change(p1,registry,json.dumps({'proposals':[{'fabricated':True}],
+                                        'prospective_proposals':[first,revision]}))
+            old_payload_mutation = self.change(old_payload_mutation,doc,'old and new approved candidates')
+            with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',scope(p1,old_payload_mutation)):
+                self.assertFalse(exact(p1,old_payload_mutation))
+            reverted = self.change(p2,registry,field(first))
+            reverted = self.change(reverted,doc,'old approved candidate')
+            replayed = self.change(reverted,registry,field(first,revision))
+            replayed = self.change(replayed,doc,'old and new approved candidates')
+            self.assertFalse(exact(reverted,replayed))
+
+    def test_prospective_revision_multiple_exact_ordered_versions(self):
+        registry, doc = 'governance/governance_registry.json','governance/proposals.md'
+        original_rows = [{'id':'R-IRRM-001','version':'v0.2'},
+                         {'id':'R-JR02-001','version':'v0.3'},
+                         {'id':'R-RICM-001','version':'v0.3'}]
+        expected = (('R-IRRM-001','v0.3'),('R-JR02-001','v0.4'),('R-JR02-001','v0.5'),('R-RICM-001','v0.4'))
+        appended = [{'id':ident,'version':version,'status':'candidate',
+                     'activation_status':'not_started','candidate_commit':None}
+                    for ident,version in expected]
+        def field(rows):
+            return json.dumps({'proposals':['unchanged'],'prospective_proposals':rows})
+        absent = self.change(self.start,registry,'{"proposals":["unchanged"]}')
+        absent = self.change(absent,doc,'historical')
+        previous = self.change(absent,registry,field(original_rows))
+        previous = self.change(previous,doc,'old')
+        revision = self.change(previous,registry,field(original_rows+appended))
+        revision = self.change(revision,doc,'new')
+        def scope(a,b):
+            return {p:(self.git('rev-parse',a+':'+p), self.git('rev-parse',b+':'+p))
+                    for p in (registry,doc)}
+        with patch.object(g,'REVIEWED_PROSPECTIVE_RECORD_BLOBS',scope(absent,previous)), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_VERSIONS',expected), patch.object(g,'JIRRM_CUTOVER_ANCHOR',previous):
+            with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',scope(previous,revision)):
+                self.assertEqual(len(g._prospective_approved_chain(self.root,revision)),3)
+                self.assertTrue(g._prospective_revision_values(self.root,g.REVIEWED_PROSPECTIVE_REVISION_BLOBS))
+                with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_VERSIONS',()):
+                    self.assertFalse(g._prospective_approved_chain(self.root,revision))
+            variants = [appended[::-1], appended[:-1], appended+[appended[0]],
+                        appended[:-1]+[dict(appended[-1],version='v0.5')],
+                        appended[:-1]+[dict(appended[-1],activation_status='started')]]
+            for variant in variants:
+                bad = self.change(previous,registry,field(original_rows+variant))
+                bad = self.change(bad,doc,'new')
+                with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',scope(previous,bad)):
+                    self.assertFalse(g._prospective_revision_values(self.root,g.REVIEWED_PROSPECTIVE_REVISION_BLOBS))
+
     def test_source_identity_and_real_ancestors(self):
         head=self.change(self.synced,self.MODULE,'fixture\n')
         event,merge=self.event(self.synced,head,'JIRRM/task',g.JIRRM_DEV)
@@ -2781,6 +3704,351 @@ class JirrmRouteTest(unittest.TestCase):
         self.assertEqual(self.evaluate(event,merge),['docs/approved.md'])
         self.git('update-ref','refs/remotes/origin/main',self.approval)
         self.assertEqual(self.evaluate(event,merge),[])
+
+    def test_bootstrap_exact_first_base_current_public_and_retained_tests(self):
+        testpath = 'engineering/governance_test.py'
+        checker = 'engineering/governance_check.py'
+        document = 'governance/branch-management.md'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        historical = self.change(self.research, testpath, retained + marker)
+        public = self.change(self.approval, testpath, '# public tests\n' + marker)
+        public = self.change(public, checker, '# approved checker\n')
+        public = self.change(public, document, '# approved route\n')
+        self.git('update-ref','refs/remotes/origin/main',public)
+        resolved = self.change(public,self.LEGACY,'legacy\n')
+        resolved = self.change(resolved,testpath,'# public tests\n'+retained+marker)
+        tree = self.git('rev-parse', resolved+'^{tree}')
+        head = self.merged(historical,public,'bootstrap fixture',tree=tree)
+        event,merge=self.event(historical,head,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV)
+        pd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,public))
+        rd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,head))
+        with patch.object(g,'JIRRM_BOOTSTRAP_PUBLIC_DIGEST',pd),patch.object(g,'JIRRM_BOOTSTRAP_RESULT_DIGEST',rd):
+            kw={'research_anchor':historical,'governance_anchor':self.approval}
+            self.assertTrue(self.evaluate(event,merge,**kw))
+            self.assertEqual(self.evaluate(event,merge,**(kw|{'governance_anchor':False})),[])
+            self.assertEqual(self.evaluate(event,merge,**(kw|{'cutover_anchor':self.approval})),[])
+            for path,value in ((checker,'# modified checker\n'),(document,'# modified route\n'),
+                               (testpath,'# omitted historical test\n'+marker),(self.OTHER,'invented data\n')):
+                mutated=self.change(resolved,path,value)
+                badhead=self.merged(historical,public,tree=self.git('rev-parse',mutated+'^{tree}'))
+                bad,badmerge=self.event(historical,badhead,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV)
+                self.assertEqual(self.evaluate(bad,badmerge,**kw),[],path)
+            extra=self.change(head,self.MODULE,'extra task\n')
+            bad,badmerge=self.event(historical,extra,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV)
+            self.assertEqual(self.evaluate(bad,badmerge,**kw),[])
+            forged=self.merged(historical,head,'forged trial',tree=self.git('rev-parse',public+'^{tree}'))
+            bad,badmerge=self.event(historical,head,g.JIRRM_BOOTSTRAP_BRANCH,g.JIRRM_DEV,merge=forged)
+            self.assertEqual(self.evaluate(bad,badmerge,**kw),[])
+            updated=self.change(public,self.OTHER,'different latest main\n')
+            self.git('update-ref','refs/remotes/origin/main',updated)
+            self.git('checkout','--detach','-q',merge)
+            self.assertEqual(self.evaluate(event,merge,**kw),[])
+
+    def test_retained_test_public_sync_exact_reconstruction_only(self):
+        test = 'engineering/governance_test.py'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        stable = '\n# stable one\n# stable two\n# stable three\n\n'
+        historical = self.change(self.research,test,retained+marker)
+        public = self.change(self.approval,test,'# public tests original\n'+stable+marker)
+        resolved = self.change(public,self.LEGACY,'legacy\n')
+        resolved = self.change(resolved,test,'# public tests original\n'+stable+retained+marker)
+        target = self.merged(historical,public,tree=self.git('rev-parse',resolved+'^{tree}'))
+        record = self.change(public,'governance/cutover.md','real cutover fixture\n')
+        latest = self.change(record,test,'# public tests revised\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        kw = {'research_anchor':historical,'governance_anchor':self.approval,'cutover_anchor':record}
+        event,trial = self.event(target,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(event,trial,**kw),[test,'governance/cutover.md'])
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'cutover_anchor':False})),[])
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'governance_anchor':False})),[])
+        # Reconstructed historic class survives the exact clean Git merge.
+        self.assertEqual(self.git('show',trial+':'+test),
+                         ('# public tests revised\n'+stable+retained+marker).rstrip())
+        forged_tree = self.git('rev-parse',self.change(trial,test,'# public tests revised\n'+stable+marker)+'^{tree}')
+        forged = self.merged(target,latest,tree=forged_tree)
+        bad,badtrial = self.event(target,latest,'main',g.JIRRM_DEV,merge=forged)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        modified = self.change(target,test,'# public tests original\n'+stable+retained.replace('pass','print(1)')+marker)
+        bad,badtrial = self.event(modified,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        extra = self.change(target,test,'# public tests original\n'+stable+retained+'class Extra:\n    pass\n\n'+marker)
+        bad,badtrial = self.event(extra,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # Even if the candidate trial retains the correct class, other
+        # source/trial differences are not accepted.
+        forged_tree = self.git('rev-parse',self.change(trial,'governance/cutover.md','tampered\n')+'^{tree}')
+        forged = self.merged(target,latest,tree=forged_tree)
+        bad,badtrial = self.event(target,latest,'main',g.JIRRM_DEV,merge=forged)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # A legitimate later exact upgrade also preserves the same class.
+        synced = self.merged(target,latest,'actual first sync fixture')
+        newer = self.change(latest,test,'# public tests further revised\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',newer)
+        good,goodtrial = self.event(synced,newer,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(good,goodtrial,**kw),[test])
+        # Stale source, repeated use and non-main route all fail.
+        self.git('checkout','--detach','-q',trial)
+        self.assertEqual(self.evaluate(event,trial,**kw),[])
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        repeated,repeatedtrial = self.event(synced,latest,'main',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(repeated,repeatedtrial,**kw),[])
+        self.git('update-ref','refs/remotes/origin/main',newer)
+        bad,badtrial = self.event(synced,newer,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # Criss-cross shared parents cannot establish a unique common base.
+        left=self.change(latest,'docs/left.md','left')
+        right=self.change(latest,'docs/right.md','right')
+        first=self.merged(left,right,'criss one')
+        second=self.merged(right,left,'criss two')
+        bad,badtrial=self.event(first,second,'main',g.JIRRM_DEV)
+        with self.assertRaises(ValueError):
+            self.evaluate(bad,badtrial,**kw)
+
+    def test_protected_sync_preserves_exact_registered_fields_and_historic_prefix(self):
+        registry,doc='governance/governance_registry.json','governance/proposals.md'
+        prior=[{'id':'R-IRRM-001','version':'v0.2'},
+               {'id':'R-JR02-001','version':'v0.3'},
+               {'id':'R-RICM-001','version':'v0.3'}]
+        versions=(('R-IRRM-001','v0.3'),('R-JR02-001','v0.4'),('R-JR02-001','v0.5'),('R-RICM-001','v0.4'))
+        appended=[{'id':i,'version':v,'status':'candidate','activation_status':'not_started',
+                   'candidate_commit':None} for i,v in versions]
+        base_rows=[{'id':'historical-main'}]
+        historical_rows=base_rows+[{'id':'historical-jr-retained'}]
+        def registry_text(rows,field=None):
+            payload={'proposals':rows,'stable':list(range(12))}
+            if field is not None:payload['prospective_proposals']=field
+            return json.dumps(payload,ensure_ascii=False,indent=2)+'\n'
+        prefix='# main historical records\n\n# stable text 1\n# stable text 2\n# stable text 3\n\n'
+        target_prefix=prefix.replace('# main historical records','# main plus old JR historical records')
+        heading='## 前瞻候选版本登记\n'
+        old_suffix=heading+'\nOld rows retained.\n'
+        new_suffix=old_suffix+'New exact reviewed candidates.\n'
+        absent=self.change(self.approval,registry,registry_text(base_rows))
+        absent=self.change(absent,doc,prefix+'# pending registry\n')
+        public=self.change(absent,registry,registry_text(base_rows,prior))
+        public=self.change(public,doc,prefix+old_suffix)
+        local=self.change(public,self.LEGACY,'legacy\n')
+        local=self.change(local,registry,registry_text(historical_rows,prior))
+        local=self.change(local,doc,target_prefix+old_suffix)
+        target=self.merged(self.research,public,tree=self.git('rev-parse',local+'^{tree}'))
+        record=self.change(public,'governance/cutover.md','cutover fixture')
+        latest=self.change(record,registry,registry_text(base_rows,prior+appended))
+        latest=self.change(latest,doc,prefix+new_suffix)
+        source=self.merged(target,latest)
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',target)
+        def scope(a,b):
+            return {p:(self.git('rev-parse',a+':'+p),self.git('rev-parse',b+':'+p)) for p in (registry,doc)}
+        original_scope,revision_scope=scope(absent,public),scope(public,latest)
+        event,trial=self.event(target,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        env={'GITHUB_SHA':trial,'GITHUB_REPOSITORY':self.repo['full_name'],'GITHUB_EVENT_NAME':'pull_request'}
+        with patch.object(g,'REVIEWED_PROSPECTIVE_RECORD_BLOBS',original_scope), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',revision_scope), patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_VERSIONS',versions), patch.object(
+                g,'JIRRM_CUTOVER_ANCHOR',record), patch.dict(os.environ,env):
+            common,declared,applied=g._trial_merge_changes(self.root,target,latest,source)
+            self.assertEqual(common,public)
+            trees=[g._gate_tree(self.root,x) for x in (common,target,latest,source)]
+            self.assertTrue(g._jirrm_retained_prospective_sync(self.root,common,target,latest,source,declared,applied,trees))
+            self.assertEqual(set(g._jirrm_pr_paths(self.root,event,research_anchor=self.research,
+                                                   public_anchor=self.public,governance_anchor=self.approval)),
+                             {doc,registry,'governance/cutover.md'})
+            self.assertTrue(g._prospective_non_governance_pr_matches(self.root,event,trial,self.repo['full_name']))
+            self.assertEqual(json.loads(self.git('show',source+':'+registry))['proposals'],historical_rows)
+            self.assertEqual(self.git('show',source+':'+doc),(target_prefix+new_suffix).rstrip())
+            for path,value in (
+                (registry,registry_text(base_rows,prior+appended)), # dropped historical payload
+                (registry,registry_text(historical_rows,appended)), # dropped old prospective rows
+                (doc,prefix+new_suffix), # dropped historical prefix
+                (doc,target_prefix+new_suffix+heading), # duplicate title
+                (doc,target_prefix+old_suffix)): # stale prior suffix
+                forged=self.change(source,path,value)
+                forged_trees=trees[:-1]+[g._gate_tree(self.root,forged)]
+                self.assertFalse(g._jirrm_retained_prospective_sync(self.root,common,target,latest,forged,
+                                                                  declared,applied,forged_trees),path)
+            self.assertFalse(g._jirrm_retained_prospective_sync(self.root,common,target,latest,source,
+                                                              declared-{doc},applied,trees))
+            # The public successor itself must be the exact independently
+            # locked pair, not a lookalike with additional document content.
+            changed_main=self.change(latest,doc,prefix+new_suffix+'Extra mutation.\n')
+            changed_trees=trees[:2]+[g._gate_tree(self.root,changed_main),trees[-1]]
+            self.assertFalse(g._jirrm_retained_prospective_sync(self.root,common,target,changed_main,source,
+                                                              declared,applied,changed_trees))
+
+    def test_protected_public_sync_merge_exact_current_parents_and_tree(self):
+        test = 'engineering/governance_test.py'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        stable = '\n# stable one\n# stable two\n# stable three\n\n'
+        historical = self.change(self.research,test,retained+marker)
+        public = self.change(self.approval,test,'# public original\n'+stable+marker)
+        resolved = self.change(public,self.LEGACY,'legacy\n')
+        resolved = self.change(resolved,test,'# public original\n'+stable+retained+marker)
+        target = self.merged(historical,public,tree=self.git('rev-parse',resolved+'^{tree}'))
+        record = self.change(public,'governance/cutover.md','cutover fixture\n')
+        latest = self.change(record,test,'# public revised\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',latest)
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',target)
+        source = self.merged(target,latest,'strict sync source')
+        event,trial = self.event(target,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        kw = {'research_anchor':historical,'governance_anchor':self.approval,'cutover_anchor':record}
+        expected=[test,'governance/cutover.md']
+        self.assertEqual(self.evaluate(event,trial,**kw),expected)
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'cutover_anchor':False})),[])
+        self.assertEqual(self.evaluate(event,trial,**(kw|{'governance_anchor':False})),[])
+        proof=dict(pr=1,state='open',changed=expected,same_repository=True,jirrm_route_verified=True)
+        with patch.object(g,'JIRRM_GOVERNANCE_ANCHOR',self.approval), patch.object(g,'JIRRM_CUTOVER_ANCHOR',record):
+            self.assertTrue(g.valid_branch_path(g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV,**proof))
+            self.assertFalse(g.valid_branch_path(g.JIRRM_PUBLIC_SYNC_BRANCH,'IRRM/dev',**proof))
+            self.assertFalse(g.valid_branch_path('JIRRM/task',g.JIRRM_DEV,**proof))
+        # Source reversal, extra source commit or manual source change fail.
+        extra = self.change(source,self.MODULE,'new task never part of sync\n')
+        reversed_source = self.merged(latest,target,tree=self.git('rev-parse',source+'^{tree}'))
+        edited = self.change(source,test,'# public revised\n'+stable+marker)
+        manual_source = self.merged(target,latest,tree=self.git('rev-parse',edited+'^{tree}'))
+        extra_tree=self.git('rev-parse',extra+'^{tree}')
+        extra_merge=self.merged(target,latest,tree=extra_tree)
+        for badsrc in (extra,reversed_source,manual_source,extra_merge):
+            bad,badtrial=self.event(target,badsrc,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+            self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        forged_tree=self.git('rev-parse',self.change(trial,'governance/cutover.md','tamper')+'^{tree}')
+        forged=self.merged(target,source,tree=forged_tree)
+        bad,badtrial=self.event(target,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV,merge=forged)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # Target changes or source no longer contains latest public main.
+        advanced=self.change(target,self.MODULE,'legitimate target update')
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',advanced)
+        self.git('checkout','--detach','-q',trial)
+        self.assertEqual(self.evaluate(event,trial,**kw),[])
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',target)
+        newer=self.change(latest,test,'# public newer\n'+stable+marker)
+        self.git('update-ref','refs/remotes/origin/main',newer)
+        self.git('checkout','--detach','-q',trial)
+        self.assertEqual(self.evaluate(event,trial,**kw),[])
+        # A new legitimate source from the current target and latest main
+        # continues to work without weakening up-to-date branch protection.
+        synced=self.merged(target,source,'accepted sync fixture')
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',synced)
+        next_source=self.merged(synced,newer,'second exact sync')
+        good,goodtrial=self.event(synced,next_source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(good,goodtrial,**kw),[test])
+        stale,staletrial=self.event(synced,source,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(stale,staletrial,**kw),[])
+        bad,badtrial=self.event(synced,next_source,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(bad,badtrial,**kw),[])
+        # No unique common base is a hard failure even if a trial tree can
+        # be computed; such a graph cannot be a current-base two-parent sync.
+        left=self.change(latest,'docs/left.md','left')
+        right=self.change(latest,'docs/right.md','right')
+        one=self.merged(left,right,'criss one')
+        two=self.merged(right,left,'criss two')
+        self.git('update-ref','refs/remotes/origin/JIRRM/dev',one)
+        bad,badtrial=self.event(one,two,g.JIRRM_PUBLIC_SYNC_BRANCH,g.JIRRM_DEV)
+        with self.assertRaises(ValueError):
+            self.evaluate(bad,badtrial,**kw)
+
+    def test_cutover_anchor_requires_actual_synced_ancestry(self):
+        head=self.change(self.synced,self.MODULE,'candidate task\n')
+        event,merge=self.event(self.synced,head,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=None),[])
+        later=self.change(self.approval,'governance/cutover.md','verified cutover fixture\n')
+        self.git('update-ref','refs/remotes/origin/main',later)
+        self.git('checkout','--detach','-q',merge)
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[])
+        # Public synchronization is the non-circular route to the new anchor.
+        event,merge=self.event(self.synced,later,'main',g.JIRRM_DEV)
+        self.assertTrue(self.evaluate(event,merge,cutover_anchor=None))
+        synced=self.merged(self.synced,later,'sync cutover')
+        task=self.change(synced,self.MODULE,'candidate task\n')
+        event,merge=self.event(synced,task,'JIRRM/task',g.JIRRM_DEV)
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[self.MODULE])
+        event,merge=self.event(self.synced,task,g.JIRRM_DEV,'release/v0.0.5')
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[])
+        event,merge=self.event(synced,task,g.JIRRM_DEV,'release/v0.0.5')
+        self.assertEqual(self.evaluate(event,merge,cutover_anchor=later),[self.MODULE])
+
+    def test_module_public_sync_explicit_per_module_graph_and_scope(self):
+        testpath = 'engineering/governance_test.py'
+        checker = 'engineering/governance_check.py'
+        document = 'governance/branch-management.md'
+        marker = "if __name__ " + "== '__main__':\n    pass\n"
+        retained = 'class ' + 'MQGNamingProfileTest:\n    pass\n\n'
+        core = ('CORE/sync-public-baseline', 'CORE/dev')
+        self.assertEqual(set(g.MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS), {core})
+        for route, original_lock in g.MODULE_PUBLIC_SYNC_RULES.items():
+            with self.subTest(route=route):
+                retain = original_lock[-1]
+                historical = self.change(self.research, testpath,
+                    (retained if retain else '# old tests\n') + marker)
+                public = self.change(self.approval, testpath, '# public tests\n' + marker)
+                public = self.change(public, checker, '# approved checker\n')
+                public = self.change(public, document, '# approved route\n')
+                public = self.change(public, self.MODULE, '# public JIRRM path\n')
+                self.git('update-ref','refs/remotes/origin/main',public)
+                resolved = self.change(public,self.LEGACY,'legacy\n')
+                if retain:
+                    resolved = self.change(resolved,testpath,
+                        '# public tests\n'+retained+marker)
+                head = self.merged(historical,public,'module sync fixture',tree=self.git('rev-parse',resolved+'^{tree}'))
+                event,merge=self.event(historical,head,*route)
+                pd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,public))
+                rd=g._jirrm_bootstrap_digest(g._gate_tree(self.root,head))
+                common=self.git('merge-base',historical,public)
+                lock=(historical,common,rd,retain)
+                def proof(event,merge):
+                    env={'GITHUB_SHA':merge,'GITHUB_REPOSITORY':self.repo['full_name'],'GITHUB_EVENT_NAME':'pull_request'}
+                    with patch.dict(os.environ,env):
+                        return g._module_public_sync_paths(self.root,event)
+                route_digests = {route:pd} if route == core else {}
+                shared_digest = '0'*64 if route == core else pd
+                with patch.object(g,'MODULE_PUBLIC_SYNC_RULES',{route:lock}), \
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_ANCHOR',self.approval), \
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGEST',shared_digest), \
+                     patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS',route_digests):
+                    paths=proof(event,merge)
+                    self.assertIn(self.MODULE,paths)
+                    if route == core:
+                        # A matching shared digest cannot bypass the CORE-specific lock.
+                        with patch.object(g,'MODULE_PUBLIC_SYNC_PUBLIC_DIGEST',pd), \
+                             patch.dict(g.MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS,{route:'0'*64}):
+                            self.assertEqual(proof(event,merge),[])
+                    args={'pr':800,'state':'open','changed':paths,'same_repository':True}
+                    self.assertTrue(g.valid_branch_path(*route,**args,module_public_sync_verified=True))
+                    self.assertFalse(g.valid_branch_path(*route,**args))
+                    self.assertFalse(g.valid_branch_path(route[0].split('/')[0]+'/ordinary',route[1],
+                                                        **args,module_public_sync_verified=True))
+                    for kind in ('draft','closed','fork','wrong-base','wrong-ref'):
+                        bad=copy.deepcopy(event);pr=bad['pull_request']
+                        if kind=='draft': pr['draft']=True
+                        elif kind=='closed': pr['state']='closed'
+                        elif kind=='fork': pr['head']['repo']['id']=456
+                        elif kind=='wrong-base': pr['base']['sha']=self.research
+                        else: pr['head']['ref']='UNAPPROVED/sync'
+                        self.assertEqual(proof(bad,merge),[],kind)
+                    with patch.dict(g.MODULE_PUBLIC_SYNC_RULES,{route:(historical,'0'*40,rd,retain)}):
+                        self.assertEqual(proof(event,merge),[])
+                    with patch.dict(g.MODULE_PUBLIC_SYNC_RULES,{route:(historical,common,'0'*64,retain)}):
+                        self.assertEqual(proof(event,merge),[])
+                    wrong_test='# altered public/historical test\n'+marker
+                    for path,value in ((checker,'# modified checker\n'),(document,'# modified route\n'),
+                                       (testpath,wrong_test),(self.MODULE,'invented data\n'),
+                                       ('research/UNAPPROVED/extra.py','leaked module\n')):
+                        mutated=self.change(resolved,path,value)
+                        badhead=self.merged(historical,public,tree=self.git('rev-parse',mutated+'^{tree}'))
+                        bad,badmerge=self.event(historical,badhead,*route)
+                        self.assertEqual(proof(bad,badmerge),[],path)
+                    extra=self.change(head,self.OTHER,'extra task\n')
+                    bad,badmerge=self.event(historical,extra,*route)
+                    self.assertEqual(proof(bad,badmerge),[])
+                    forged=self.merged(historical,head,'forged trial',tree=self.git('rev-parse',public+'^{tree}'))
+                    bad,badmerge=self.event(historical,head,*route,merge=forged)
+                    self.assertEqual(proof(bad,badmerge),[])
+                    updated=self.change(public,self.OTHER,'different latest main\n')
+                    self.git('update-ref','refs/remotes/origin/main',updated)
+                    self.git('checkout','--detach','-q',merge)
+                    self.assertEqual(proof(event,merge),[])
 
     def test_trial_objects_omission_invention_and_replacement(self):
         head=self.change(self.synced,self.MODULE,'fixture\n')

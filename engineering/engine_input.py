@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-ENGINE = ROOT / 'proposals/RP-004/v0.3/irrm_engine.py'
+ENGINE = ROOT / 'research/IRRM/proposals/RP-004/v0.3/irrm_engine.py'
 
 
 def load_engine():

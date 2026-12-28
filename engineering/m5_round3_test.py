@@ -69,7 +69,7 @@ class Round3Test(unittest.TestCase):
 
 class PublicStudyTest(unittest.TestCase):
     def setUp(self):
-        d=Path(__file__).resolve().parents[1]/'modules/IRRM/research/M5-Round3'
+        d=Path(__file__).resolve().parents[1]/'research/IRRM/stages/M5/M5-Round3'
         self.indicators=read_json(d/'19项可测量性与证据矩阵.json')
         self.candidates=read_json(d/'九案逐指标登记.json')
 
