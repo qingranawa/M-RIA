@@ -48,11 +48,11 @@
 
 | 目标类别 | 资产与权威来源 | 现有状态及实际使用方式 |
 | --- | --- | --- |
-| models | IRRM v0.4 候选模型及 [M1–M5 原始基线](../proposals/)，参考实现 [RP-004 v0.3](../proposals/RP-004/v0.3/) | 候选规范在其原验收范围内；交付固定模型配置、接口、构造夹具和实际输出，调用同一 engines 版本。非正式模型，不增设权重或阈值 |
-| workflows | [RP-005 试评工作流](../proposals/RP-005/v0.4/pilot.py)、[RP-006 联合执行流程](../proposals/RP-006/v0.2/joint.py) | 原有试评与联合研究构造入口，交付实际脚本、依赖、流程说明与示例；真实研究启动条件不变 |
+| models | IRRM v0.4 候选模型及 [M1–M5 原始基线](../research/IRRM/proposals)，参考实现 [RP-004 v0.3](../research/IRRM/proposals/RP-004/v0.3) | 候选规范在其原验收范围内；交付固定模型配置、接口、构造夹具和实际输出，调用同一 engines 版本。非正式模型，不增设权重或阈值 |
+| workflows | [RP-005 试评工作流](../research/IRRM/proposals/RP-005/v0.4/pilot.py)、[RP-006 联合执行流程](../research/IRRM/proposals/RP-006/v0.2/joint.py) | 原有试评与联合研究构造入口，交付实际脚本、依赖、流程说明与示例；真实研究启动条件不变 |
 | frameworks | [CORE 模型契约](../engineering/model_contract.py)、[调度注册实现](../engineering/v003_registry.py)、[ENG 离线工作台](../engineering/v003_workbench.py) | 既有工程版可运行框架，含固定调用协议、Python 入口、工作台与导出的实际文件；不是新 MAE 产品或正式科学模型 |
-| engines | [原参考引擎](../proposals/RP-004/v0.3/irrm_engine.py)、[统一工程入口](../engineering/__main__.py) | 已有工程构造验收资产，保留精确依赖，使用 `python -B -m engineering engine --out <新目录>`，输出归档、案件、结果、信任记录和摘要 |
-| standards | [RP-001 至 RP-006 原规范及验收依据](../proposals/) | 按原冻结版本和已认可范围派生规范包；候选与历史参考明确标注，不复制为新的科学权威原件 |
+| engines | [原参考引擎](../research/IRRM/proposals/RP-004/v0.3/irrm_engine.py)、[统一工程入口](../engineering/__main__.py) | 已有工程构造验收资产，保留精确依赖，使用 `python -B -m engineering engine --out <新目录>`，输出归档、案件、结果、信任记录和摘要 |
+| standards | [RP-001 至 RP-006 原规范及验收依据](../research/IRRM/proposals) | 按原冻结版本和已认可范围派生规范包；候选与历史参考明确标注，不复制为新的科学权威原件 |
 | docs | [快速入门](../docs/quickstart.md)、[工程架构](../docs/architecture.md)、[模型与变量](../docs/model.md)、[调用契约](../research/CORE/docs/technical/core-model-contract.md) | 对应已发行工程版本的实际操作文档与示例；交付离线文档包时核验链接和源版本 |
 
 尚在独立研发分支的 A0/A1、JR02 新分轨验证、RICM-1、LQC 后续候选及科学验证设施先列待准入。工程夹具、准备工具、理论稿或验证方法不等同可正式计算的独立科学模型；仅在获准的成果范围及实际工程验收条件满足后增量提交。

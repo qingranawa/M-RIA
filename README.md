@@ -22,15 +22,15 @@ IRRM v0.4 仍处于候选阶段，尚未正式发布。M1–M4 已通过各自�
 
 | 编号 | 内容 | 通过的候选基线 |
 |---|---|---|
-| M1 | G1 决策规范 | [RP-001 Rev.3](proposals/RP-001/Rev.3/) |
-| M2 | 指标构念重构 | [RP-002 v0.2](proposals/RP-002/v0.2/) |
-| M3 | SQS 变量测量标准 | [RP-003 v0.2](proposals/RP-003/v0.2/) |
-| M4 | 参考计算引擎与配置治理 | [RP-004 v0.3](proposals/RP-004/v0.3/) |
-| M5-P | 试评协议与工具 | [RP-005 v0.4](proposals/RP-005/v0.4/) |
+| M1 | G1 决策规范 | [RP-001 Rev.3](research/IRRM/proposals/RP-001/Rev.3) |
+| M2 | 指标构念重构 | [RP-002 v0.2](research/IRRM/proposals/RP-002/v0.2) |
+| M3 | SQS 变量测量标准 | [RP-003 v0.2](research/IRRM/proposals/RP-003/v0.2) |
+| M4 | 参考计算引擎与配置治理 | [RP-004 v0.3](research/IRRM/proposals/RP-004/v0.3) |
+| M5-P | 试评协议与工具 | [RP-005 v0.4](research/IRRM/proposals/RP-005/v0.4) |
 | M5-E 准备 | 初筛、招募与预检 | [PREP-02](research/PREP-02/) |
-| M5–M6 联合方案 | 启动、参数锁定、独立验证及发布审议 | [RP-006 v0.2](proposals/RP-006/v0.2/) |
+| M5–M6 联合方案 | 启动、参数锁定、独立验证及发布审议 | [RP-006 v0.2](research/IRRM/proposals/RP-006/v0.2) |
 
-历史基线：[M-RIA v0.1 / IRRM v0.3](standards/M-RIA_Framework_v0.1_IRRM_v0.3.md)。
+历史基线：[M-RIA v0.1 / IRRM v0.3](research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md)。
 
 五项 IRI、七项对照公式及其权重、70 分阈值和评分量表均为候选设计。实证研究分别设置校准队列和独立验证队列，在验证结果解盲前锁定参数。真实试评须取得组织许可，完成盲评培训并落实独立保管要求，通过 GJ-1 后方可启动。
 

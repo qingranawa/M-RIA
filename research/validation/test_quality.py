@@ -23,7 +23,7 @@ class QualityMatrixTests(unittest.TestCase):
         self.assertEqual(coverage_errors(data,ROOT),[])
     def test_negative_missing_specification_clause_is_reported(self):
         data=json.loads((ROOT/'research/validation/spec-coverage-v1.json').read_text(encoding='utf8'))
-        data['rules'][0]['clauses']=['proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md::### Missing clause']
+        data['rules'][0]['clauses']=['research/IRRM/proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md::### Missing clause']
         self.assertIn('clause not found','\n'.join(coverage_errors(data,ROOT)))
     def test_boundary_empty_specification_map_is_not_complete(self):
         self.assertTrue(coverage_errors({'rules':[]},ROOT))
@@ -178,11 +178,11 @@ from urllib.parse import unquote, urlsplit
 class HistoricalReadingPairTests(unittest.TestCase):
     originals = (
         'research/IRRM/stages/M5/M5-Round2/README.md',
-        'modules/IRRM/research/M5E-JR01/JR01独立理论复核与限定范围验收建议.md',
+        'research/JIRRM/reviews/technical/JR01独立理论复核与限定范围验收建议.md',
     )
     editions = (
         'research/IRRM/stages/M5/M5-Round2/report-release-reading.md',
-        'modules/IRRM/research/M5E-JR01/JR01独立理论复核-发布阅读版.md',
+        'research/JIRRM/reviews/technical/JR01独立理论复核-发布阅读版.md',
     )
 
     def setUp(self):
@@ -196,6 +196,13 @@ class HistoricalReadingPairTests(unittest.TestCase):
         self.gitdir = Path(gitdir)
         (self.root / '.git').write_text(f'gitdir: {gitdir}\n', encoding='utf8')
         for rel in self.originals + self.editions:
+            dest = self.root / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((ROOT / rel).read_bytes())
+        # The two moved JR01 originals retain their historical relative links.
+        # Copy the pinned map and registry; the isolated fixture uses the real
+        # Git object store for historical target verification, never fabricated files.
+        for rel in ('governance/frozen-assets-stage3.json', 'engineering/baseline_registry.json'):
             dest = self.root / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes((ROOT / rel).read_bytes())

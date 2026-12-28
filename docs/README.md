@@ -33,11 +33,11 @@
 
 ### IRRM 研发阶段与规范
 
-- [M1：RP-001 Rev.3](../proposals/RP-001/Rev.3/) · [M2：RP-002 v0.2](../proposals/RP-002/v0.2/) · [M3：RP-003 v0.2](../proposals/RP-003/v0.2/) · [M4：RP-004 v0.3](../proposals/RP-004/v0.3/)。
-- [M5-P：RP-005 v0.4](../proposals/RP-005/v0.4/) · [PREP-02 实证准备](../research/PREP-02/README.md) · [M5–M6：RP-006 v0.2](../proposals/RP-006/v0.2/README.md)。
+- [M1：RP-001 Rev.3](../research/IRRM/proposals/RP-001/Rev.3) · [M2：RP-002 v0.2](../research/IRRM/proposals/RP-002/v0.2) · [M3：RP-003 v0.2](../research/IRRM/proposals/RP-003/v0.2) · [M4：RP-004 v0.3](../research/IRRM/proposals/RP-004/v0.3)。
+- [M5-P：RP-005 v0.4](../research/IRRM/proposals/RP-005/v0.4) · [PREP-02 实证准备](../research/PREP-02/README.md) · [M5–M6：RP-006 v0.2](../research/IRRM/proposals/RP-006/v0.2/README.md)。
 - [GJ-1 准入与证据索引](gj1.md)：真实研究启动条件、证据位置及准入事项。
 - [Round 2](../research/IRRM/stages/M5/M5-Round2/README.md) · [Round 2.1](../research/IRRM/stages/M5/M5-Round2/Round2.1/README.md) · [Round 3](../research/IRRM/stages/M5/M5-Round3/README.md) · [Round 4](../research/IRRM/stages/M5/M5-Round4/README.md)。
-- [历史框架标准](../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md) · [研究提案原件目录](../proposals/) · [历史归档及摘要](../archives/SHA256SUMS.txt)。
+- [历史框架标准](../research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md) · [研究提案原件目录](../research/IRRM/proposals) · [历史归档及摘要](../archives/SHA256SUMS.txt)。
 
 ## 4. 核心工程与应用
 

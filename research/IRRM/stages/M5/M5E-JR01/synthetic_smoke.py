@@ -36,7 +36,7 @@ def main():
         spec = importlib.util.spec_from_file_location('jr_validate', path)
         jr = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(jr)
-        sys.path.insert(0, str(ROOT / 'proposals/RP-006/v0.2'))
+        sys.path.insert(0, str(ROOT / 'research/IRRM/proposals/RP-006/v0.2'))
         import validate_joint as joint_test
         pilot = joint_test.boot(root / 'frozen')
         import validate_m5 as fixture
@@ -63,7 +63,7 @@ def main():
                                  'jr_domain': domain, 'mapped_config_pending': pending})
         require(any(o['mapped_config_pending'] for o in observations), 'fixture lacks config block')
         require(jr.eligibility(permission=0, signed=False)[1] is False, 'unexpected authorization')
-        completed = subprocess.run([sys.executable, str(ROOT/'proposals/RP-006/v0.2/validate_joint.py')],
+        completed = subprocess.run([sys.executable, str(ROOT/'research/IRRM/proposals/RP-006/v0.2/validate_joint.py')],
                                    cwd=ROOT, text=True, capture_output=True)
         require(completed.returncode == 0, 'RP-006 constructed regression failed')
         print(json.dumps({'scope': 'SYNTHETIC_TOOL_TEST', 'm5_enrolled': report['enrolled_count'],
