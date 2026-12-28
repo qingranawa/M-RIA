@@ -95,16 +95,16 @@ GOV 与 RES 分别建立独立编号序列，不互相占用编号或混用。�
 
 | 现有名称或编号 | 原始依据或典型位置 | 兼容处理 |
 | --- | --- | --- |
-| IRRM v0.1、v0.2、v0.3、v0.4；历史文件 M-RIA_Framework_v0.1_IRRM_v0.3.md | [历史框架规范](../standards/M-RIA_Framework_v0.1_IRRM_v0.3.md)、[IRRM 模块索引](../research/IRRM/README.md)；候选 v0.4 仍按原状态管理 | 旧模型版本未使用新三段式，不修改历史名称和冻结文件；后续正式登记使用新格式，不自行补齐版本数字 |
-| IRRM v0.0.2 构造候选重放预检、未来 IRRM v1.0 或 v1.0.0 目标 | [构造候选预检](../modules/IRRM/research/v002-构造候选重放预检.md)、[M6 交接](../modules/IRRM/research/M5E-JR01/M6-独立验证复盘与审议交接.md) | 前者是工程候选标识，后者是未来目标，均不认定为已发布的模型版本；后续新登记采用模型版本格式 |
+| IRRM v0.1、v0.2、v0.3、v0.4；历史文件 M-RIA_Framework_v0.1_IRRM_v0.3.md | [历史框架规范](../research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md)、[IRRM 模块索引](../research/IRRM/README.md)；候选 v0.4 仍按原状态管理 | 旧模型版本未使用新三段式，不修改历史名称和冻结文件；后续正式登记使用新格式，不自行补齐版本数字 |
+| IRRM v0.0.2 构造候选重放预检、未来 IRRM v1.0 或 v1.0.0 目标 | [构造候选预检](../research/IRRM/validation/reproducibility/v002-构造候选重放预检.md)、[M6 交接](../research/IRRM/validation/independent/M6-独立验证复盘与审议交接.md) | 前者是工程候选标识，后者是未来目标，均不认定为已发布的模型版本；后续新登记采用模型版本格式 |
 | JIRRM、RICM 的独立版本位置 | [JIRRM 索引](../research/JIRRM/README.md)、[RICM 索引](../research/RICM/README.md) | 现有模型名称和研究提案版本保持原样；新格式示例不分配模型版本 |
 | M-RIA 软件发行 v0.0.2、v0.0.3、v0.0.4；历史 release/v0.0.1 | [发行审查索引](../docs/README.md#7-工程发行与历史资料)、[历史发布集成规则](branch-management.md)、[GitHub Releases](https://github.com/qingranawa/M-RIA/releases) | 工程标签、分支名称和软件发行版本独立管理，不转换为科学模型版本或重写版本历史 |
-| M1–M6、IRRM-M1–IRRM-M6；M5-P、M5-E、M05-E、M5-Round2、Round2.1、M5-Round3、M5-Round4、M6 | [IRRM 研究索引](../research/IRRM/docs/overview/research.md)、[审议状态](../reviews/STATUS.md)、[GJ-1 准入](../docs/gj1.md) | 保留主系列与历史阶段、轮次及准备任务的原名；不根据数字自动分配 R 编号或重划研究阶段 |
+| M1–M6、IRRM-M1–IRRM-M6；M5-P、M5-E、M05-E、M5-Round2、Round2.1、M5-Round3、M5-Round4、M6 | [IRRM 研究索引](../research/IRRM/docs/overview/research.md)、[审议状态](review-status.md)、[GJ-1 准入](../docs/gj1.md) | 保留主系列与历史阶段、轮次及准备任务的原名；不根据数字自动分配 R 编号或重划研究阶段 |
 | JR01–JR06、JR02 第一阶段；RICM-1 | [JR02 立项原件](https://github.com/qingranawa/M-RIA/blob/71958697ca2264a5b3761d287369629d9d4378c3/modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1/proposal.md)、[RICM-1 原研究记录](https://github.com/qingranawa/M-RIA/tree/a4626b54090dc1a20d3aaf46f063b6da120f7f69/modules/RICM/research/RICM-1) | 按各自研究描述管理独立范围及原始编号，不并入 M1–M6；后续 R 编号须依据具体研究描述正式登记 |
 | RP-001～RP-007、Rev.1～Rev.3、提案 v0.1～v0.4；R-JR01-001、R-JR02-001、R-IRRM-001、R-RICM-001 | [提案管理](proposal-management.md)、[现行提案登记](proposals.md)、[IRRM/dev 提案登记](https://github.com/qingranawa/M-RIA/blob/71958697ca2264a5b3761d287369629d9d4378c3/docs/governance/proposals.md)、[RICM/dev 提案登记](https://github.com/qingranawa/M-RIA/blob/a4626b54090dc1a20d3aaf46f063b6da120f7f69/docs/governance/proposals.md) | 这些是提案标识与提案修订版本，不属于新研究阶段编号；保留现行登记机制和历史版本 |
 | CORE、ENG、JR、RICM、G2、G3、POST、EVD、PART、CFG、SEC、AI、DEV；SR-01～SR-06、M00–M07、G1–G3、GJ-1–GJ-3、PREP-02、ENG-001、ENG-002 | [系列登记](series.md)、[战略研究方向](../docs/research-directions.md)、[工程审计](../docs/audit-eng-001.md)、[PREP-02](../research/PREP-02/README.md) | 既有研究系列、储备系列、战略方向、研究流程、关口、准备和工程任务编号仍按各自含义管理；不替换成 R 编号，不自动归入主系列 |
-| 现存未编号的治理文件，包括治理总则、分支管理、分支登记、研发治理、提案管理、系列与提案登记、审议与发布、MAE、科学验证战略及 PR 例外记录 | [正式治理总则](README.md)、[现有治理文档目录](../docs/governance/)、[工程治理](quality-gates.md) | 保留原有标题、路径和历史文件，不批量重命名；未来正式分配 GOV 编号时链接原件，后续修订递增 |
-| JR01/JR02 正式裁定、JR02 启动条件修订裁定、RICM-1 有条件批准及历史 PR 限范围合并记录 | [JR 裁定原件](../modules/IRRM/extensions/JIRRM/reviews/JR01-JR02-2026-12-06-正式裁定.md)、[JR02 启动条件裁定](../modules/IRRM/extensions/JIRRM/reviews/JR02启动条件修订正式裁定-2026-12-06.md)、[RICM-1 批准](../modules/RICM/reviews/ricm-1-conditional-approval-2026-12-24.md)、[PR #13 原记录](../reviews/PR-13-2026-12-06-限定范围合并记录.md) | 历史决议及裁定保留其日期、名称、证明和审议地位；后续需要 RES 文号时先确认原件并正式登记，不伪造历史文号与迭代 |
+| 现存未编号的治理文件，包括治理总则、分支管理、分支登记、研发治理、提案管理、系列与提案登记、审议与发布、MAE、科学验证战略及 PR 例外记录 | [正式治理总则](README.md)、[现行治理文档目录](README.md)、[工程治理](quality-gates.md) | 保留原有标题、路径和历史文件，不批量重命名；未来正式分配 GOV 编号时链接原件，后续修订递增 |
+| JR01/JR02 正式裁定、JR02 启动条件修订裁定、RICM-1 有条件批准及历史 PR 限范围合并记录 | [JR 裁定原件](../research/JIRRM/reviews/scientific/JR01-JR02-2026-12-06-正式裁定.md)、[JR02 启动条件裁定](../research/JIRRM/reviews/scientific/JR02启动条件修订正式裁定-2026-12-06.md)、[RICM-1 批准](../research/RICM/reviews/initiation/ricm-1-conditional-approval-2026-12-24.md)、[PR #13 原记录](../research/JIRRM/reviews/technical/PR-13-2026-12-06-限定范围合并记录.md) | 历史决议及裁定保留其日期、名称、证明和审议地位；后续需要 RES 文号时先确认原件并正式登记，不伪造历史文号与迭代 |
 
 所有兼容映射用于检索和后续命名，不改写既有证据链。现行科学研究协议、冻结原件以及已发行版本不受本节影响。
 
@@ -114,7 +114,7 @@ GOV 与 RES 分别建立独立编号序列，不互相占用编号或混用。�
 
 ### 三个核心目录与五个支撑目录
 
-后续仓库采用三个核心目录和五个支撑目录。取消 `modules/` 作为独立研发层级；已有历史、锁定研究及依赖其实际路径的资料暂留原位，作为有准确出处的兼容区域。新结构经准入生效后，各研发职责分别进入 `research/` 的所属子目录，不再默认向旧位置新增研究材料。
+仓库采用三个核心目录和五个支撑目录。第三阶段经独立治理准入实施，四个旧根目录不再保留；原始冻结资产依据[冻结资产路径映射](frozen-assets-stage3.json)及[逐项迁移登记](structure-migration-stage3.json)保存原始字节、Git 对象、模式及原路径出处。下文历史盘点和原路径保留例外是当时的快照，不代表当前结构。
 
 | 类别 | 目标目录 | 职责 |
 | --- | --- | --- |
@@ -155,7 +155,11 @@ GOV 与 RES 分别建立独立编号序列，不互相占用编号或混用。�
 
 七树并集共 1521 条不同文件路径。主线不存在新布局的 `research/{IRRM,JIRRM,RICM,CORE,ENG}/`、顶层 `governance/`、`results/` 或 `MAE/`；这些仍是目标结构。各固定树均有同一批 331 项冻结原件：`archives/` 14 项、`proposals/RP-001` 至 `RP-006` 291 项、`research/PREP-01` 与 `PREP-02` 25 项、`standards/` 1 项。逐路径与冻结源 `b0a6226df168b782d35c174708a57e9255de2c92` 比较 Git 对象、类型、模式，并按原始 blob 字节重新计算摘要，均一致；登记册本身 SHA-256 均为 `660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50`。七树的科学正式成果机器登记均为空。
 
-### 目标目录与文件族映射
+### 第二阶段目录实施原则
+
+三大核心、五大支撑目录为常规研发与交付入口。上一阶段历史全量盘点保留为固定时间点记录，见 [第一阶段结构迁移登记](structure-migration.json)；第二阶段实际处理及例外见 [全量路径审计](structure-migration-stage2.csv)及[结构改革验收记录](structure-migration-stage2.md)。冻结原件及有固定来源证明的历史材料保留原路径；只在确有原始材料引用、证据完整性或技术依赖需要时保留兼容入口。普通非冻结权威文档按唯一管理位置迁移，重复入口在消费方完成适配后清理。原始历史 PR 例外记录迁入 [历史档案](../archives/governance/README.md)，批准的路径和范围保持原文。全仓审议状态权威正文为 [治理审议登记](review-status.md)，旧路径仅供固定历史研究材料访问。
+
+### 第一阶段历史盘点：目标目录与文件族映射
 
 下表按优先规则依次分类，冻结原件优先；其余各行互斥，数量覆盖七树完整并集。逻辑归属与物理迁移分别登记；已有权威文件只按规定条件迁移，不重复保存权威正文、治理登记或模型实现。
 

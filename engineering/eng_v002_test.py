@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 class ReplayTests(unittest.TestCase):
     def test_frozen_replay_receipt_preserves_exact_candidate_results(self):
         receipt = eng.replay_receipt()
-        fixture = ROOT / 'proposals/RP-004/v0.3/example'
+        fixture = ROOT / 'research/IRRM/proposals/RP-004/v0.3/example'
         expected = json.loads((fixture / 'result.json').read_text(encoding='utf-8'))
         self.assertEqual(receipt['status'], 'SYNTHETIC_CANDIDATE_ONLY')
         self.assertIs(receipt['authorized_for_real_use'], False)

@@ -10,7 +10,7 @@ from pathlib import Path
 from engineering.lqc.lqc import evaluate, load_corpus, scan, verify_sources
 
 ROOT = Path(__file__).resolve().parents[2]
-CORPUS = ROOT / "modules/ENG/docs/technical/lqc/reference-set.jsonl"
+CORPUS = ROOT / "research/ENG/docs/technical/lqc/reference-set.jsonl"
 
 
 class TextTests(unittest.TestCase):
