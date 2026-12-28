@@ -277,8 +277,28 @@ STAGE3_ROOTS = frozenset({'.github', 'MAE', 'archives', 'docs', 'engineering',
 # main migration, with exact per-target data locks and one live policy commit.
 STAGE3_SYNC_ANCHOR = 'a3629a028566e65628619924082cbe8c66152481'
 STAGE3_SYNC_PUBLIC_DIGEST = '520646f90ef912a9627e4552df3ac9df8194772f4355b2d29dec18c650b9e8cd'
+# Failed stage-three sync PRs retain their original objects and locks.
+# A repair route is separately admitted after the existing policy merges;
+# each row binds the old route, rejected head and corrected data digest.
+STAGE3_SYNC_REPAIR_ANCHOR = '6a902c2b93dd079ae17072990dcbed236973661a'
+STAGE3_SYNC_REPAIRS = {
+    ('research-validation/stage3-public-sync-repair','research-validation/dev'): (
+        ('research-validation/stage3-public-sync','research-validation/dev'),
+        '403fef192b0c7db24edbfdbec6ff8c6c4ab201c4',
+        '9168e8d550a1ab4c0a4399680bf00639eaf0045237e001b73df76d2ac6c58cb3'),
+    ('IRRM/stage3-public-sync-repair','IRRM/dev'): (
+        ('IRRM/stage3-public-sync','IRRM/dev'),
+        '4ae385b37ed87d12a171b56b647c78ffe0ba199b',
+        '951620d29389505fff42feaecfc186f24ef2e70795c7493df29fcdfa00aacb18'),
+    ('JIRRM/stage3-public-sync-repair','JIRRM/dev'): (
+        ('JIRRM/stage3-public-sync','JIRRM/dev'),
+        '3afe0c187c3fec24223e006fa2be4ae1862bfa3b',
+        'd31be2e94caf14ce3700a344537222ad74bed234aca4157a247caa97c5a02c1f'),
+}
+STAGE3_SYNC_REVOKED_ROUTES = frozenset(row[0] for row in STAGE3_SYNC_REPAIRS.values())
+STAGE3_SYNC_REVOKED_HEADS = frozenset(row[1] for row in STAGE3_SYNC_REPAIRS.values())
 STAGE3_SYNC_ROUTES = frozenset((owner + '/stage3-public-sync', owner + '/dev')
-                              for owner in ('CORE','ENG','IRRM','JIRRM','RICM','research-validation'))
+                              for owner in ('CORE','ENG','IRRM','JIRRM','RICM','research-validation')) | frozenset(STAGE3_SYNC_REPAIRS)
 # (target sha, unique upstream merge base, complete result data digest,
 # preserve the historical MQG naming test class from the target)
 STAGE3_SYNC_RULES = {
@@ -853,6 +873,8 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     if (head, base) == ENG_ADMISSION_SHARE_ROUTE:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and eng_admission_share_verified is True and set(changed or ()) == set(ENG_ADMISSION_SHARE_BLOBS))
+    if (head, base) in STAGE3_SYNC_REVOKED_ROUTES:
+        return False
     if (head, base) in STAGE3_SYNC_ROUTES:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and bool(changed) and stage3_sync_verified is True)
@@ -2349,14 +2371,27 @@ def _stage3_prospective_path_only(root, base, latest, source_ref, old, public, s
     return result==main and before==result[:len(before)]
 
 
+def _research_validation_legacy_route(head, base):
+    # Dedicated stage3 routes must never run a second, incompatible proof.
+    # A failed stage3 proof remains denied, not admitted by legacy fallback.
+    return ((head, base) not in STAGE3_SYNC_ROUTES
+            and (head.startswith('research-validation/') or base.startswith('research-validation/')))
+
+
 def _stage3_branch_sync_paths(root, event):
     """One-use exact synchronization; the ordinary module routes stay unchanged."""
     pr = event['pull_request']
     h, b = pr['head']['ref'], pr['base']['ref']
     route = (h,b)
-    lock = STAGE3_SYNC_RULES.get(route)
+    if route in STAGE3_SYNC_REVOKED_ROUTES or pr['head'].get('sha') in STAGE3_SYNC_REVOKED_HEADS:
+        return []
+    repair = STAGE3_SYNC_REPAIRS.get(route)
+    policy_anchor = STAGE3_SYNC_REPAIR_ANCHOR if repair else STAGE3_SYNC_ANCHOR
+    lock = STAGE3_SYNC_RULES.get(repair[0] if repair else route)
+    if lock and repair:
+        lock = (lock[0], lock[1], repair[2], lock[3])
     if (route not in STAGE3_SYNC_ROUTES or lock is None
-            or not re.fullmatch(r'[0-9a-f]{40}', STAGE3_SYNC_ANCHOR)
+            or not re.fullmatch(r'[0-9a-f]{40}', policy_anchor)
             or not re.fullmatch(r'[0-9a-f]{64}', STAGE3_SYNC_PUBLIC_DIGEST)
             or type(event.get('number')) is not int or event['number'] <= 0
             or pr.get('state') != 'open' or pr.get('draft') is not False
@@ -2374,9 +2409,9 @@ def _stage3_branch_sync_paths(root, event):
     # Require the separately merged policy, with exactly two parent
     # commits and the prior reviewed migration as first parent.
     parents = _gate_git(root, 'rev-list', '--parents','-n','1',latest).decode('ascii').split()
-    if (len(parents) != 3 or parents[:2] != [latest, STAGE3_SYNC_ANCHOR]
+    if (len(parents) != 3 or parents[:2] != [latest, policy_anchor]
             or _gate_git(root,'rev-list','--parents','-n','1',parents[2]).decode('ascii').split()
-                   != [parents[2], STAGE3_SYNC_ANCHOR]
+                   != [parents[2], policy_anchor]
             or base != base_lock or common != base or not declared or declared != applied
             or _gate_git(root,'merge-base','--all',base,latest).decode('ascii').splitlines()
                    != [upstream_lock]
@@ -2384,7 +2419,7 @@ def _stage3_branch_sync_paths(root, event):
                    != [head,base,latest]):
         return []
     anchor, old, public, source, trial = [_gate_tree(root, ref) for ref in
-                                           (STAGE3_SYNC_ANCHOR,base,latest,head,merge)]
+                                           (policy_anchor,base,latest,head,merge)]
     policy_paths = {p for p in anchor.keys()|public.keys() if anchor.get(p)!=public.get(p)
                     and (anchor.get(p) or public.get(p))[1]!='tree'}
     if (policy_paths != DIRECTORY_MIGRATION_POLICY_FILES
@@ -3137,7 +3172,7 @@ def main():
                             args.changed = []  # Reject missing, duplicate or unproven workflow paths.
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
-            if (args.head.startswith('research-validation/') or args.base.startswith('research-validation/')):
+            if _research_validation_legacy_route(args.head, args.base):
                 try:
                     args.changed = _research_validation_pr_paths(ROOT, payload)
                     validation_main_sync_verified = bool(args.changed) and (
