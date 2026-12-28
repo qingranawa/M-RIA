@@ -6,7 +6,7 @@ M-RIA is a research framework for evaluating proposed rules and institutional ch
 
 ## Research status
 
-IRRM v0.4 remains a candidate, not a formally released or empirically validated model. M1–M4 passed acceptance within their respective scopes; M5-P, PREP-02 and RP-006 v0.2 passed synthetic tests. The status snapshot dated 2026-11-27 records zero real cases and zero independent human reviewers; M5-E is deferred. The candidate weights, threshold of 70 and scoring rubrics require empirical calibration and independent validation. Consult the [review status](reviews/STATUS.md) and original decisions for authoritative records.
+IRRM v0.4 remains a candidate, not a formally released or empirically validated model. M1–M4 passed acceptance within their respective scopes; M5-P, PREP-02 and RP-006 v0.2 passed synthetic tests. The status snapshot dated 2026-11-27 records zero real cases and zero independent human reviewers; M5-E is deferred. The candidate weights, threshold of 70 and scoring rubrics require empirical calibration and independent validation. Consult the [review status](governance/review-status.md) and original decisions for authoritative records.
 
 The planned study separates calibration and independent validation cohorts, locks parameters before unblinding validation results, and requires organizational permission, blinded-review training and independent custody before real-case trials may begin. Synthetic test success is not evidence of empirical effectiveness.
 
@@ -27,15 +27,19 @@ On systems where the Python 3 executable is named python3, substitute python3 fo
 
 | Stage | Subject | Baseline |
 | --- | --- | --- |
-| M1 | G1 decision rules | [RP-001 Rev.3](proposals/RP-001/Rev.3/) |
-| M2 | Indicator constructs | [RP-002 v0.2](proposals/RP-002/v0.2/) |
-| M3 | SQS measurement standards | [RP-003 v0.2](proposals/RP-003/v0.2/) |
-| M4 | Reference engine and configuration governance | [RP-004 v0.3](proposals/RP-004/v0.3/) |
-| M5-P | Trial protocol and tools | [RP-005 v0.4](proposals/RP-005/v0.4/) |
+| M1 | G1 decision rules | [RP-001 Rev.3](research/IRRM/proposals/RP-001/Rev.3) |
+| M2 | Indicator constructs | [RP-002 v0.2](research/IRRM/proposals/RP-002/v0.2) |
+| M3 | SQS measurement standards | [RP-003 v0.2](research/IRRM/proposals/RP-003/v0.2) |
+| M4 | Reference engine and configuration governance | [RP-004 v0.3](research/IRRM/proposals/RP-004/v0.3) |
+| M5-P | Trial protocol and tools | [RP-005 v0.4](research/IRRM/proposals/RP-005/v0.4) |
 | M5-E preparation | Screening, recruitment and preflight | [PREP-02](research/PREP-02/) |
-| M5–M6 joint plan | Initiation, parameter locking, independent validation and release review | [RP-006 v0.2](proposals/RP-006/v0.2/) |
+| M5–M6 joint plan | Initiation, parameter locking, independent validation and release review | [RP-006 v0.2](research/IRRM/proposals/RP-006/v0.2) |
 
-Historical baseline: [M-RIA v0.1 / IRRM v0.3](standards/M-RIA_Framework_v0.1_IRRM_v0.3.md).
+Historical baseline: [M-RIA v0.1 / IRRM v0.3](research/IRRM/standards/definitions/M-RIA_Framework_v0.1_IRRM_v0.3.md).
+
+## Repository navigation
+
+See the [repository index](INDEX.md), [research navigation](research/README.md), [usable result inventory](results/README.md), [application ecosystem](MAE/README.md) and [governance](governance/README.md). Shared engineering, archives, public documentation and GitHub settings are in their named top-level directories. Frozen source files remain at their historical locations.
 
 ## Documentation and development
 
