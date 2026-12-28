@@ -3778,6 +3778,25 @@ class JirrmRouteTest(unittest.TestCase):
             self.git('update-ref','refs/remotes/origin/main',final)
             event,trial=self.event(stale,final,'main','IRRM/dev')
             self.assertTrue(g._prospective_non_governance_pr_matches(self.root,event,trial,self.repo['full_name']))
+            # Stale branches predating Stage3 may still inherit the exact
+            # approved field via a true public-parent merge and later flow
+            # back into public history; this is not a withdrawal.
+            legacy=self.change(p1,self.OTHER,'pre-stage3 stale branch')
+            fresh=self.merged(legacy,final,'legitimate stale public sync')
+            returned=self.merged(final,fresh,'legitimate return to public')
+            self.git('update-ref','refs/remotes/origin/main',final)
+            legal,legal_trial=self.event(legacy,fresh,'main','IRRM/dev')
+            self.assertTrue(g._prospective_non_governance_pr_matches(self.root,legal,legal_trial,self.repo['full_name']))
+            self.assertEqual(len(g._prospective_approved_chain(self.root,returned)),5)
+            # A source-side copy of the exact reviewed pair followed by
+            # a true merge is not its actual public registration commit.
+            copied=self.change(p3,registry,field(moved+third))
+            copied=self.change(copied,doc,'third')
+            returned_copy=self.merged(final,copied,'unauthorized duplicate source')
+            self.assertFalse(g._prospective_approved_chain(self.root,returned_copy))
+            bad_legacy=two(legacy,[dict(first[0],status='forged'),*first[1:]],'first')
+            bad_return=self.merged(final,bad_legacy,'forged stale parent',tree=self.git('rev-parse',final+'^{tree}'))
+            self.assertFalse(g._prospective_approved_chain(self.root,bad_return))
             manual=two(stale,moved+third,'third')
             event,trial=self.event(stale,manual,'IRRM/task','IRRM/dev')
             self.assertFalse(g._prospective_non_governance_pr_matches(self.root,event,trial,self.repo['full_name']))

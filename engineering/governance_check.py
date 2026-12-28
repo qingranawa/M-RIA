@@ -1434,25 +1434,46 @@ def _prospective_stage3_field(root, previous):
     return migrated
 
 
-def _prospective_path_repair_history_monotone(root, latest, before, after):
-    # Do not treat a withdrawn and subsequently restored public field as an
-    # approved new registration. Every actual public edge after Stage3 must
-    # preserve the migrated or reviewed value, and never go backwards.
+def _prospective_path_repair_history_monotone(root, latest, chain):
+    # An old approved field may survive on a stale branch before a true
+    # public-parent synchronization. Permit only inheritance of an exact
+    # approved field; reject every withdrawal, unknown value or new
+    # source-created registration. The actual third append retains its
+    # exact two-file transition and must be on public integration history.
     commits = _gate_git(root, 'rev-list', '--full-history', '--max-count=101',
                         f'{PROSPECTIVE_STAGE3_ANCHOR}..{latest}', '--',
                         _PROSPECTIVE_REGISTRY_PATH).decode('ascii').splitlines()
     if len(commits) > 100:
         return False
+    scope = REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS
     for sha in commits:
         edge = _gate_git(root,'rev-list','--parents','-n','1',sha).decode('ascii').split()
         if not edge or edge[0] != sha or len(edge) < 2:
             return False
         value = _prospective_field_at(root, sha)
-        for parent in edge[1:]:
-            previous = _prospective_field_at(root, parent)
-            if (value not in (before, after) or previous not in (before, after)
-                    or previous == after and value != after):
-                return False
+        parents = [_prospective_field_at(root, parent) for parent in edge[1:]]
+        if (value not in chain or any(previous not in chain or chain.index(previous) > chain.index(value)
+                                      for previous in parents)):
+            return False
+        if all(previous == value for previous in parents):
+            continue  # Ordinary source history, no change to the field.
+        if len(parents) == 2 and value in parents:
+            continue  # True public-parent inheritance, not a new registration.
+        if (len(parents) != 1 or parents[0] != chain[-2] or value != chain[-1]):
+            return False
+        # Only the exact locked append on the actual public history is a
+        # permitted single-parent transition; a module-side copy is not.
+        touched = set(_gate_git_list(root,'diff','--no-ext-diff','--no-renames',
+                                    '--ignore-submodules=none','--name-only','-z',edge[1],sha))
+        if touched != scope.keys() or not _reviewed_entry_edit_matches(
+                _gate_tree(root,edge[1]),_gate_tree(root,sha),touched,scope):
+            return False
+        public_edges = _gate_git(root,'rev-list','--first-parent','--parents','--max-count=101',
+                                  f'{PROSPECTIVE_STAGE3_ANCHOR}..{latest}').decode('ascii').splitlines()
+        if len(public_edges)>100 or not any(
+                (row[0]==sha or len(row)==3 and row[1:]==[edge[1],sha])
+                for row in (line.split() for line in public_edges)):
+            return False
     return True
 
 
@@ -1491,7 +1512,7 @@ def _prospective_approved_chain(root, latest):
     repair = _prospective_revision_values(root, scopes[2])
     if (not repair or repair[0] != chain[-1] or public != repair[-1]
             or not _ricm_record_consumed(root, latest, scopes[2])
-            or not _prospective_path_repair_history_monotone(root, latest, repair[0], repair[1])):
+            or not _prospective_path_repair_history_monotone(root, latest, (*chain, repair[1]))):
         return ()
     return (*chain, repair[-1])
 
