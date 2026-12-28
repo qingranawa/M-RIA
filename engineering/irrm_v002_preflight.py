@@ -14,7 +14,7 @@ import tempfile
 from engineering import baseline_check
 
 ROOT = Path(__file__).resolve().parent.parent
-FROZEN = ROOT / "proposals" / "RP-006" / "v0.2"
+FROZEN = ROOT / "research" / "IRRM" / "proposals" / "RP-006" / "v0.2"
 MODE = "SYNTHETIC_TOOL_TEST"
 FIXTURE_REPORT_VERSION = 1
 FIXTURE_REPORT_COMPLETED_AT = "2026-01-03T01:00:00Z"
