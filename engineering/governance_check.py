@@ -273,6 +273,53 @@ STAGE3_MAP = 'governance/frozen-assets-stage3.json'
 STAGE3_MAP_SHA256 = 'de6bc121defe6d08c7b3311f4a1f2a54b6129137fa334ea54a5edfc0b4a20c89'
 STAGE3_ROOTS = frozenset({'.github', 'MAE', 'archives', 'docs', 'engineering',
                           'governance', 'research', 'results'})
+# Stage-three branch synchronization is independently admitted only after
+# main migration, with exact per-target data locks and one live policy commit.
+STAGE3_SYNC_ANCHOR = 'a3629a028566e65628619924082cbe8c66152481'
+STAGE3_SYNC_PUBLIC_DIGEST = '520646f90ef912a9627e4552df3ac9df8194772f4355b2d29dec18c650b9e8cd'
+STAGE3_SYNC_ROUTES = frozenset((owner + '/stage3-public-sync', owner + '/dev')
+                              for owner in ('CORE','ENG','IRRM','JIRRM','RICM','research-validation'))
+# (target sha, unique upstream merge base, complete result data digest,
+# preserve the historical MQG naming test class from the target)
+STAGE3_SYNC_RULES = {
+    ('CORE/stage3-public-sync', 'CORE/dev'): (
+        '7bdb9bd65d5d77735c3ebdd66cd53de2fb064ebb', '90acef19b164b5b09861ff86b975c3589e5fade7',
+        '7e9d421116759832247f142c242fd76a7a54f6051f816c3e97274f2c5188dc86', False),
+    ('ENG/stage3-public-sync', 'ENG/dev'): (
+        'a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8', '90acef19b164b5b09861ff86b975c3589e5fade7',
+        '244c1f287876019a92987170ae772f874cd969b7c8e788a808a7c33af6010c82', False),
+    ('IRRM/stage3-public-sync', 'IRRM/dev'): (
+        'c421e55dd0b9c65b3fb3db896a15b7870d326559', '90acef19b164b5b09861ff86b975c3589e5fade7',
+        '75694c8800da9e915c5514991b97af769ccdab767535bdc1e545f79236b7b0af', True),
+    ('JIRRM/stage3-public-sync', 'JIRRM/dev'): (
+        '4e4e1e7b18b8069f60572cbbcbf6ef8d10c3d9ad', '90acef19b164b5b09861ff86b975c3589e5fade7',
+        'f1e73f5af69fcc98f0d8c2c11f8738241d7494c6326e6fb3756c529f77debfaa', True),
+    ('RICM/stage3-public-sync', 'RICM/dev'): (
+        '25fed36edfe0b220cd7f12396fda2a9f8e9a6119', '90acef19b164b5b09861ff86b975c3589e5fade7',
+        'ce034c67f2908cfa273df8a6cd62d1a45e5e7d7ed2c0666b327fe2b5aed9ee54', False),
+    ('research-validation/stage3-public-sync', 'research-validation/dev'): (
+        '19ee8471ac582e1bbc712681ed166454b7224599', 'e5bb8009648192c04a12bd7e42d40d886ac899e0',
+        '9168e8d550a1ab4c0a4399680bf00639eaf0045237e001b73df76d2ac6c58cb3', False),
+}
+STAGE3_SYNC_HISTORY_BASES = {
+    'CORE':'7bdb9bd65d5d77735c3ebdd66cd53de2fb064ebb',
+    'ENG':'a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8',
+    'IRRM':'c421e55dd0b9c65b3fb3db896a15b7870d326559',
+    'JIRRM':'4e4e1e7b18b8069f60572cbbcbf6ef8d10c3d9ad',
+    'RICM':'25fed36edfe0b220cd7f12396fda2a9f8e9a6119',
+    'research-validation':'19ee8471ac582e1bbc712681ed166454b7224599',
+}
+# Admission binds each map in the complete result tree. Retain a separate
+# immutable map hash for subsequent verified historical link resolution.
+STAGE3_SYNC_MAP_DIGESTS = {
+    'CORE': '985f44641ff7e7cf260828cb49112d625a70fa58f4dd7a8132df12a216bd179a',
+    'ENG': 'a776d8e86e2a5e9c0ef37ddcb76e977ee5b9069c9cdba4bd8c83cdb2439f72ae',
+    'IRRM': 'e3512a7178f9dd0a2faec8026586a170cb42f3e658eea2320db8a0015a70c8d3',
+    'JIRRM': '1c91d6024ae970fe2f4ba70339900877880a171df5ad2289faa1d223c6392dd6',
+    'RICM': '42aa115ae07a177f03fbaa08dd081ea9459294691ca4b0953a08aa829eba61f5',
+    'research-validation': '28e66ae33cd29fca73bf98f3fa8da38559e45c3a0d355989da27b96ad4cddcbe',
+}
+
 DIRECTORY_MIGRATION_POLICY_FILES = frozenset({
     'engineering/governance_check.py', 'engineering/governance_test.py',
 })
@@ -795,7 +842,7 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
                       new_governance_documents_verified=False, mqg_ci_verified=False,
                       validation_main_sync_verified=False, v004_sync_verified=False, directory_migration_verified=False,
                       jirrm_route_verified=False, jirrm_wrong_owner=False, module_public_sync_verified=False,
-                      eng_admission_share_verified=False):
+                      eng_admission_share_verified=False, stage3_sync_verified=False):
     if not head or not base or head.endswith('/') or base.endswith('/'): return False
     # Root identity instructions must first enter main via the exact reviewed
     # governance route, not a generic release or unrelated direct-main route.
@@ -806,6 +853,9 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     if (head, base) == ENG_ADMISSION_SHARE_ROUTE:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and eng_admission_share_verified is True and set(changed or ()) == set(ENG_ADMISSION_SHARE_BLOBS))
+    if (head, base) in STAGE3_SYNC_ROUTES:
+        return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
+                and bool(changed) and stage3_sync_verified is True)
     if (head, base) in MODULE_PUBLIC_SYNC_RULES:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and bool(changed) and module_public_sync_verified is True)
@@ -889,6 +939,57 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     return False
 
 
+def _stage3_branch_map(root, tree, owner, ref, *, exact_targets=False):
+    name = f'governance/structure-migration-stage3-sync-{owner}.json'
+    obj = tree.get(name)
+    expected = STAGE3_SYNC_MAP_DIGESTS.get(owner,'')
+    if not obj or obj[:2] != ('100644','blob') or not re.fullmatch(r'[0-9a-f]{64}',expected):
+        raise ValueError('分支历史映射未独立锁定: '+owner)
+    raw = _gate_git(root,'cat-file','blob',obj[2])
+    if hashlib.sha256(raw).hexdigest()!=expected:
+        raise ValueError('分支历史映射摘要不符: '+owner)
+    doc=json.loads(raw)
+    source=STAGE3_SYNC_HISTORY_BASES[owner]
+    if (doc.get('schema')!='m-ria-stage3-branch-sync-1' or doc.get('branch')!=owner+'/dev'
+            or doc.get('source_commit')!=source or not _jirrm_ancestor(root,source,ref)):
+        raise ValueError('分支历史映射来源或祖先不符: '+owner)
+    if not isinstance(doc.get('entries'),list):
+        raise ValueError('分支历史映射条目不合法: '+owner)
+    old_tree=_gate_tree(root,source)
+    mapping={}
+    seen=set()
+    immutable={}
+    sha_cache={}
+    def object_hash(entry):
+        sha=entry[2]
+        if sha not in sha_cache:
+            sha_cache[sha]=hashlib.sha256(_gate_git(root,'cat-file','blob',sha)).hexdigest()
+        return sha_cache[sha]
+    for row in doc['entries']:
+        old,new=row['old_path'],row['new_path']
+        if (not _stage3_path(old) or not _stage3_path(new)
+                or new.split('/')[0] not in STAGE3_ROOTS
+                or row.get('source_commit')!=source or old in mapping
+                or unicodedata.normalize('NFC',new).casefold() in seen):
+            raise ValueError('分支历史映射路径不唯一或非法: '+str(old))
+        before=(row['source_mode'],'blob',row['source_git_blob'])
+        after=(row['target_mode'],'blob',row['target_git_blob'])
+        if (before[:2] not in {('100644','blob'),('100755','blob')}
+                or after[:2] not in {('100644','blob'),('100755','blob')}
+                or old_tree.get(old)!=before or object_hash(before)!=row['source_sha256']
+                or object_hash(after)!=row['target_sha256']
+                or exact_targets and tree.get(new)!=after):
+            raise ValueError('分支历史映射对象或摘要不符: '+old)
+        mapping[old]=new
+        seen.add(unicodedata.normalize('NFC',new).casefold())
+        # Only exact, still-unchanged historical objects get original
+        # coordinates. Mutable or subsequently edited reading editions must
+        # use valid current paths and do not inherit a historical exception.
+        if before==after and tree.get(new)==after:
+            immutable[new]=old
+    return old_tree,mapping,immutable
+
+
 def _historical_markdown_context(root, tree):
     if STAGE3_MAP not in tree:
         return None
@@ -904,12 +1005,29 @@ def _historical_markdown_context(root, tree):
             if tree.get(candidate) == obj:
                 mapping[path] = candidate
     sources = {new: old for old, new in mapping.items()}
-    return sources, mapping, old_tree, original
+    overrides = {}
+    head = _gate_git(root,'rev-parse','HEAD').decode('ascii').strip()
+    for owner in STAGE3_SYNC_HISTORY_BASES:
+        name=f'governance/structure-migration-stage3-sync-{owner}.json'
+        if name not in tree:
+            continue
+        prior, local_map, immutable = _stage3_branch_map(root,tree,owner,head)
+        for new,old in immutable.items():
+            if new in sources and sources[new]!=old:
+                raise ValueError('分支历史来源坐标冲突: '+new)
+            sources[new]=old
+            overrides[new]=(prior,local_map)
+    return sources, mapping, old_tree, original, overrides
 
 
 def _historical_link(root, source, path, context):
-    sources, mapping, previous, original = context
-    old = sources.get(source.relative_to(root).as_posix())
+    sources, mapping, previous, original, *extra = context
+    name = source.relative_to(root).as_posix()
+    old = sources.get(name)
+    if extra and name in extra[0]:
+        previous,local = extra[0][name]
+        mapping = mapping | local
+
     if old is None:
         return None
     target = posixpath.normpath(posixpath.join(posixpath.dirname(old), path)) if path else old
@@ -919,7 +1037,13 @@ def _historical_link(root, source, path, context):
     # Do not silently treat a nonexistent historical link as valid.
     obj = previous.get(target) or original.get(target)
     if target in mapping and (root/mapping[target]).is_file():
-        return 'path', root/mapping[target]
+        # A different reading edition must not displace the actual old
+        # historical blob or anchor. Match raw object bytes when present.
+        dest = root/mapping[target]
+        if obj is None or (obj[1]=='blob' and
+            hashlib.sha256(dest.read_bytes()).digest()==hashlib.sha256(
+                _gate_git(root,'cat-file','blob',obj[2])).digest()):
+            return 'path', dest
     if obj is not None:
         return 'object', obj
     return None
@@ -2192,6 +2316,103 @@ def _jirrm_pr_paths(root, event, *, research_anchor=None, public_anchor=None,
     return sorted(touched)
 
 
+def _stage3_prospective_semantic_field(field, tree, *, current=False):
+    if not field[0]:
+        return []
+    rows=json.loads(field[1])
+    if not isinstance(rows,list):
+        raise ValueError('前瞻登记无效')
+    for row in rows:
+        ident, series = row['id'],row['series']
+        legacy,canonical = _proposal_roots(ident,series)
+        for previous in row['previous_versions']:
+            old=(legacy/previous['version']).as_posix()
+            new=(canonical/previous['version']).as_posix()
+            if previous['path'] not in {old,new}:
+                raise ValueError('未经批准的前瞻历史路径')
+            if current and previous['path']==new and tree.get(new,())[:2]!=('040000','tree'):
+                # Some predecessors remain prospective rather than actually
+                # materialized; common public registry controls this case.
+                # The ordinary check_registry requires exact declared roots.
+                if previous['version'] not in [p['version'] for p in rows if p.get('id')==ident]:
+                    raise ValueError('前瞻历史路径没有已归档或候选依据')
+            previous['path']=new
+    return rows
+
+
+def _stage3_prospective_path_only(root, base, latest, source_ref, old, public, source):
+    # Retain the target's entire approved row prefix and exactly the public
+    # row sequence; normalize ONLY known old/new predecessor paths.
+    before=_stage3_prospective_semantic_field(_prospective_field_at(root,base),old)
+    main=_stage3_prospective_semantic_field(_prospective_field_at(root,latest),public,current=True)
+    result=_stage3_prospective_semantic_field(_prospective_field_at(root,source_ref),source,current=True)
+    return result==main and before==result[:len(before)]
+
+
+def _stage3_branch_sync_paths(root, event):
+    """One-use exact synchronization; the ordinary module routes stay unchanged."""
+    pr = event['pull_request']
+    h, b = pr['head']['ref'], pr['base']['ref']
+    route = (h,b)
+    lock = STAGE3_SYNC_RULES.get(route)
+    if (route not in STAGE3_SYNC_ROUTES or lock is None
+            or not re.fullmatch(r'[0-9a-f]{40}', STAGE3_SYNC_ANCHOR)
+            or not re.fullmatch(r'[0-9a-f]{64}', STAGE3_SYNC_PUBLIC_DIGEST)
+            or type(event.get('number')) is not int or event['number'] <= 0
+            or pr.get('state') != 'open' or pr.get('draft') is not False
+            or os.environ.get('GITHUB_EVENT_NAME') != 'pull_request'
+            or not same_repository_pr(event, h, b, os.environ.get('GITHUB_REPOSITORY'))):
+        return []
+    base_lock, upstream_lock, data_lock, retain_tests = lock
+    if (not all(re.fullmatch(r'[0-9a-f]{40}', item) for item in (base_lock, upstream_lock))
+            or not re.fullmatch(r'[0-9a-f]{64}', data_lock)
+            or type(retain_tests) is not bool or pr['base'].get('sha') != base_lock):
+        return []
+    base, head, merge, common, declared, applied = _checked_out_pr_changes(root, event)
+    latest = _gate_git(root, 'rev-parse', '--verify',
+                       'refs/remotes/origin/main^{commit}').decode('ascii').strip()
+    # Require the separately merged policy, with exactly two parent
+    # commits and the prior reviewed migration as first parent.
+    parents = _gate_git(root, 'rev-list', '--parents','-n','1',latest).decode('ascii').split()
+    if (len(parents) != 3 or parents[:2] != [latest, STAGE3_SYNC_ANCHOR]
+            or _gate_git(root,'rev-list','--parents','-n','1',parents[2]).decode('ascii').split()
+                   != [parents[2], STAGE3_SYNC_ANCHOR]
+            or base != base_lock or common != base or not declared or declared != applied
+            or _gate_git(root,'merge-base','--all',base,latest).decode('ascii').splitlines()
+                   != [upstream_lock]
+            or _gate_git(root,'rev-list','--parents','-n','1',head).decode('ascii').split()
+                   != [head,base,latest]):
+        return []
+    anchor, old, public, source, trial = [_gate_tree(root, ref) for ref in
+                                           (STAGE3_SYNC_ANCHOR,base,latest,head,merge)]
+    policy_paths = {p for p in anchor.keys()|public.keys() if anchor.get(p)!=public.get(p)
+                    and (anchor.get(p) or public.get(p))[1]!='tree'}
+    if (policy_paths != DIRECTORY_MIGRATION_POLICY_FILES
+            or source != trial or _jirrm_bootstrap_digest(public) != STAGE3_SYNC_PUBLIC_DIGEST
+            or _jirrm_bootstrap_digest(source) != data_lock
+            or not _stage3_roots_match(source)
+            or not all(_jirrm_plain_scope(tree,declared) for tree in (old,source,trial))
+            or source.get(MQG_LQC_SHADOW_WORKFLOW) != public.get(MQG_LQC_SHADOW_WORKFLOW)):
+        return []
+    try:
+        _stage3_frozen_mapping(root, source)
+        _stage3_branch_map(root,source,b.rsplit('/',1)[0],head,exact_targets=True)
+        if not _stage3_prospective_path_only(root,base,latest,head,old,public,source):
+            return []
+    except (ValueError, KeyError, TypeError):
+        return []
+    for path in JIRRM_BOOTSTRAP_LIVE_PATHS:
+        entry = source.get(path, ())
+        if entry[:2] != ('100644','blob') or public.get(path, ())[:2] != ('100644','blob'):
+            return []
+        if path == 'engineering/governance_test.py' and retain_tests:
+            if _gate_git(root,'cat-file','blob',entry[2]) != _jirrm_bootstrap_test_bytes(root,base,latest):
+                return []
+        elif entry != public[path]:
+            return []
+    return sorted(declared)
+
+
 def _module_public_sync_paths(root, event):
     pr = event['pull_request']
     head_ref, base_ref = pr['head']['ref'], pr['base']['ref']
@@ -2815,6 +3036,7 @@ def main():
     jirrm_route_verified = False
     jirrm_wrong_owner = False
     module_public_sync_verified = False
+    stage3_sync_verified = False
     eng_admission_share_verified = False
     # CI 显式传入 PR 头和目标；本机可省略。
     if not args.head and not args.base:
@@ -2878,6 +3100,12 @@ def main():
                     eng_admission_share_verified = bool(args.changed)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
+            elif (args.head, args.base) in STAGE3_SYNC_ROUTES:
+                try:
+                    args.changed = _stage3_branch_sync_paths(ROOT, payload)
+                    stage3_sync_verified = bool(args.changed)
+                except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
+                    args.changed = []
             elif (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
                 try:
                     args.changed = _module_public_sync_paths(ROOT, payload)
@@ -2916,7 +3144,7 @@ def main():
                         args.head, args.base) == (RESEARCH_VALIDATION_SYNC_MAIN, RESEARCH_VALIDATION_DEV)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
-            if not governance_route:
+            if not governance_route and not stage3_sync_verified:
                 try:
                     prospective_route_denied = not _prospective_non_governance_pr_matches(
                         ROOT, payload, os.environ.get('GITHUB_SHA'), os.environ.get('GITHUB_REPOSITORY'))
@@ -2931,15 +3159,16 @@ def main():
         errors.append('非治理路径不能改写、撤回或伪造前瞻候选登记；仅接收实际公共主线的已审记录')
     try:
         history = _historical_markdown_context(ROOT, _gate_tree(ROOT, 'HEAD'))
-    except (ValueError, OSError, TypeError, subprocess.SubprocessError):
+    except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         history = None
+        errors.append('无法核验历史路径映射: '+str(exc))
     for path in ROOT.rglob('*.md'):
         if '.git' not in path.parts:
             text = path.read_text(encoding='utf-8', errors='replace')
             errors.extend(check_markdown_text(text, path, ROOT, history) if history is not None
                           else check_markdown_text(text, path, ROOT))
     if bool(args.head) != bool(args.base): errors.append('必须同时指定 head 和 base')
-    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified, eng_admission_share_verified=eng_admission_share_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
+    elif args.head and not valid_branch_path(args.head,args.base,pr=args.pr,state=args.state,changed=args.changed,exceptions=load_registry().get('branch_exceptions', []), same_repository=same_repository, reviewed_entries_verified=reviewed_entries_verified, new_governance_documents_verified=new_governance_documents_verified, mqg_ci_verified=mqg_ci_verified, validation_main_sync_verified=validation_main_sync_verified, v004_sync_verified=v004_sync_verified, directory_migration_verified=directory_migration_verified, jirrm_route_verified=jirrm_route_verified, jirrm_wrong_owner=jirrm_wrong_owner, module_public_sync_verified=module_public_sync_verified, eng_admission_share_verified=eng_admission_share_verified, stage3_sync_verified=stage3_sync_verified): errors.append('PR 目标与分支归属不匹配，请使用正常集成路径或核对既有异常登记')
     _print_diagnostic('\n'.join(errors) if errors else '治理结构检查通过；工程合并由项目负责人决定，科学验收及正式发布仍须满足适用条件。')
     return bool(errors)
 

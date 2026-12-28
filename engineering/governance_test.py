@@ -3203,6 +3203,151 @@ class Stage3DirectoryMigrationPolicyTest(unittest.TestCase):
 
 
 
+class Stage3BranchSyncPolicyTest(unittest.TestCase):
+    def setUp(self):
+        self.anchor = '1'*40
+        self.policy = '2'*40
+        self.latest = '3'*40
+        self.base = '4'*40
+        self.upstream = '5'*40
+        self.head = '6'*40
+        self.merge = '7'*40
+        self.route = ('IRRM/stage3-public-sync','IRRM/dev')
+        self.pr = {'number': 217, 'state':'open','draft':False,
+                   'head':{'ref':self.route[0],'sha':self.head},
+                   'base':{'ref':self.route[1],'sha':self.base}}
+        self.event = {'number':217,'pull_request':self.pr}
+        roots = {p: ('040000','tree','a'*40) for p in g.STAGE3_ROOTS}
+        self.public = roots | {
+            p: ('100644','blob','b'*40) for p in g.JIRRM_BOOTSTRAP_LIVE_PATHS
+        } | {g.MQG_LQC_SHADOW_WORKFLOW:('100644','blob','c'*40)}
+        self.old_public = self.public | {p:('100644','blob','d'*40)
+                                         for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        self.source = self.public | {'research/IRRM/unique.md':('100644','blob','e'*40)}
+        self.old_target = {'proposals/RP-001/old.md':('100644','blob','f'*40)}
+        self.trees = {self.anchor:self.old_public,self.latest:self.public,self.base:self.old_target,
+                      self.head:self.source,self.merge:self.source}
+        self.parents = {self.latest:[self.latest,self.anchor,self.policy],
+                        self.policy:[self.policy,self.anchor],self.head:[self.head,self.base,self.latest]}
+        self.scope = {p for p in self.old_target.keys()|self.source.keys()
+                      if self.old_target.get(p)!=self.source.get(p) and
+                      (self.old_target.get(p) or self.source.get(p))[1]!='tree'}
+        self.data_lock = g._jirrm_bootstrap_digest(self.source)
+
+    def run_proof(self, *, retain=False, result_lock=None, common=None, scope=None):
+        lock=(self.base,self.upstream,result_lock or self.data_lock,retain)
+        def fake_git(root,*args):
+            if args[0]=='rev-parse':
+                return (self.latest+'\n').encode('ascii')
+            if args[0]=='merge-base':
+                return (self.upstream+'\n').encode('ascii')
+            if args[:2]==('cat-file','blob'):
+                return b'retained test bytes'
+            return (' '.join(self.parents[args[-1]])+'\n').encode('ascii')
+        with patch.object(g,'STAGE3_SYNC_ANCHOR',self.anchor), \
+             patch.object(g,'STAGE3_SYNC_PUBLIC_DIGEST',g._jirrm_bootstrap_digest(self.public)), \
+             patch.object(g,'STAGE3_SYNC_RULES',{self.route:lock}), \
+             patch.object(g,'_gate_git',side_effect=fake_git), \
+             patch.object(g,'_gate_tree',side_effect=lambda root,ref:self.trees[ref]), \
+             patch.object(g,'same_repository_pr',return_value=True), \
+             patch.object(g,'_checked_out_pr_changes',return_value=(
+                 self.base,self.head,self.merge,common or self.base,self.scope,scope or self.scope)), \
+             patch.object(g,'_stage3_frozen_mapping',return_value={}), \
+             patch.object(g,'_stage3_branch_map',return_value=({}, {}, {})), \
+             patch.object(g,'_stage3_prospective_path_only',return_value=True), \
+             patch.object(g,'_jirrm_bootstrap_test_bytes',return_value=b'retained test bytes'), \
+             patch.dict(os.environ,{'GITHUB_EVENT_NAME':'pull_request','GITHUB_REPOSITORY':'qingranawa/M-RIA'}):
+            return g._stage3_branch_sync_paths(None,self.event)
+
+    def test_route_denied_without_machine_verified_exact_proof(self):
+        proof={'pr':217,'state':'open','changed':['research/IRRM/unique.md'],'same_repository':True}
+        self.assertFalse(g.valid_branch_path(*self.route,**proof))
+        self.assertTrue(g.valid_branch_path(*self.route,**proof,stage3_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(*self.route,**(proof|{'same_repository':False}),
+                                             stage3_sync_verified=True))
+
+    def test_exact_public_policy_parents_and_candidate_tree(self):
+        self.assertEqual(self.run_proof(),sorted(self.scope))
+        self.assertEqual(self.run_proof(retain=True),sorted(self.scope))
+        self.assertEqual(self.run_proof(result_lock='0'*64),[])
+        self.assertEqual(self.run_proof(common='9'*40),[])
+        self.assertEqual(self.run_proof(scope={'research/IRRM/unique.md'}),[])
+        self.parents[self.head]=[self.head,self.latest,self.base]
+        self.assertEqual(self.run_proof(),[])
+        self.parents[self.head]=[self.head,self.base,self.latest]
+        self.parents[self.latest]=[self.latest,self.anchor]
+        self.assertEqual(self.run_proof(),[])
+        self.parents[self.latest]=[self.latest,self.anchor,self.policy]
+        self.pr['base']['sha']='0'*40
+        self.assertEqual(self.run_proof(),[])
+
+    def test_reject_nonexact_trial_old_roots_and_policy_drift(self):
+        self.trees[self.merge]=self.source|{'extra.md':('100644','blob','f'*40)}
+        self.assertEqual(self.run_proof(),[])
+        self.trees[self.merge]=self.source
+        self.source['proposals']=('120000','blob','f'*40)
+        self.assertEqual(self.run_proof(result_lock=g._jirrm_bootstrap_digest(self.source)),[])
+        del self.source['proposals']
+        self.source['engineering/governance_check.py']=('100644','blob','f'*40)
+        self.assertEqual(self.run_proof(),[])
+        self.source['engineering/governance_check.py']=self.public['engineering/governance_check.py']
+        self.source[g.MQG_LQC_SHADOW_WORKFLOW]=('100644','blob','0'*40)
+        self.assertEqual(self.run_proof(result_lock=g._jirrm_bootstrap_digest(self.source)),[])
+
+
+class Stage3BranchHistoricalPathTest(unittest.TestCase):
+    def test_prospective_normalizes_only_known_predecessor_locations(self):
+        rows=[{'id':'R-JR02-001','series':'JR','version':'v0.3','status':'candidate',
+               'activation_status':'not_started','previous_versions':[{
+                   'version':'v0.1','path':'modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1'}]}]
+        historical=(True,json.dumps(rows))
+        moved=json.loads(json.dumps(rows))
+        path='research/JIRRM/proposals/R-JR02-001/v0.1'
+        moved[0]['previous_versions'][0]['path']=path
+        tree={path:('040000','tree','x')}
+        self.assertEqual(g._stage3_prospective_semantic_field(historical,{}),
+                         g._stage3_prospective_semantic_field((True,json.dumps(moved)),tree,current=True))
+        with self.assertRaises(ValueError):
+            g._stage3_prospective_semantic_field((True,json.dumps(moved)),{},current=True)
+        moved[0]['previous_versions'][0]['path']='archives/unknown'
+        with self.assertRaises(ValueError):
+            g._stage3_prospective_semantic_field((True,json.dumps(moved)),tree,current=True)
+
+    def test_branch_map_integrity_and_only_exact_historical_objects(self):
+        owner='IRRM'
+        source=g.STAGE3_SYNC_HISTORY_BASES[owner]
+        old='modules/IRRM/raw.md'; new='research/IRRM/raw.md'
+        name='governance/structure-migration-stage3-sync-IRRM.json'
+        before=('100644','blob','1'*40); after=('100644','blob','2'*40)
+        source_raw=b'raw'; target_raw=b'adapted'
+        row={'old_path':old,'new_path':new,'source_commit':source,'source_mode':before[0],
+             'source_git_blob':before[2],'source_sha256':hashlib.sha256(source_raw).hexdigest(),
+             'target_mode':before[0],'target_git_blob':before[2],
+             'target_sha256':hashlib.sha256(source_raw).hexdigest()}
+        doc={'schema':'m-ria-stage3-branch-sync-1','branch':owner+'/dev',
+             'source_commit':source,'entries':[row]}
+        tree={name:('100644','blob','3'*40),new:before}
+        def run(exact=False):
+            raw=json.dumps(doc).encode()
+            payloads={'1'*40:source_raw,'2'*40:target_raw,'3'*40:raw}
+            with patch.object(g,'STAGE3_SYNC_MAP_DIGESTS',{owner:hashlib.sha256(raw).hexdigest()}), \
+                 patch.object(g,'_jirrm_ancestor',return_value=True), \
+                 patch.object(g,'_gate_tree',return_value={old:before}), \
+                 patch.object(g,'_gate_git',side_effect=lambda root,*args:payloads[args[-1]]):
+                return g._stage3_branch_map(None,tree,owner,'4'*40,exact_targets=exact)
+        self.assertEqual(run(True)[2],{new:old})
+        tree[new]=after
+        self.assertEqual(run()[2],{})
+        with self.assertRaises(ValueError):
+            run(True)
+        row['target_git_blob']=after[2]
+        row['target_sha256']=hashlib.sha256(target_raw).hexdigest()
+        self.assertEqual(run(True)[2],{})
+        row['source_sha256']='0'*64
+        with self.assertRaises(ValueError):
+            run(True)
+
+
 class JirrmRouteTest(unittest.TestCase):
     MODULE = 'research/JIRRM/validation/fixture.py'
     LEGACY = 'modules/IRRM/extensions/JIRRM/docs/legacy.md'
