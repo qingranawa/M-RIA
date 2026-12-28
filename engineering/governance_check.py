@@ -170,18 +170,46 @@ REVIEWED_PROSPECTIVE_REVISION_VERSIONS = (
 )
 
 
-def _prospective_record_scopes():
-    revision = REVIEWED_PROSPECTIVE_REVISION_BLOBS
-    versions = REVIEWED_PROSPECTIVE_REVISION_VERSIONS
-    if (revision and isinstance(versions, tuple) and versions
+# Separate post-stage3 prospective repair registration. The initial and
+# second exact locks above remain historical; migration is not registration.
+PROSPECTIVE_STAGE3_ANCHOR = 'a3629a028566e65628619924082cbe8c66152481'
+PROSPECTIVE_STAGE3_BLOBS = {
+    'governance/proposals.md': 'aba99854d9d5686408f99f415ed8a7ee76a7c779',
+    'governance/governance_registry.json': '52df427f001de31667fc888495d2b62339a04275',
+}
+# Locked only after independent review of the actual three candidate sources.
+REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS = {
+    'governance/proposals.md': ('aba99854d9d5686408f99f415ed8a7ee76a7c779', '2dc0c82ea82b7b6ac2fca166f29385a5b84ed470'),
+    'governance/governance_registry.json': ('52df427f001de31667fc888495d2b62339a04275', 'cca0daa4401982e5d029ad78ff18ae3c5942e663'),
+}
+REVIEWED_PROSPECTIVE_PATH_REPAIR_VERSIONS = (
+    ('R-IRRM-001', 'v0.4'),
+    ('R-JR02-001', 'v0.6'),
+    ('R-RICM-001', 'v0.5'),
+)
+
+
+def _valid_prospective_scope(revision, versions):
+    return (revision and isinstance(versions, tuple) and versions
             and all(isinstance(key, tuple) and len(key) == 2 and key in _PROSPECTIVE_REVISIONS for key in versions)
             and len(set(versions)) == len(versions)
             and set(revision) == set(REVIEWED_PROSPECTIVE_RECORD_BLOBS)
             and all(isinstance(pair, tuple) and len(pair) == 2 and pair[0] != pair[1]
                     and all(isinstance(oid, str) and re.fullmatch(r'[0-9a-f]{40}', oid)
-                            for oid in pair) for pair in revision.values())):
-        return REVIEWED_PROSPECTIVE_RECORD_BLOBS, revision
-    return (REVIEWED_PROSPECTIVE_RECORD_BLOBS,)
+                            for oid in pair) for pair in revision.values()))
+
+
+def _prospective_record_scopes():
+    first = (REVIEWED_PROSPECTIVE_RECORD_BLOBS,)
+    revision = REVIEWED_PROSPECTIVE_REVISION_BLOBS
+    if not _valid_prospective_scope(revision, REVIEWED_PROSPECTIVE_REVISION_VERSIONS):
+        return first
+    second = (*first, revision)
+    repair = REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS
+    if (_valid_prospective_scope(repair, REVIEWED_PROSPECTIVE_PATH_REPAIR_VERSIONS)
+            and all(repair[p][0] == PROSPECTIVE_STAGE3_BLOBS[p] for p in repair)):
+        return (*second, repair)
+    return second
 
 
 def _signed_one_use_scope(scope):
@@ -544,6 +572,9 @@ _PROSPECTIVE_REVISIONS = {
     ('R-JR02-001', 'v0.4'): ('JR', 'JIRRM/dev', ('v0.1', 'v0.2'), ('v0.3',)),
     ('R-JR02-001', 'v0.5'): ('JR', 'JIRRM/dev', ('v0.1', 'v0.2'), ('v0.3', 'v0.4')),
     ('R-RICM-001', 'v0.4'): ('RICM', 'RICM/dev', ('v0.1', 'v0.2'), ('v0.3',)),
+    ('R-IRRM-001', 'v0.4'): ('IRRM', 'IRRM/dev', ('v0.1',), ('v0.2', 'v0.3')),
+    ('R-JR02-001', 'v0.6'): ('JR', 'JIRRM/dev', ('v0.1', 'v0.2'), ('v0.3', 'v0.4', 'v0.5')),
+    ('R-RICM-001', 'v0.5'): ('RICM', 'RICM/dev', ('v0.1', 'v0.2'), ('v0.3', 'v0.4')),
 }
 _PROSPECTIVE_FIELDS = {'id', 'series', 'version', 'path', 'status',
                        'activation_status', 'previous_versions', 'governance_decision',
@@ -1318,12 +1349,20 @@ def _prospective_field_from_blob(root, oid):
 def _prospective_revision_values(root, scope):
     old_oid, new_oid = scope[_PROSPECTIVE_REGISTRY_PATH]
     previous, revised = (_prospective_field_from_blob(root, oid) for oid in (old_oid, new_oid))
-    original = _prospective_field_from_blob(
-        root, REVIEWED_PROSPECTIVE_RECORD_BLOBS[_PROSPECTIVE_REGISTRY_PATH][1])
+    if scope is REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS:
+        scopes = _prospective_record_scopes()
+        if len(scopes) != 3:
+            return ()
+        second = _prospective_revision_values(root, scopes[1])
+        original = _prospective_stage3_field(root, second[-1]) if second else (False, None)
+        expected = REVIEWED_PROSPECTIVE_PATH_REPAIR_VERSIONS
+    else:
+        original = _prospective_field_from_blob(
+            root, REVIEWED_PROSPECTIVE_RECORD_BLOBS[_PROSPECTIVE_REGISTRY_PATH][1])
+        expected = REVIEWED_PROSPECTIVE_REVISION_VERSIONS
     if not original[0] or previous != original or not revised[0]:
         return ()
     before, after = json.loads(previous[1]), json.loads(revised[1])
-    expected = REVIEWED_PROSPECTIVE_REVISION_VERSIONS
     if (not isinstance(before, list) or not isinstance(after, list) or not expected
             or len(after) != len(before) + len(expected)
             or json.dumps(after[:len(before)], sort_keys=True, separators=(',', ':')) != previous[1]):
@@ -1334,6 +1373,26 @@ def _prospective_revision_values(root, scope):
             or 'candidate_commit' not in row or row['candidate_commit'] is not None for row in appended)
             or tuple((row.get('id'), row.get('version')) for row in appended) != expected):
         return ()
+    if scope is REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS:
+        # Exact candidate metadata must inherit the previous last row,
+        # retaining the migrated or unarchived predecessor paths exactly.
+        for row in appended:
+            ident, version = row['id'], row['version']
+            series, target, _, canonical_prior = _PROSPECTIVE_REVISIONS[(ident, version)]
+            predecessor = [old for old in before if old.get('id') == ident
+                           and old.get('version') == canonical_prior[-1]]
+            _, canonical = _proposal_roots(ident, series)
+            if len(predecessor) != 1 or set(row) != _PROSPECTIVE_FIELDS:
+                return ()
+            old = predecessor[0]
+            if (row['series'] != series or row['target_branch'] != target
+                    or row['path'] != (canonical/version).as_posix()
+                    or row['governance_decision'] != 'RES-001.01'
+                    or row['previous_versions'] != [*old['previous_versions'],
+                        {'version':old['version'], 'path':old['path']}]
+                    or not isinstance(row['proposal_sha256'], str)
+                    or not re.fullmatch(r'[0-9a-f]{64}', row['proposal_sha256'])):
+                return ()
     # The prior field parser refuses duplicate keys and non-finite values.
     # Preserve every other historical registry member, not just the rows.
     old_registry, new_registry = (json.loads(_gate_git(root, 'cat-file', 'blob', oid))
@@ -1346,6 +1405,57 @@ def _prospective_revision_values(root, scope):
     return previous, revised
 
 
+def _prospective_stage3_field(root, previous):
+    # Only the actual reviewed Stage3 merge and both exact governance blobs
+    # can bridge the historical field to its already migrated public value.
+    tree = _gate_tree(root, PROSPECTIVE_STAGE3_ANCHOR)
+    if any(tree.get(p) != ('100644', 'blob', oid)
+           for p, oid in PROSPECTIVE_STAGE3_BLOBS.items()):
+        return False, None
+    migrated = _prospective_field_at(root, PROSPECTIVE_STAGE3_ANCHOR)
+    if (not previous[0] or not migrated[0]
+            or _stage3_prospective_semantic_field(previous, {})
+            != _stage3_prospective_semantic_field(migrated, tree, current=True)):
+        return False, None
+    # Semantic equality alone is insufficient: a legacy predecessor moves
+    # only when the canonical directory actually exists in this migration
+    # tree; known canonical predecessors stay canonical. Unarchived legacy
+    # paths are retained exactly, never rewritten by guesswork.
+    expected = json.loads(previous[1])
+    for row in expected:
+        legacy, canonical = _proposal_roots(row['id'], row['series'])
+        for prior in row['previous_versions']:
+            old = (legacy/prior['version']).as_posix()
+            new = (canonical/prior['version']).as_posix()
+            if prior['path'] == old and tree.get(new, ())[:2] == ('040000','tree'):
+                prior['path'] = new
+    if json.dumps(expected, sort_keys=True, separators=(',', ':')) != migrated[1]:
+        return False, None
+    return migrated
+
+
+def _prospective_path_repair_history_monotone(root, latest, before, after):
+    # Do not treat a withdrawn and subsequently restored public field as an
+    # approved new registration. Every actual public edge after Stage3 must
+    # preserve the migrated or reviewed value, and never go backwards.
+    commits = _gate_git(root, 'rev-list', '--full-history', '--max-count=101',
+                        f'{PROSPECTIVE_STAGE3_ANCHOR}..{latest}', '--',
+                        _PROSPECTIVE_REGISTRY_PATH).decode('ascii').splitlines()
+    if len(commits) > 100:
+        return False
+    for sha in commits:
+        edge = _gate_git(root,'rev-list','--parents','-n','1',sha).decode('ascii').split()
+        if not edge or edge[0] != sha or len(edge) < 2:
+            return False
+        value = _prospective_field_at(root, sha)
+        for parent in edge[1:]:
+            previous = _prospective_field_at(root, parent)
+            if (value not in (before, after) or previous not in (before, after)
+                    or previous == after and value != after):
+                return False
+    return True
+
+
 def _prospective_approved_chain(root, latest):
     absent = (False, None)
     original = _prospective_field_from_blob(
@@ -1353,15 +1463,37 @@ def _prospective_approved_chain(root, latest):
     public = _prospective_field_at(root, latest)
     if not original[0]:
         return ()
-    if public == original:
+    stage3 = _jirrm_ancestor(root, PROSPECTIVE_STAGE3_ANCHOR, latest)
+    if public == original and not stage3:
         return absent, original
     scopes = _prospective_record_scopes()
-    if len(scopes) != 2 or not _jirrm_ancestor(root, JIRRM_CUTOVER_ANCHOR, latest):
+    if len(scopes) < 2 or not _jirrm_ancestor(root, JIRRM_CUTOVER_ANCHOR, latest):
         return ()
     values = _prospective_revision_values(root, scopes[1])
-    if not values or public != values[-1]:
+    if not values:
         return ()
-    return (absent, *values)
+    chain = (absent, *values)
+    if not stage3:
+        return chain if public == chain[-1] else ()
+    migrated = _prospective_stage3_field(root, chain[-1])
+    if not migrated[0]:
+        return ()
+    # Avoid duplicate positions in a historical field if no migration was
+    # needed; the real reviewed Stage3 changed five predecessor paths.
+    if migrated != chain[-1]:
+        chain = (*chain, migrated)
+    if public == chain[-1]:
+        if len(scopes) == 3 and _ricm_record_consumed(root, latest, scopes[2]):
+            return ()  # The third registration was already consumed and withdrawn.
+        return chain
+    if len(scopes) != 3:
+        return ()
+    repair = _prospective_revision_values(root, scopes[2])
+    if (not repair or repair[0] != chain[-1] or public != repair[-1]
+            or not _ricm_record_consumed(root, latest, scopes[2])
+            or not _prospective_path_repair_history_monotone(root, latest, repair[0], repair[1])):
+        return ()
+    return (*chain, repair[-1])
 
 
 def _prospective_non_governance_pr_matches(root, event, merge, repository):
@@ -1528,6 +1660,16 @@ def _matches_full_only_governance_entries(root, base, head, merge, common, decla
         # directly on the trusted latest governance target.
         if (common != base or _gate_git(root, 'rev-list', '--parents', '-n', '1',
                                        head).decode('ascii').split() != [head, base]):
+            return False
+    if scope is REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS:
+        # The post-Stage3 registration is a single exact independently signed
+        # append, anchored to the actual migrated public history.
+        values = _prospective_revision_values(root, scope)
+        chain = _prospective_approved_chain(root, base)
+        if (not values or not chain or chain[-1] != values[0]
+                or not _jirrm_ancestor(root, PROSPECTIVE_STAGE3_ANCHOR, base)
+                or common != base or _gate_git(root, 'rev-list', '--parents', '-n', '1', head
+                    ).decode('ascii').split() != [head, base]):
             return False
     if scope is REVIEWED_PROSPECTIVE_REVISION_BLOBS:
         # A revision lock may never replace or bypass the original record.
@@ -2168,7 +2310,7 @@ def _jirrm_retained_prospective_sync(root, public_common, base, latest, source,
     if not paths <= declared & applied:
         return False
     scopes = _prospective_record_scopes()
-    if len(scopes) != 2 or len(_prospective_approved_chain(root, latest)) != 3:
+    if len(scopes) < 2 or len(_prospective_approved_chain(root, latest)) != 3:
         return False
     scope = scopes[1]
     if (not all(trees[0].get(p) == ('100644','blob',scope[p][0])
@@ -2234,7 +2376,7 @@ def _jirrm_public_sync_merge_paths(root, event, research_anchor, public_anchor, 
         differences = {p for p in public_declared if pubtrees[-2].get(p) != pubtrees[-1].get(p)}
         retained = set()
         scopes = _prospective_record_scopes()
-        registration_transition = (len(scopes) == 2 and all(
+        registration_transition = (len(scopes) >= 2 and all(
             pubtrees[0].get(p) == ('100644','blob',scopes[1][p][0])
             and pubtrees[2].get(p) == ('100644','blob',scopes[1][p][1]) for p in registration))
         if registration_transition or differences & registration:
