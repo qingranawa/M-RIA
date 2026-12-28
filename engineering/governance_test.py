@@ -3676,6 +3676,175 @@ class JirrmRouteTest(unittest.TestCase):
                 with patch.object(g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',scope(previous,bad)):
                     self.assertFalse(g._prospective_revision_values(self.root,g.REVIEWED_PROSPECTIVE_REVISION_BLOBS))
 
+    def test_post_stage3_prospective_exact_append_and_history(self):
+        registry,doc='governance/governance_registry.json','governance/proposals.md'
+        initial_versions=(('R-IRRM-001','v0.2'),('R-JR02-001','v0.3'),('R-RICM-001','v0.3'))
+        second_versions=(('R-IRRM-001','v0.3'),('R-JR02-001','v0.4'),
+                         ('R-JR02-001','v0.5'),('R-RICM-001','v0.4'))
+        third_versions=(('R-IRRM-001','v0.4'),('R-JR02-001','v0.6'),('R-RICM-001','v0.5'))
+        def row(ident,version):
+            rev=g._PROSPECTIVE_REVISIONS.get((ident,version))
+            if rev:
+                series,target,legacy_versions,canonical_versions=rev
+            else:
+                series,target,_,legacy_versions=g._PROSPECTIVE_PROPOSALS[ident]
+                canonical_versions=()
+            legacy,canonical=g._proposal_roots(ident,series)
+            return {'id':ident,'series':series,'version':version,'path':(canonical/version).as_posix(),
+                    'target_branch':target,'previous_versions':[
+                        {'version':v,'path':(legacy/v).as_posix()} for v in legacy_versions]+[
+                        {'version':v,'path':(canonical/v).as_posix()} for v in canonical_versions],
+                    'status':'candidate','activation_status':'not_started','candidate_commit':None,
+                    'governance_decision':'RES-001.01','proposal_sha256':'1'*64}
+        first=[row(*x) for x in initial_versions]
+        second=first+[row(*x) for x in second_versions]
+        moved=copy.deepcopy(second)
+        for r in moved:
+            if r['series'] in {'JR','RICM'}:
+                legacy,canonical=g._proposal_roots(r['id'],r['series'])
+                r['previous_versions'][0]['path']=(canonical/'v0.1').as_posix()
+        third=[]
+        for key in third_versions:
+            r=row(*key);prior=[v for v in moved if v['id']==key[0]][-1]
+            r['previous_versions']=[*prior['previous_versions'],{'version':prior['version'],'path':prior['path']}]
+            third.append(r)
+        def field(rows):
+            return json.dumps({'proposals':['unchanged'],'prospective_proposals':rows})
+        def two(parent,rows,body,extra=None):
+            self.git('checkout','--detach','-q',parent)
+            for path,value in [(registry,field(rows)),(doc,body),*(extra or [])]:
+                f=self.root/path;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(value.encode())
+                self.git('add','--',path)
+            self.git('commit','-qm','exact pair')
+            return self.git('rev-parse','HEAD')
+        def scope(a,b):
+            return {p:(self.git('rev-parse',a+':'+p),self.git('rev-parse',b+':'+p)) for p in (registry,doc)}
+        absent=self.change(self.start,registry,'{"proposals":["unchanged"]}')
+        absent=self.change(absent,doc,'absent')
+        p1=two(absent,first,'first')
+        p2=two(p1,second,'second')
+        extra=[((g._proposal_roots(ident,series)[1]/'v0.1/proposal.md').as_posix(),'historical') for ident,series in (
+            ('R-JR02-001','JR'),('R-RICM-001','RICM'))]
+        p3=two(p2,moved,'stage3',extra)
+        final=two(p3,moved+third,'third')
+        initial,revision,repair=scope(absent,p1),scope(p1,p2),scope(p3,final)
+        stage3={p:pair[0] for p,pair in repair.items()}
+        def match(base,head):
+            event,merge=self.event(base,head,'governance/integration','main')
+            common,declared,applied=g._trial_merge_changes(self.root,base,head,merge)
+            return g._matches_full_only_governance_entries(self.root,base,head,merge,common,declared,applied)
+        with patch.object(g,'REVIEWED_PROSPECTIVE_RECORD_BLOBS',initial),patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_BLOBS',revision),patch.object(
+                g,'REVIEWED_PROSPECTIVE_REVISION_VERSIONS',second_versions),patch.object(
+                g,'PROSPECTIVE_STAGE3_ANCHOR',p3),patch.object(g,'PROSPECTIVE_STAGE3_BLOBS',stage3),patch.object(
+                g,'REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS',repair),patch.object(g,'JIRRM_CUTOVER_ANCHOR',p1):
+            self.assertEqual(len(g._prospective_approved_chain(self.root,p1)),2)
+            self.assertEqual(len(g._prospective_approved_chain(self.root,p2)),3)
+            self.assertEqual(len(g._prospective_approved_chain(self.root,p3)),4)
+            self.assertEqual(len(g._prospective_approved_chain(self.root,final)),5)
+            self.assertTrue(match(p3,final))
+            self.assertFalse(match(p2,final))
+            # A post-stage3 module can retain an already archived
+            # predecessor that main has not archived. The new append follows
+            # this exact old row; any unrelated field or old-row edit fails.
+            local=copy.deepcopy(moved)
+            local_tree=g._gate_tree(self.root,p3).copy()
+            public_tree=g._gate_tree(self.root,p3)
+            for r in local:
+                if r['id']=='R-IRRM-001':
+                    root=g._proposal_roots(r['id'],r['series'])[1]
+                    r['previous_versions'][0]['path']=(root/'v0.1').as_posix()
+                    local_tree[(root/'v0.1').as_posix()]=('040000','tree','0'*40)
+            local_new=copy.deepcopy(third)
+            prior=[r for r in local if r['id']=='R-IRRM-001'][-1]
+            local_new[0]['previous_versions']=[*prior['previous_versions'],
+                {'version':prior['version'],'path':prior['path']}]
+            old_payload={'proposals':['module-history'],'prospective_proposals':local}
+            pub_payload={'proposals':['public-history'],'prospective_proposals':moved+third}
+            result={'proposals':['module-history'],'prospective_proposals':local+local_new}
+            self.assertTrue(g._p0_prospective_sync_payload(old_payload,pub_payload,result,local_tree,public_tree))
+            for mutate in (
+                lambda r:r.update(proposals=['public-history']),
+                lambda r:r['prospective_proposals'][0].update(status='changed'),
+                lambda r:r['prospective_proposals'][7].update(activation_status='started'),
+                lambda r:r['prospective_proposals'][7]['previous_versions'][0].update(path=third[0]['previous_versions'][0]['path']),
+                lambda r:r['prospective_proposals'][8].update(proposal_sha256='2'*64),
+                lambda r:r['prospective_proposals'].pop(),
+            ):
+                bad=copy.deepcopy(result); mutate(bad)
+                self.assertFalse(g._p0_prospective_sync_payload(old_payload,pub_payload,bad,local_tree,public_tree))
+            for rows in (
+                [*moved, *third[::-1]],
+                [*moved, *third[:-1]],
+                [*moved,dict(third[0],activation_status='started'),*third[1:]],
+                [*moved,dict(third[0],candidate_commit='f'*40),*third[1:]],
+                [*moved,dict(third[0],previous_versions=third[0]['previous_versions'][:-1]),*third[1:]],
+                [*moved,dict(third[0],target_branch='ENG/dev'),*third[1:]],
+                [dict(moved[0],proposal_sha256='2'*64),*moved[1:],*third],
+            ):
+                forged=two(p3,rows,'third')
+                with patch.object(g,'REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS',scope(p3,forged)):
+                    self.assertFalse(match(p3,forged))
+            # Migration anchoring rejects semantic changes and arbitrary
+            # predecessor paths even if a locally patched blob is presented.
+            for mutate in (
+                lambda rows:rows[0].update(status='altered'),
+                lambda rows:rows[0]['previous_versions'][0].update(path='archives/guess'),
+            ):
+                wrong=copy.deepcopy(moved);mutate(wrong)
+                bad=two(p2,wrong,'stage3',extra)
+                forged=two(bad,wrong+third,'third')
+                badscope=scope(bad,forged)
+                with patch.object(g,'PROSPECTIVE_STAGE3_ANCHOR',bad),patch.object(
+                        g,'PROSPECTIVE_STAGE3_BLOBS',{p:x[0] for p,x in badscope.items()}),patch.object(
+                        g,'REVIEWED_PROSPECTIVE_PATH_REPAIR_BLOBS',badscope):
+                    try:
+                        result=match(bad,forged)
+                    except ValueError:
+                        result=False
+                    self.assertFalse(result)
+            stale=self.change(p3,self.OTHER,'stale')
+            self.git('update-ref','refs/remotes/origin/main',final)
+            event,trial=self.event(stale,final,'main','IRRM/dev')
+            self.assertTrue(g._prospective_non_governance_pr_matches(self.root,event,trial,self.repo['full_name']))
+            # Stale branches predating Stage3 may still inherit the exact
+            # approved field via a true public-parent merge and later flow
+            # back into public history; this is not a withdrawal.
+            legacy=self.change(p1,self.OTHER,'pre-stage3 stale branch')
+            fresh=self.merged(legacy,final,'legitimate stale public sync')
+            returned=self.merged(final,fresh,'legitimate return to public')
+            self.git('update-ref','refs/remotes/origin/main',final)
+            legal,legal_trial=self.event(legacy,fresh,'main','IRRM/dev')
+            self.assertTrue(g._prospective_non_governance_pr_matches(self.root,legal,legal_trial,self.repo['full_name']))
+            self.assertEqual(len(g._prospective_approved_chain(self.root,returned)),5)
+            # Unrelated public history must not expire an immutable
+            # registration after 100 ordinary commits. The path-specific
+            # history limit still protects actual registry changes.
+            later=returned
+            for i in range(105):
+                later=self.change(later,self.OTHER,f'ordinary independent change {i}')
+            self.assertEqual(len(g._prospective_approved_chain(self.root,later)),5)
+            # A source-side copy of the exact reviewed pair followed by
+            # a true merge is not its actual public registration commit.
+            copied=self.change(p3,registry,field(moved+third))
+            copied=self.change(copied,doc,'third')
+            returned_copy=self.merged(final,copied,'unauthorized duplicate source')
+            self.assertFalse(g._prospective_approved_chain(self.root,returned_copy))
+            bad_legacy=two(legacy,[dict(first[0],status='forged'),*first[1:]],'first')
+            bad_return=self.merged(final,bad_legacy,'forged stale parent',tree=self.git('rev-parse',final+'^{tree}'))
+            self.assertFalse(g._prospective_approved_chain(self.root,bad_return))
+            manual=two(stale,moved+third,'third')
+            event,trial=self.event(stale,manual,'IRRM/task','IRRM/dev')
+            self.assertFalse(g._prospective_non_governance_pr_matches(self.root,event,trial,self.repo['full_name']))
+            reverted=two(final,moved,'stage3')
+            self.assertFalse(g._prospective_approved_chain(self.root,reverted))
+            replayed=two(reverted,moved+third,'third')
+            self.assertFalse(g._prospective_approved_chain(self.root,replayed))
+            self.assertFalse(match(reverted,replayed))
+            staged=self.change(p3,registry,field(moved+third))
+            staged=self.change(staged,doc,'third')
+            self.assertFalse(match(p3,staged))
+
     def test_source_identity_and_real_ancestors(self):
         head=self.change(self.synced,self.MODULE,'fixture\n')
         event,merge=self.event(self.synced,head,'JIRRM/task',g.JIRRM_DEV)
