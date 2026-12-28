@@ -1,6 +1,6 @@
 # AI 科学复核与验证的试点方法提案
 
-状态：方法草案，待专项编号、独立复审及适用协议批准。依据：`research-validation/dev@07b7ff8e5d97c2534eb61e1aba6c108aa25de02b` 的[设施](../../../docs/research-validation-infrastructure.md)、[验证治理](../../../docs/governance/research-validation.md)、[分级审议](../../../docs/governance/review-management.md)和[研究数据治理](../../../docs/data-management.md)。本提案不改变正式准入与结论。
+状态：方法草案，待专项编号、独立复审及适用协议批准。依据：`research-validation/dev@07b7ff8e5d97c2534eb61e1aba6c108aa25de02b` 的[设施](../../../docs/research-validation-infrastructure.md)、[验证治理](../../../governance/research-validation.md)、[分级审议](../../../governance/review-management.md)和[研究数据治理](../../../docs/data-management.md)。本提案不改变正式准入与结论。
 
 ## 能替代的步骤
 
