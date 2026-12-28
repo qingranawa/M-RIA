@@ -18,6 +18,15 @@ on:
       - 'engineering/model_contract_test.py'
       - 'engineering/v003_registry_test.py'
       - 'engineering/v003_platform_test.py'
+      - 'research/IRRM/proposals/RP-004/v0.3/irrm_engine.py'
+      - 'research/IRRM/proposals/RP-004/v0.3/baseline/*'
+      - 'research/IRRM/proposals/RP-004/v0.3/example/archive.json'
+      - 'research/IRRM/proposals/RP-004/v0.3/example/archive.sha256'
+      - 'research/IRRM/proposals/RP-004/v0.3/example/result.json'
+      - 'research/IRRM/proposals/RP-004/v0.3/example/trust_fixture.json'
+      - 'research/IRRM/proposals/RP-005/v0.4/pilot.py'
+      - 'research/IRRM/proposals/RP-005/v0.4/baseline/irrm_engine.py'
+      - 'research/IRRM/proposals/RP-005/v0.4/baseline/baseline/*validation.py'
       - 'proposals/RP-004/v0.3/irrm_engine.py'
       - 'proposals/RP-004/v0.3/baseline/*'
       - 'proposals/RP-004/v0.3/example/archive.json'
@@ -88,6 +97,7 @@ jobs:
                    b"proposals/RP-004/v0.3/example/trust_fixture.json",
                    b"proposals/RP-005/v0.4/pilot.py",
                    b"proposals/RP-005/v0.4/baseline/irrm_engine.py"}
+          exact |= {b"research/IRRM/" + path for path in exact if path.startswith(b"proposals/RP-")}
           # RP-004 hashes every direct baseline file; both engines dynamically
           # load validation modules. Match only those frozen dependency scopes.
           baseline4 = b"proposals/RP-004/v0.3/baseline/"
@@ -95,8 +105,8 @@ jobs:
           def direct(path, prefix):
               return path.startswith(prefix) and b"/" not in path[len(prefix):]
           relevant = any(path.startswith(b"engineering/research_validation/") or path in exact
-                         or direct(path, baseline4)
-                         or (direct(path, baseline5) and path.endswith(b"validation.py"))
+                         or direct(path, baseline4) or direct(path, b"research/IRRM/" + baseline4)
+                         or ((direct(path, baseline5) or direct(path, b"research/IRRM/" + baseline5)) and path.endswith(b"validation.py"))
                          for path in paths)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
               # Numeric string tokens avoid GitHub expression comparisons'

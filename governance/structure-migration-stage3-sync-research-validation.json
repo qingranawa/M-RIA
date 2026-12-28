@@ -1,0 +1,7 @@
+{
+  "schema": "m-ria-stage3-branch-sync-1",
+  "branch": "research-validation/dev",
+  "source_commit": "19ee8471ac582e1bbc712681ed166454b7224599",
+  "common_ancestor": "e5bb8009648192c04a12bd7e42d40d886ac899e0",
+  "entries": []
+}

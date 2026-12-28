@@ -10,7 +10,7 @@ import unittest
 import engine_input
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE = ROOT / 'proposals/RP-004/v0.3/example'
+EXAMPLE = ROOT / 'research/IRRM/proposals/RP-004/v0.3/example'
 
 
 class EngineInputTest(unittest.TestCase):

@@ -22,7 +22,7 @@ python --version
 
 ## 示例与输出 | Example and outputs
 
-示例由 [demo.py](../proposals/RP-004/v0.3/demo.py) 调用冻结验证程序中的构造夹具，使用虚构案件与虚构权限记录。无需收集真实数据或自行构造输入。程序导出归档并重放计算，检查重放结果摘要与运行标识一致。
+示例由 [demo.py](../research/IRRM/proposals/RP-004/v0.3/demo.py) 调用冻结验证程序中的构造夹具，使用虚构案件与虚构权限记录。无需收集真实数据或自行构造输入。程序导出归档并重放计算，检查重放结果摘要与运行标识一致。
 
 | 文件 | 含义 / Meaning |
 | --- | --- |
@@ -36,4 +36,4 @@ python --version
 
 The printed bounds and G1 values are candidate outputs. Unknown scores contribute to bounds according to the frozen specification; these are not statistical confidence intervals. No output grants actual authority to initiate research.
 
-进一步阅读 [模型与变量](model.md)、[工程架构](architecture.md) 和 [审议状态](../reviews/STATUS.md)。自定义输入和真实研究必须另行满足相应配置、证据与授权要求。不要向公开仓库提交真实案件、身份资料、凭据或未解盲数据。
+进一步阅读 [模型与变量](model.md)、[工程架构](architecture.md) 和 [审议状态](../governance/review-status.md)。自定义输入和真实研究必须另行满足相应配置、证据与授权要求。不要向公开仓库提交真实案件、身份资料、凭据或未解盲数据。
