@@ -214,7 +214,7 @@ class ReadinessTest(unittest.TestCase):
 def load_tests(_loader, tests, _pattern):
     """Collect the fixed candidate's synthetic checks alongside readiness regressions."""
     fixtures = Path(__file__).resolve().parents[1] / (
-        "modules/RICM/research/RICM-1/drafts/R-RICM-001-v0.2/engineering-fixtures"
+        "research/RICM/stages/RICM-1/drafts/R-RICM-001-v0.2/engineering-fixtures"
     )
     fixture_modules = ("check_coverage", "test_coverage")
     if any(name in sys.modules for name in fixture_modules):

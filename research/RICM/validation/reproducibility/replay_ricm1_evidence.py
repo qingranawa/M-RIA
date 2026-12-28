@@ -14,14 +14,14 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-BASE = Path("modules/RICM/research/RICM-1")
-REVIEWS = Path("modules/RICM/reviews")
+BASE = Path("research/RICM/stages/RICM-1")
+REVIEWS = Path("research/RICM/reviews")
 SUPP = BASE / "supplements/RICM1-SUPP-H-DOMAIN-20261225-A"
 SOURCE = "a4626b54090dc1a20d3aaf46f063b6da120f7f69"
 PUBLIC_RECORDS = {
     BASE / "first-batch-record.md": "e5587f20a2190f6547db695120f2efa066f3ced4230266b0ad613f790d2906c3",
-    REVIEWS / "ricm-1-resource-reconciliation-2026-12-25.md": "e36a8068c43bdcb836a4c1bf7ad731779103840e3e08cb39141dbd5f68866c13",
-    REVIEWS / "ricm-1-first-batch-adjudication-2026-12-25.md": "dee83a5b6d643bd0914b19eb6bf8d866221863447ee5d6c12f3bd38112c53d53",
+    REVIEWS / "technical/ricm-1-resource-reconciliation-2026-12-25.md": "e36a8068c43bdcb836a4c1bf7ad731779103840e3e08cb39141dbd5f68866c13",
+    REVIEWS / "scientific/ricm-1-first-batch-adjudication-2026-12-25.md": "dee83a5b6d643bd0914b19eb6bf8d866221863447ee5d6c12f3bd38112c53d53",
     SUPP / "record.md": "306a84b9250ad76f6e8a123fb8b2554eb3f8636fe1da46793691770d4cedc2f7",
 }
 HISTORICAL_GROUPS = {
@@ -100,8 +100,8 @@ def historical_groups(first_record: str) -> tuple[int, dict[str, int]]:
 
 def public_replay(root: Path) -> dict:
     first = read_pinned(root, BASE / "first-batch-record.md")
-    reconciliation = read_pinned(root, REVIEWS / "ricm-1-resource-reconciliation-2026-12-25.md")
-    read_pinned(root, REVIEWS / "ricm-1-first-batch-adjudication-2026-12-25.md")
+    reconciliation = read_pinned(root, REVIEWS / "technical/ricm-1-resource-reconciliation-2026-12-25.md")
+    read_pinned(root, REVIEWS / "scientific/ricm-1-first-batch-adjudication-2026-12-25.md")
     supp = read_pinned(root, SUPP / "record.md")
     files = verify_child_records(root, BASE, first, 11)
     supp_files = verify_child_records(root, SUPP, supp, 4)
