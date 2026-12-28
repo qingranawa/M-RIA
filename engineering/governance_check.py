@@ -43,6 +43,29 @@ MODULE_PUBLIC_SYNC_RULES = {
         'd3c561297d8bf3e3d5d8df9f169e2c470ad54cdb', 'ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa',
         'a984c174647c5a155fba95b14e2e5bfdc81925db866ccb97e66d33c0a7e0dcdc', False),
 }
+# Three separately locked P0 candidate-registration synchronizations. Only
+# actual approved public registration, exact four changed paths, and the
+# branch's retained historical prefix may use this explicit route.
+P0_PROSPECTIVE_SYNC_ANCHOR = 'a901771c73e954721c53de6c60e0cd6af4ae3d80'
+P0_PROSPECTIVE_SYNC_ROUTES = frozenset({
+    ('IRRM/p0-prospective-sync','IRRM/dev'),
+    ('JIRRM/p0-prospective-sync','JIRRM/dev'),
+    ('RICM/p0-prospective-sync','RICM/dev'),
+})
+P0_PROSPECTIVE_SYNC_FILES = frozenset({'engineering/governance_check.py',
+    'engineering/governance_test.py','governance/governance_registry.json','governance/proposals.md'})
+P0_PROSPECTIVE_SYNC_RULES = {
+    ('IRRM/p0-prospective-sync','IRRM/dev'): (
+        '4f6a63a64ab350dfe1e38541b28162fd7b0911aa','24d81c446ea995c67007072515eb0da166709654',
+        '9a3c8ba6f7437e182e90cb4e509896c886fb5a87454aa79d38905375fa1197fb',True),
+    ('JIRRM/p0-prospective-sync','JIRRM/dev'): (
+        '0612dd7b8b3f820ead9b2db212092ed297c755eb','24d81c446ea995c67007072515eb0da166709654',
+        '32ee84c3fe5ebb295d971f3922a31df6f643d6801a314ef76c986d4c3cc58561',True),
+    ('RICM/p0-prospective-sync','RICM/dev'): (
+        '17448fa6f55996d7b280bfb4c0edce824375b673','6a902c2b93dd079ae17072990dcbed236973661a',
+        '0246bf2446654c1d3c7792773cd6e298542fdd7746a78db36cf3ac2aa78fa8bd',False),
+}
+P0_PROSPECTIVE_SYNC_PUBLIC_DIGEST = '316969a9e040287922b100bc504bf1c6f432a1737e442b2d2e536997ebb8373d'
 # One-use export of the independently reviewed ENG #187 interface. No
 # ENG dev history, research ledger, offline LQC, or release is imported.
 ENG_ADMISSION_SHARE_ROUTE = ('ENG/share-autonomous-admission', 'main')
@@ -909,7 +932,7 @@ def valid_branch_path(head, base, *, pr=None, state=None, changed=None,
     if (head, base) in STAGE3_SYNC_ROUTES:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and bool(changed) and stage3_sync_verified is True)
-    if (head, base) in MODULE_PUBLIC_SYNC_RULES:
+    if (head, base) in MODULE_PUBLIC_SYNC_RULES or (head,base) in P0_PROSPECTIVE_SYNC_ROUTES:
         return (same_repository is True and type(pr) is int and pr > 0 and state == 'open'
                 and bool(changed) and module_public_sync_verified is True)
     route = _jirrm_route_kind(head, base)
@@ -2614,10 +2637,80 @@ def _stage3_branch_sync_paths(root, event):
     return sorted(declared)
 
 
+def _p0_prospective_sync_payload(old, public, source, old_tree, public_tree):
+    # Full non-prospective module history and exact old seven rows must
+    # survive. The public append may inherit only an actual predecessor's
+    # already recorded canonical/legacy paths in that module.
+    before = old.get('prospective_proposals')
+    approved = public.get('prospective_proposals')
+    result = source.get('prospective_proposals')
+    if (not all(isinstance(rows,list) for rows in (before,approved,result))
+            or len(before) != 7 or len(approved) != 10 or len(result) != 10
+            or result[:7] != before
+            or {k:v for k,v in old.items() if k != 'prospective_proposals'}
+                != {k:v for k,v in source.items() if k != 'prospective_proposals'}):
+        return False
+    def canonical_field(rows):
+        return True, json.dumps(rows,sort_keys=True,separators=(',',':'))
+    if (_stage3_prospective_semantic_field(canonical_field(before),old_tree,current=True)
+            != _stage3_prospective_semantic_field(canonical_field(approved[:7]),public_tree,current=True)):
+        return False
+    expected=[]
+    for public_row in approved[7:]:
+        ident,version = public_row['id'],public_row['version']
+        _,_,_,canonical_prior = _PROSPECTIVE_REVISIONS[(ident,version)]
+        prior=[r for r in before if r.get('id')==ident and r.get('version')==canonical_prior[-1]]
+        if len(prior)!=1:
+            return False
+        row=dict(public_row)
+        row['previous_versions']=[*prior[0]['previous_versions'],
+                                  {'version':prior[0]['version'],'path':prior[0]['path']}]
+        expected.append(row)
+    return result[7:]==expected
+
+
+def _p0_prospective_sync_scope(root, latest, declared, old, public, source):
+    if declared != P0_PROSPECTIVE_SYNC_FILES:
+        return False
+    anchor = P0_PROSPECTIVE_SYNC_ANCHOR
+    edge=_gate_git(root,'rev-list','--parents','-n','1',latest).decode('ascii').split()
+    if (len(edge)!=3 or edge[:2]!=[latest,anchor]
+            or _gate_git(root,'rev-list','--parents','-n','1',edge[2]).decode('ascii').split()!=[edge[2],anchor]):
+        return False
+    anchor_tree=_gate_tree(root,anchor)
+    diff={p for p in anchor_tree.keys() | public.keys() if anchor_tree.get(p)!=public.get(p)
+          and (anchor_tree.get(p) or public.get(p))[1]!='tree'}
+    if diff!={'engineering/governance_check.py','engineering/governance_test.py'}:
+        return False
+    chain=_prospective_approved_chain(root,latest)
+    if len(chain)!=5 or _prospective_field_at(root,anchor)!=chain[-1]:
+        return False
+    reg,doc='governance/governance_registry.json','governance/proposals.md'
+    trees=(old,public,source)
+    if any(t.get(p,())[:2]!=('100644','blob') for t in trees for p in (reg,doc)):
+        return False
+    # Reject duplicate keys/non-finite values; then compare complete JSON.
+    for t in trees:
+        _prospective_field_from_blob(root,t[reg][2])
+    payload=[json.loads(_gate_git(root,'cat-file','blob',t[reg][2])) for t in trees]
+    if not _p0_prospective_sync_payload(*payload,old,public):
+        return False
+    # Public and branch retain their exact historical document prefixes.
+    # The seven-row portion was identical before this append.
+    header='## 前瞻候选版本登记\n'.encode()
+    initial=_gate_tree(root,PROSPECTIVE_STAGE3_ANCHOR)
+    raw=[_gate_git(root,'cat-file','blob',t[doc][2]) for t in (old,initial,public,source)]
+    if any(item.count(header)!=1 for item in raw):
+        return False
+    split=[item.split(header) for item in raw]
+    return split[0][1]==split[1][1] and split[3]==[split[0][0],split[2][1]]
+
+
 def _module_public_sync_paths(root, event):
     pr = event['pull_request']
     head_ref, base_ref = pr['head']['ref'], pr['base']['ref']
-    locked = MODULE_PUBLIC_SYNC_RULES.get((head_ref, base_ref))
+    p0=(head_ref,base_ref) in P0_PROSPECTIVE_SYNC_ROUTES
+    locked = (P0_PROSPECTIVE_SYNC_RULES if p0 else MODULE_PUBLIC_SYNC_RULES).get((head_ref, base_ref))
     if (locked is None or pr['base'].get('sha') != locked[0]
             or type(event.get('number')) is not int
             or event['number'] <= 0 or pr.get('state') != 'open' or pr.get('draft') is not False
@@ -2636,7 +2729,7 @@ def _module_public_sync_paths(root, event):
                 != [head, base, latest]):
         return []
     old, public, source, trial = [_gate_tree(root, sha) for sha in (base, latest, head, merge)]
-    public_lock = MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS.get((head_ref, base_ref), MODULE_PUBLIC_SYNC_PUBLIC_DIGEST)
+    public_lock = (P0_PROSPECTIVE_SYNC_PUBLIC_DIGEST if p0 else MODULE_PUBLIC_SYNC_PUBLIC_DIGESTS.get((head_ref, base_ref), MODULE_PUBLIC_SYNC_PUBLIC_DIGEST))
     if (source != trial or _jirrm_bootstrap_digest(public) != public_lock
             or _jirrm_bootstrap_digest(source) != result_lock
             or not all(_jirrm_plain_scope(tree, declared) for tree in (old, source, trial))):
@@ -2651,6 +2744,9 @@ def _module_public_sync_paths(root, event):
                 return []
         elif entry != public[path]:
             return []
+    if ((head_ref,base_ref) in P0_PROSPECTIVE_SYNC_ROUTES
+            and not _p0_prospective_sync_scope(root,latest,declared,old,public,source)):
+        return []
     # Ordinary full MQG retains immutable-original verification; source
     # signatures and actual protection require independent platform proof.
     return sorted(declared)
@@ -3307,7 +3403,7 @@ def main():
                     stage3_sync_verified = bool(args.changed)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
-            elif (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES:
+            elif (args.head, args.base) in MODULE_PUBLIC_SYNC_RULES or (args.head,args.base) in P0_PROSPECTIVE_SYNC_ROUTES:
                 try:
                     args.changed = _module_public_sync_paths(ROOT, payload)
                     module_public_sync_verified = bool(args.changed)
@@ -3345,7 +3441,8 @@ def main():
                         args.head, args.base) == (RESEARCH_VALIDATION_SYNC_MAIN, RESEARCH_VALIDATION_DEV)
                 except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.SubprocessError):
                     args.changed = []
-            if not governance_route and not stage3_sync_verified:
+            if (not governance_route and not stage3_sync_verified
+                    and not (module_public_sync_verified and (args.head,args.base) in P0_PROSPECTIVE_SYNC_ROUTES)):
                 try:
                     prospective_route_denied = not _prospective_non_governance_pr_matches(
                         ROOT, payload, os.environ.get('GITHUB_SHA'), os.environ.get('GITHUB_REPOSITORY'))
