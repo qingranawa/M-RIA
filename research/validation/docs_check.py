@@ -7,10 +7,13 @@ from urllib.parse import quote, unquote, urlsplit
 TERM_FILE=Path(__file__).resolve().parents[2]/'docs/ci/terms-v1.json'
 
 
-def links(markdown: str, source: Path, root: Path):
+def links(markdown: str, source: Path, root: Path, history=None):
     # Reuse the repository's established percent-decoding/anchor checker.
     from engineering.governance_check import check_markdown_text
-    return check_markdown_text(markdown,source,root)
+    if history is None and (root / 'governance/frozen-assets-stage3.json').is_file():
+        from engineering.governance_check import _gate_tree, _historical_markdown_context
+        history = _historical_markdown_context(root, _gate_tree(root, 'HEAD'))
+    return check_markdown_text(markdown,source,root,history)
 
 
 def _markdown_table_columns(line):

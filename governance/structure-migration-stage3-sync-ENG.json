@@ -1,0 +1,128 @@
+{
+  "schema": "m-ria-stage3-branch-sync-1",
+  "branch": "ENG/dev",
+  "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+  "common_ancestor": "90acef19b164b5b09861ff86b975c3589e5fade7",
+  "entries": [
+    {
+      "old_path": "modules/ENG/docs/technical/autonomous-research-ledger.md",
+      "new_path": "research/ENG/docs/technical/autonomous-research-ledger.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "a1839b2f802d6628b6e0e8bff4a879ac926684c1",
+      "source_sha256": "a90808b00efda549d46c9382218ee91cc87941609b19eeb5e09b16ce608cbbd0",
+      "target_mode": "100644",
+      "target_git_blob": "a1839b2f802d6628b6e0e8bff4a879ac926684c1",
+      "target_sha256": "a90808b00efda549d46c9382218ee91cc87941609b19eeb5e09b16ce608cbbd0",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/README.md",
+      "new_path": "research/ENG/docs/technical/lqc/README.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "bf0591baf3dcd77663ca16327e2220d6875d31f0",
+      "source_sha256": "142f9a4d6d33e3d8dee4046a371d71fc613ee24124516c275e12e85034d13084",
+      "target_mode": "100644",
+      "target_git_blob": "fec639fe84b800a7eb6e455c519e32f5d8af964b",
+      "target_sha256": "595b90427e3459efcf5d3c1653b7fb93603884febb3bbf5e150ce3ed37d0eea2",
+      "purpose": "path-only adaptation or independently verified three-way merge with main relocation"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/ci-and-rollout.md",
+      "new_path": "research/ENG/docs/technical/lqc/ci-and-rollout.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "482bc1ed63e6850b0d805ea61e65f0c54e249431",
+      "source_sha256": "ea814c9902cb3c40160be73277c30dc306cf8565a78da04e3a47fa5ad2d5d5b6",
+      "target_mode": "100644",
+      "target_git_blob": "482bc1ed63e6850b0d805ea61e65f0c54e249431",
+      "target_sha256": "ea814c9902cb3c40160be73277c30dc306cf8565a78da04e3a47fa5ad2d5d5b6",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/development-result.json",
+      "new_path": "research/ENG/docs/technical/lqc/development-result.json",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "34c0f4b4a85513b70ee23a8179a9c74bd94088f1",
+      "source_sha256": "99a906a488fef6a0fd45f8f819894f5a2bd917e2c987b01e2c4aabb0d1fe8946",
+      "target_mode": "100644",
+      "target_git_blob": "34c0f4b4a85513b70ee23a8179a9c74bd94088f1",
+      "target_sha256": "99a906a488fef6a0fd45f8f819894f5a2bd917e2c987b01e2c4aabb0d1fe8946",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/holdout-result.json",
+      "new_path": "research/ENG/docs/technical/lqc/holdout-result.json",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "93ee182bec1f83c65431fc07e840831742c1e40a",
+      "source_sha256": "a54132da1e48b7addc21b5eb5ee458816640e0f2269911a5ff6801a5037d8de0",
+      "target_mode": "100644",
+      "target_git_blob": "93ee182bec1f83c65431fc07e840831742c1e40a",
+      "target_sha256": "a54132da1e48b7addc21b5eb5ee458816640e0f2269911a5ff6801a5037d8de0",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/reference-set.jsonl",
+      "new_path": "research/ENG/docs/technical/lqc/reference-set.jsonl",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "8c0462cb6a1e2a65f563629fa4ffefd59c5b2cf9",
+      "source_sha256": "636376993dbd169cc40778bff6ae27e0e9a05aedaf6a94c6e9eff37625650ffa",
+      "target_mode": "100644",
+      "target_git_blob": "8c0462cb6a1e2a65f563629fa4ffefd59c5b2cf9",
+      "target_sha256": "636376993dbd169cc40778bff6ae27e0e9a05aedaf6a94c6e9eff37625650ffa",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/research.md",
+      "new_path": "research/ENG/docs/technical/lqc/research.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "8e5bf55d180722e780016b2456a77f60eff78973",
+      "source_sha256": "e71c4bd365a0639d360194bc987965e04041048014314c15fe508a52eaf722a7",
+      "target_mode": "100644",
+      "target_git_blob": "f855c7157d2766dd488ffe44507e6a7e87eb73b3",
+      "target_sha256": "5050fa1a5e92d7496ee6638b0a84d90042459580aedc9681d4f61c4567aea8b2",
+      "purpose": "path-only adaptation or independently verified three-way merge with main relocation"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/rules.md",
+      "new_path": "research/ENG/docs/technical/lqc/rules.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "095125bee1a6aa33d1b640b9f33a43b36f933759",
+      "source_sha256": "be8da7f029dc92680a1a6c1528fea4b67387ac09fa1d03fec8f7c42c48a2a235",
+      "target_mode": "100644",
+      "target_git_blob": "095125bee1a6aa33d1b640b9f33a43b36f933759",
+      "target_sha256": "be8da7f029dc92680a1a6c1528fea4b67387ac09fa1d03fec8f7c42c48a2a235",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/shadow-pilot.md",
+      "new_path": "research/ENG/docs/technical/lqc/shadow-pilot.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "adec96698d8877c4e25bdfedf35af8a152d7bf8f",
+      "source_sha256": "eb9fd9f307402f2992f5a16759e96adf916b3028d6dc9ae9c090e83b0adba804",
+      "target_mode": "100644",
+      "target_git_blob": "adec96698d8877c4e25bdfedf35af8a152d7bf8f",
+      "target_sha256": "eb9fd9f307402f2992f5a16759e96adf916b3028d6dc9ae9c090e83b0adba804",
+      "purpose": "branch inherited exact material"
+    },
+    {
+      "old_path": "modules/ENG/docs/technical/lqc/validation.md",
+      "new_path": "research/ENG/docs/technical/lqc/validation.md",
+      "source_commit": "a6e30eec0b3eeab29e03cde1541fd401ebd9c2e8",
+      "source_mode": "100644",
+      "source_git_blob": "691b52b38014d17878cc9770a9a6e91bf9297542",
+      "source_sha256": "f6366e160c5695c478c92a9d9e998af6dca4044d9a3c7b74d216a35bd05932ac",
+      "target_mode": "100644",
+      "target_git_blob": "5ea0c639dfd74afec718352927de5f40496b1a1d",
+      "target_sha256": "1c6f7436490f8d2a343d8228d010f0e0d60161e9610b93db4c0b06e51f4cdebe",
+      "purpose": "path-only adaptation or independently verified three-way merge with main relocation"
+    }
+  ]
+}

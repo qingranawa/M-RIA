@@ -6,7 +6,7 @@
 
 ## 方法与研究材料
 
-研究方法和资源约束以[既有提案](../../../../modules/RICM/research/proposals/R-RICM-001/v0.1/proposal.md)及其[基线核查](../../../../modules/RICM/research/proposals/R-RICM-001/v0.1/baseline-audit.md)为准。
+研究方法和资源约束以[既有提案](../../proposals/R-RICM-001/v0.1/proposal.md)及其[基线核查](../../proposals/R-RICM-001/v0.1/baseline-audit.md)为准。
 
 ## 结果与审议入口
 
