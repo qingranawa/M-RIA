@@ -1,0 +1,1376 @@
+{
+  "schema": "dual-object-candidate-v1",
+  "module": "JIRRM",
+  "historical_manifest": {
+    "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+    "path": "research/JIRRM/proposals/R-JR02-001/v0.5/input-manifest.json",
+    "mode": "100644",
+    "blob": "10e996e1b903d4296ee66036440ff362fccd8620",
+    "sha256": "9fd09cff4d63f3b6f198930f304bee23ad1796a0201696e6f19032b9c123312f",
+    "size_bytes": 12756
+  },
+  "historical_proposal": {
+    "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+    "path": "research/JIRRM/proposals/R-JR02-001/v0.5/proposal.md",
+    "mode": "100644",
+    "blob": "ec395852007ec43c4190d1197e1c297f64898ac4",
+    "sha256": "2c5fa69332930b659c7c1598247bb5d30bd94687b83cf692fbe5bab4a6d52713",
+    "size_bytes": 12198
+  },
+  "historical_source_commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+  "active_anchor": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+  "active_governance": {
+    "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+    "path": "governance/research-validation.md",
+    "mode": "100644",
+    "blob": "4befd812ba1762c2e3c8d9f504a9a0e93861cbc5",
+    "sha256": "411be602ec58efd9256e0ad2036973b6c9250a599530ae279be19741fd20bfec",
+    "size_bytes": 23558
+  },
+  "migration_registers": [
+    {
+      "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+      "path": "governance/structure-migration-stage3.json",
+      "mode": "100644",
+      "blob": "227df86bee5e7f9e942a9b1cf0a32f5523d10c12",
+      "sha256": "3592b33cffd2f6f906c1f44d8e226d12ed3fdae26ada1de8c05626cfbc93d78c",
+      "size_bytes": 222050
+    },
+    {
+      "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+      "path": "governance/structure-migration-stage3-sync-JIRRM.json",
+      "mode": "100644",
+      "blob": "843bfdf14e87e7b117f1697f47d02d76b903d0b0",
+      "sha256": "1c91d6024ae970fe2f4ba70339900877880a171df5ad2289faa1d223c6392dd6",
+      "size_bytes": 57109
+    },
+    {
+      "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+      "path": "governance/structure-migration-stage2.csv",
+      "mode": "100644",
+      "blob": "dcbc75a4d23120a0e8828b0e70970fbe5573edc0",
+      "sha256": "bbc6592f6c4eb4ae7bb6d1388949440c6c7c629eeb506cc97432ffe9e322a3c8",
+      "size_bytes": 491219
+    }
+  ],
+  "entries": [
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "engineering/baseline_registry.json",
+        "mode": "100644",
+        "blob": "1c005536f967063ebeafe4740770364d291b1c4a",
+        "sha256": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50",
+        "size_bytes": 144595
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "engineering/baseline_registry.json",
+        "mode": "100644",
+        "blob": "1c005536f967063ebeafe4740770364d291b1c4a",
+        "sha256": "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50",
+        "size_bytes": 144595
+      },
+      "registration": null,
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "governance/research-validation.md",
+        "mode": "100644",
+        "blob": "8ad5ac073fe9125922066d1699b7d537dd686b0f",
+        "sha256": "1a0e82b09e74c655c25daee70e6978c49816cdb9b116c29e64a7068ef4b627a0",
+        "size_bytes": 23544
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "governance/research-validation.md",
+        "mode": "100644",
+        "blob": "4befd812ba1762c2e3c8d9f504a9a0e93861cbc5",
+        "sha256": "411be602ec58efd9256e0ad2036973b6c9250a599530ae279be19741fd20bfec",
+        "size_bytes": 23558
+      },
+      "registration": null,
+      "transition": "registered_link_only"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "modules/IRRM/extensions/JIRRM/docs/governance/jr02-ai-autonomy-recovery-candidate.md",
+        "mode": "100644",
+        "blob": "eaad263107104dbc2c30f889c0f82d19aced27df",
+        "sha256": "daa33b9127a0b5eb058ff739cdaad6d175c2e8d07f78f4b2de1c22108d60907d",
+        "size_bytes": 10343
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/docs/technical/jr02-ai-autonomy-recovery-candidate.md",
+        "mode": "100644",
+        "blob": "eaad263107104dbc2c30f889c0f82d19aced27df",
+        "sha256": "daa33b9127a0b5eb058ff739cdaad6d175c2e8d07f78f4b2de1c22108d60907d",
+        "size_bytes": 10343
+      },
+      "registration": "governance/structure-migration-stage3-sync-JIRRM.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "modules/IRRM/extensions/JIRRM/docs/governance/jr02-resource-reconciliation.md",
+        "mode": "100644",
+        "blob": "7a43da7d13dbe98ad3641630207b11e3e9b0035c",
+        "sha256": "af25f3553ccd03a5fc873503c42a9da255bcd07132f5b41af49ef667ea18d560",
+        "size_bytes": 8113
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/docs/technical/jr02-resource-reconciliation.md",
+        "mode": "100644",
+        "blob": "a4bc100c844284c6c1f84e53dffaca918ad3202c",
+        "sha256": "e270689296faf463f72f104eee54f84f5c7a84cd4fa7ccc2a250e0e6dacf8ac0",
+        "size_bytes": 8110
+      },
+      "registration": "governance/structure-migration-stage2.csv",
+      "transition": "registered_link_only"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1/proposal.md",
+        "mode": "100644",
+        "blob": "76d783f2de0acfe605530b43a83df43df4011524",
+        "sha256": "6b0adf217312036e132cbb11ec302475fc19e93f552be6fefd9e12400af5e512",
+        "size_bytes": 16040
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/proposals/R-JR02-001/v0.1/proposal.md",
+        "mode": "100644",
+        "blob": "36e62b5a220d46c7a8145158a32c541fc603c43b",
+        "sha256": "2a9611e4bf12a196d78ea62e2706364ddf5b67f1e8bb14d33d9e77d50f152d59",
+        "size_bytes": 16050
+      },
+      "registration": "governance/structure-migration-stage2.csv",
+      "transition": "registered_link_only"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2/evidence/2026-12-25-limited-batch/archive-manifest.json",
+        "mode": "100644",
+        "blob": "c37250b0d6679c3dd856a7a48fbdd9dcaa9a6422",
+        "sha256": "70a1666ff942cdb0a2c7b271930dfb5e6c5b7b389e75dfe243e09a903c693953",
+        "size_bytes": 13459
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/proposals/R-JR02-001/v0.2/evidence/2026-12-25-limited-batch/archive-manifest.json",
+        "mode": "100644",
+        "blob": "c37250b0d6679c3dd856a7a48fbdd9dcaa9a6422",
+        "sha256": "70a1666ff942cdb0a2c7b271930dfb5e6c5b7b389e75dfe243e09a903c693953",
+        "size_bytes": 13459
+      },
+      "registration": "governance/structure-migration-stage3-sync-JIRRM.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.2/proposal.md",
+        "mode": "100644",
+        "blob": "3187050f9d041850e50dc775ec22cfecac130737",
+        "sha256": "a7b6644365fdf2f983892121313a4dcc9c6b158106b18603a101657e8a4fdb8d",
+        "size_bytes": 1713
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/proposals/R-JR02-001/v0.2/proposal.md",
+        "mode": "100644",
+        "blob": "3187050f9d041850e50dc775ec22cfecac130737",
+        "sha256": "a7b6644365fdf2f983892121313a4dcc9c6b158106b18603a101657e8a4fdb8d",
+        "size_bytes": 1713
+      },
+      "registration": "governance/structure-migration-stage3-sync-JIRRM.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md",
+        "mode": "100644",
+        "blob": "97f721e91776da9ceacdf0ada08bad70f7a011cc",
+        "sha256": "4dcb0e2445bfbc8e1bb5555a2ca7bae1974b7c6b00e9b40d11dc345c5d88abe3",
+        "size_bytes": 42300
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_review.md",
+        "mode": "100644",
+        "blob": "97f721e91776da9ceacdf0ada08bad70f7a011cc",
+        "sha256": "4dcb0e2445bfbc8e1bb5555a2ca7bae1974b7c6b00e9b40d11dc345c5d88abe3",
+        "size_bytes": 42300
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_test_results.txt",
+        "mode": "100644",
+        "blob": "e28dc846736890481510b5b2c0669e982f4a9a2d",
+        "sha256": "a41f537d32110813e08aa8f2c3057f5756807d1e43db8dcb68f8fd3cc8dc2720",
+        "size_bytes": 1086
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_test_results.txt",
+        "mode": "100644",
+        "blob": "e28dc846736890481510b5b2c0669e982f4a9a2d",
+        "sha256": "a41f537d32110813e08aa8f2c3057f5756807d1e43db8dcb68f8fd3cc8dc2720",
+        "size_bytes": 1086
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_validation.py",
+        "mode": "100644",
+        "blob": "d90afaacb4a52c214cce45af57f486d1d5c466f9",
+        "sha256": "e8f29171d1b17bb2b60042eb370a774ce1eb89291f67dc0870769f087a36b3ad",
+        "size_bytes": 13596
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-001/Rev.3/M-RIA-RP-001_Rev.3_G1_validation.py",
+        "mode": "100644",
+        "blob": "d90afaacb4a52c214cce45af57f486d1d5c466f9",
+        "sha256": "e8f29171d1b17bb2b60042eb370a774ce1eb89291f67dc0870769f087a36b3ad",
+        "size_bytes": 13596
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md",
+        "mode": "100644",
+        "blob": "a659a8fe67dcbc5e787874d15fd80decd7730e74",
+        "sha256": "0e758cfb24a33f703bf49d1a5b1ec31ae6957f784a7121419a0c288449241a5e",
+        "size_bytes": 46213
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_review.md",
+        "mode": "100644",
+        "blob": "a659a8fe67dcbc5e787874d15fd80decd7730e74",
+        "sha256": "0e758cfb24a33f703bf49d1a5b1ec31ae6957f784a7121419a0c288449241a5e",
+        "size_bytes": 46213
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_test_results.txt",
+        "mode": "100644",
+        "blob": "0ddf2863cfba6b3f634e2078e04f6fd00d0b3683",
+        "sha256": "36470c5f5c6d3047c0b95c609e574b408e1b71286c9957f06245920da9782e53",
+        "size_bytes": 1337
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_test_results.txt",
+        "mode": "100644",
+        "blob": "0ddf2863cfba6b3f634e2078e04f6fd00d0b3683",
+        "sha256": "36470c5f5c6d3047c0b95c609e574b408e1b71286c9957f06245920da9782e53",
+        "size_bytes": 1337
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
+        "mode": "100644",
+        "blob": "a318843b35ce46613fa64b76a2e6536b81355101",
+        "sha256": "57d5c87fbd5d356b38b3cb49cdf135a0a6a60335b8e8623bbcf00c1c354df31a",
+        "size_bytes": 15211
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-002/v0.2/M-RIA-RP-002_v0.2_M2_validation.py",
+        "mode": "100644",
+        "blob": "a318843b35ce46613fa64b76a2e6536b81355101",
+        "sha256": "57d5c87fbd5d356b38b3cb49cdf135a0a6a60335b8e8623bbcf00c1c354df31a",
+        "size_bytes": 15211
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md",
+        "mode": "100644",
+        "blob": "5f9aa86e3f006f843ae01d19df9924a5af93b306",
+        "sha256": "359f207ea3120b8f1bbd802467b665bb2fb2624cef1dfe403c4e0476c9069b03",
+        "size_bytes": 41468
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md",
+        "mode": "100644",
+        "blob": "5f9aa86e3f006f843ae01d19df9924a5af93b306",
+        "sha256": "359f207ea3120b8f1bbd802467b665bb2fb2624cef1dfe403c4e0476c9069b03",
+        "size_bytes": 41468
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_test_results.txt",
+        "mode": "100644",
+        "blob": "8a1454917f10b26f13dd01c885df007141dc79cf",
+        "sha256": "5dafdbb8bbec13b6ea4f5886b98c89f2c4984501ca6d48e1bebb56fdd228a124",
+        "size_bytes": 2200
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_test_results.txt",
+        "mode": "100644",
+        "blob": "8a1454917f10b26f13dd01c885df007141dc79cf",
+        "sha256": "5dafdbb8bbec13b6ea4f5886b98c89f2c4984501ca6d48e1bebb56fdd228a124",
+        "size_bytes": 2200
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_validation.py",
+        "mode": "100644",
+        "blob": "788a426215c15d57b61ad32817c02e8d17efd101",
+        "sha256": "3bb9af914fa0bd95fde59f5d42adffe0e963df7dabc2a161ec9c1f533f93d90b",
+        "size_bytes": 33845
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_validation.py",
+        "mode": "100644",
+        "blob": "788a426215c15d57b61ad32817c02e8d17efd101",
+        "sha256": "3bb9af914fa0bd95fde59f5d42adffe0e963df7dabc2a161ec9c1f533f93d90b",
+        "size_bytes": 33845
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md",
+        "mode": "100644",
+        "blob": "9318bd1d04a398f3e2a9a1ad469fa5581cc201c1",
+        "sha256": "b79da145a9304d131d0d8fef9f03e575a0a115021ff116685efaee0b6b14bbd2",
+        "size_bytes": 26177
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md",
+        "mode": "100644",
+        "blob": "9318bd1d04a398f3e2a9a1ad469fa5581cc201c1",
+        "sha256": "b79da145a9304d131d0d8fef9f03e575a0a115021ff116685efaee0b6b14bbd2",
+        "size_bytes": 26177
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_test_results.txt",
+        "mode": "100644",
+        "blob": "15d2600d2f964df81f65d233d1f10b202e75bbea",
+        "sha256": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+        "size_bytes": 1218
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_test_results.txt",
+        "mode": "100644",
+        "blob": "15d2600d2f964df81f65d233d1f10b202e75bbea",
+        "sha256": "9f0ca5fdf401084a5ef46e3bcbea06b641b67e19af42878bb7eced398e589878",
+        "size_bytes": 1218
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/SHA256SUMS.txt",
+        "mode": "100644",
+        "blob": "092b5ff891688fb48f4aff637085a2a34e130852",
+        "sha256": "524bd1950c572e436ba79d4ee70a56cd69d1b14d0fb57a6ae521f97efc91697b",
+        "size_bytes": 1972
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/SHA256SUMS.txt",
+        "mode": "100644",
+        "blob": "092b5ff891688fb48f4aff637085a2a34e130852",
+        "sha256": "524bd1950c572e436ba79d4ee70a56cd69d1b14d0fb57a6ae521f97efc91697b",
+        "size_bytes": 1972
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/demo.py",
+        "mode": "100644",
+        "blob": "17df0bee89bf55f57507b5f0df55cd9e8cdb5d96",
+        "sha256": "0804acdb00b636ce45d287bf66cf51c7225d7fc718cbdfbc03ee7312ac3803cf",
+        "size_bytes": 1101
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/demo.py",
+        "mode": "100644",
+        "blob": "17df0bee89bf55f57507b5f0df55cd9e8cdb5d96",
+        "sha256": "0804acdb00b636ce45d287bf66cf51c7225d7fc718cbdfbc03ee7312ac3803cf",
+        "size_bytes": 1101
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/example/archive.json",
+        "mode": "100644",
+        "blob": "7918f2e0a0f0f3aa0c8bfc9835b5d5413e15f2df",
+        "sha256": "738a212391d273bcf4937615c5a433b21654e37168a544b5334de689045181e3",
+        "size_bytes": 54904
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/example/archive.json",
+        "mode": "100644",
+        "blob": "7918f2e0a0f0f3aa0c8bfc9835b5d5413e15f2df",
+        "sha256": "738a212391d273bcf4937615c5a433b21654e37168a544b5334de689045181e3",
+        "size_bytes": 54904
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/example/archive.sha256",
+        "mode": "100644",
+        "blob": "b8575733b9835b04174ff11a7dc6520a75a2a812",
+        "sha256": "978db15ef0b6ed918f92a269f0430391b7a94d4e456e748d412f07db6664f49e",
+        "size_bytes": 65
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/example/archive.sha256",
+        "mode": "100644",
+        "blob": "b8575733b9835b04174ff11a7dc6520a75a2a812",
+        "sha256": "978db15ef0b6ed918f92a269f0430391b7a94d4e456e748d412f07db6664f49e",
+        "size_bytes": 65
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/example/case.json",
+        "mode": "100644",
+        "blob": "ae37ca815bf574f814b04c780be1951a2c49ef09",
+        "sha256": "5d845bafd6b0200304c76a01a38579da36f6f8d7e05e097034f945a935454b46",
+        "size_bytes": 24537
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/example/case.json",
+        "mode": "100644",
+        "blob": "ae37ca815bf574f814b04c780be1951a2c49ef09",
+        "sha256": "5d845bafd6b0200304c76a01a38579da36f6f8d7e05e097034f945a935454b46",
+        "size_bytes": 24537
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/example/result.json",
+        "mode": "100644",
+        "blob": "3fe337d7800662d5f289bac55b1ffc7d331a6505",
+        "sha256": "d394abde3affcba957012c02794b3173768778470a09f44e7fb968a0ed5399c9",
+        "size_bytes": 14129
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/example/result.json",
+        "mode": "100644",
+        "blob": "3fe337d7800662d5f289bac55b1ffc7d331a6505",
+        "sha256": "d394abde3affcba957012c02794b3173768778470a09f44e7fb968a0ed5399c9",
+        "size_bytes": 14129
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/example/trust_fixture.json",
+        "mode": "100644",
+        "blob": "9f453289cb1d716e05c797cf9252c5361a90d71c",
+        "sha256": "743eee5081fe16959d716b6ea4cc6f10393d548af15e70b38324fd44f1969ca8",
+        "size_bytes": 180
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/example/trust_fixture.json",
+        "mode": "100644",
+        "blob": "9f453289cb1d716e05c797cf9252c5361a90d71c",
+        "sha256": "743eee5081fe16959d716b6ea4cc6f10393d548af15e70b38324fd44f1969ca8",
+        "size_bytes": 180
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/irrm_engine.py",
+        "mode": "100644",
+        "blob": "79787fd3686f793ebec0033ace731ae5854d3a5c",
+        "sha256": "6fa24f416d9498a28130f3817e0a036cfc63a6b1402630140e10f048cd481d24",
+        "size_bytes": 38614
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/irrm_engine.py",
+        "mode": "100644",
+        "blob": "79787fd3686f793ebec0033ace731ae5854d3a5c",
+        "sha256": "6fa24f416d9498a28130f3817e0a036cfc63a6b1402630140e10f048cd481d24",
+        "size_bytes": 38614
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-004/v0.3/validate.py",
+        "mode": "100644",
+        "blob": "0a5bd779822479f2d8589c9bdfb909e992e4876f",
+        "sha256": "989f5e1f921864c40b82d42e746161b472393832063fb9fa7ceae974800652da",
+        "size_bytes": 26142
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-004/v0.3/validate.py",
+        "mode": "100644",
+        "blob": "0a5bd779822479f2d8589c9bdfb909e992e4876f",
+        "sha256": "989f5e1f921864c40b82d42e746161b472393832063fb9fa7ceae974800652da",
+        "size_bytes": 26142
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md",
+        "mode": "100644",
+        "blob": "6f27b948f34d6500b26da0455cfcbb4724c66f9e",
+        "sha256": "2176983cc52cf05edb576e4279f70259d5570c86dc04e2bb8327f082814fc5bc",
+        "size_bytes": 30458
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md",
+        "mode": "100644",
+        "blob": "6f27b948f34d6500b26da0455cfcbb4724c66f9e",
+        "sha256": "2176983cc52cf05edb576e4279f70259d5570c86dc04e2bb8327f082814fc5bc",
+        "size_bytes": 30458
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_test_results.txt",
+        "mode": "100644",
+        "blob": "1ef740f0e4d51dd90088fe33b41e138dc8e65ba3",
+        "sha256": "402ecd1ece63abbe1a0809dbc41aca75add89bc6715fdd1acc3c141e2008ec9c",
+        "size_bytes": 1570
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_test_results.txt",
+        "mode": "100644",
+        "blob": "1ef740f0e4d51dd90088fe33b41e138dc8e65ba3",
+        "sha256": "402ecd1ece63abbe1a0809dbc41aca75add89bc6715fdd1acc3c141e2008ec9c",
+        "size_bytes": 1570
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/SHA256SUMS.txt",
+        "mode": "100644",
+        "blob": "e1c7914fbd675ee0f1e97c71fe3358e2f0c4de00",
+        "sha256": "39fd924e27c5febd0c2085eb4355e52431ef86ac93e1576853db6c8363c1e2bc",
+        "size_bytes": 4397
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/SHA256SUMS.txt",
+        "mode": "100644",
+        "blob": "e1c7914fbd675ee0f1e97c71fe3358e2f0c4de00",
+        "sha256": "39fd924e27c5febd0c2085eb4355e52431ef86ac93e1576853db6c8363c1e2bc",
+        "size_bytes": 4397
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/pilot.py",
+        "mode": "100644",
+        "blob": "03f128df033a6b23e2f8ee24b8b927f2590b0c4a",
+        "sha256": "5e254cbef61b919aa36fe566eb276c5f0cac96da841464da347b365eec6b0cc8",
+        "size_bytes": 28201
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/pilot.py",
+        "mode": "100644",
+        "blob": "03f128df033a6b23e2f8ee24b8b927f2590b0c4a",
+        "sha256": "5e254cbef61b919aa36fe566eb276c5f0cac96da841464da347b365eec6b0cc8",
+        "size_bytes": 28201
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/portable_regression.py",
+        "mode": "100644",
+        "blob": "83c2b081485104e0a20debf5d113c5af8e80947a",
+        "sha256": "71e6fc989b1e8b41752d306127b91c4209277437d5c53a0285e8d00b78a759a5",
+        "size_bytes": 1343
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/portable_regression.py",
+        "mode": "100644",
+        "blob": "83c2b081485104e0a20debf5d113c5af8e80947a",
+        "sha256": "71e6fc989b1e8b41752d306127b91c4209277437d5c53a0285e8d00b78a759a5",
+        "size_bytes": 1343
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/manifest.json",
+        "mode": "100644",
+        "blob": "90c54379c667749142498d6bc4d3185ff9881b0e",
+        "sha256": "830cf44d49ea97272876c4d767fbac6bb9879195c733502e060e1d27576db80b",
+        "size_bytes": 29775
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/manifest.json",
+        "mode": "100644",
+        "blob": "90c54379c667749142498d6bc4d3185ff9881b0e",
+        "sha256": "830cf44d49ea97272876c4d767fbac6bb9879195c733502e060e1d27576db80b",
+        "size_bytes": 29775
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/registry.json",
+        "mode": "100644",
+        "blob": "ecf783054b264b3fed3824a6abf88e98724d3147",
+        "sha256": "891806de068c50ddb35129d3f4be49ee150e07107b000990c20988885e75acce",
+        "size_bytes": 32161
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/registry.json",
+        "mode": "100644",
+        "blob": "ecf783054b264b3fed3824a6abf88e98724d3147",
+        "sha256": "891806de068c50ddb35129d3f4be49ee150e07107b000990c20988885e75acce",
+        "size_bytes": 32161
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/report.json",
+        "mode": "100644",
+        "blob": "eba36b8ad08c4dc908bc458ff9b8a1def1835fa8",
+        "sha256": "e63dabb03dc6b3bb1a310b4c10745bd7955de95fd1ce5f134b50d391fea857ac",
+        "size_bytes": 113175
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/report.json",
+        "mode": "100644",
+        "blob": "eba36b8ad08c4dc908bc458ff9b8a1def1835fa8",
+        "sha256": "e63dabb03dc6b3bb1a310b4c10745bd7955de95fd1ce5f134b50d391fea857ac",
+        "size_bytes": 113175
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-00.json",
+        "mode": "100644",
+        "blob": "5b72333dc7e52951e27dc8f48bc317074613d4ea",
+        "sha256": "f4d0bcf1cb6990b82a1d872141278c9cf5b48bfe86a3add6199eef81e45b1b38",
+        "size_bytes": 74325
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-00.json",
+        "mode": "100644",
+        "blob": "5b72333dc7e52951e27dc8f48bc317074613d4ea",
+        "sha256": "f4d0bcf1cb6990b82a1d872141278c9cf5b48bfe86a3add6199eef81e45b1b38",
+        "size_bytes": 74325
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-01.json",
+        "mode": "100644",
+        "blob": "f9ccdf812f79e758fb3b324efd85718bdb7b3345",
+        "sha256": "c9d843267bd09c650f40bff1e4b1b099970f6f0d8689e384ee5a82b294666510",
+        "size_bytes": 74322
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-01.json",
+        "mode": "100644",
+        "blob": "f9ccdf812f79e758fb3b324efd85718bdb7b3345",
+        "sha256": "c9d843267bd09c650f40bff1e4b1b099970f6f0d8689e384ee5a82b294666510",
+        "size_bytes": 74322
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-02.json",
+        "mode": "100644",
+        "blob": "6339492a40cfac2334884361e6cf3229dbd182d8",
+        "sha256": "027edf54da025e10c2a996f74830a1cf3b982923652b0974eb9f8a76ef556d49",
+        "size_bytes": 74333
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-02.json",
+        "mode": "100644",
+        "blob": "6339492a40cfac2334884361e6cf3229dbd182d8",
+        "sha256": "027edf54da025e10c2a996f74830a1cf3b982923652b0974eb9f8a76ef556d49",
+        "size_bytes": 74333
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-03.json",
+        "mode": "100644",
+        "blob": "274e6e8223f46eebf6a173a2d8eea1d57839fbef",
+        "sha256": "5d297a3410d8bc74b2919167768fe364557059d0483f3ced967785a9a97d8797",
+        "size_bytes": 74330
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-03.json",
+        "mode": "100644",
+        "blob": "274e6e8223f46eebf6a173a2d8eea1d57839fbef",
+        "sha256": "5d297a3410d8bc74b2919167768fe364557059d0483f3ced967785a9a97d8797",
+        "size_bytes": 74330
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-04.json",
+        "mode": "100644",
+        "blob": "6b1f5c36d22db9dcac8eb304ac60bb18478e8370",
+        "sha256": "e10ef51cdbba0acfab5facf2e7210f41311971a82b16acf238d8124006f91497",
+        "size_bytes": 75132
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-04.json",
+        "mode": "100644",
+        "blob": "6b1f5c36d22db9dcac8eb304ac60bb18478e8370",
+        "sha256": "e10ef51cdbba0acfab5facf2e7210f41311971a82b16acf238d8124006f91497",
+        "size_bytes": 75132
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-05.json",
+        "mode": "100644",
+        "blob": "9eff87aedf8e21a232476505aab454d6ed48787e",
+        "sha256": "102301e7c05ed948fd3e49a215a983e35c788fc48ab572644e35ba7cfc6ea4eb",
+        "size_bytes": 75012
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-05.json",
+        "mode": "100644",
+        "blob": "9eff87aedf8e21a232476505aab454d6ed48787e",
+        "sha256": "102301e7c05ed948fd3e49a215a983e35c788fc48ab572644e35ba7cfc6ea4eb",
+        "size_bytes": 75012
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-06.json",
+        "mode": "100644",
+        "blob": "72f1e982210833bab290d37868880e913ba4db71",
+        "sha256": "23cf3ae7bb7a10812b2649c47472e667e254c10a63fad424c18bdaf7c07cb654",
+        "size_bytes": 53160
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-06.json",
+        "mode": "100644",
+        "blob": "72f1e982210833bab290d37868880e913ba4db71",
+        "sha256": "23cf3ae7bb7a10812b2649c47472e667e254c10a63fad424c18bdaf7c07cb654",
+        "size_bytes": 53160
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-07.json",
+        "mode": "100644",
+        "blob": "ac5308b79915cd61eaade43fe165208abfbe5071",
+        "sha256": "82638887132a4148e917aa98994f3ee05731a59c394c832924787459301da312",
+        "size_bytes": 74610
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-07.json",
+        "mode": "100644",
+        "blob": "ac5308b79915cd61eaade43fe165208abfbe5071",
+        "sha256": "82638887132a4148e917aa98994f3ee05731a59c394c832924787459301da312",
+        "size_bytes": 74610
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-08.json",
+        "mode": "100644",
+        "blob": "340390acefd5cc06b9a96473770c447929e6e56f",
+        "sha256": "3e8a381ff60307c57b315461fca3c33beceb5734823775dc59e1ef6b48b78dbf",
+        "size_bytes": 74637
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-08.json",
+        "mode": "100644",
+        "blob": "340390acefd5cc06b9a96473770c447929e6e56f",
+        "sha256": "3e8a381ff60307c57b315461fca3c33beceb5734823775dc59e1ef6b48b78dbf",
+        "size_bytes": 74637
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/synthetic/syn-09.json",
+        "mode": "100644",
+        "blob": "434e75af8703575b27f8dcb472e77716620a6161",
+        "sha256": "7f853ca2e41bd43853b53d9074db9e781c30c0d38bc7294a287fbe00c3ab379a",
+        "size_bytes": 74878
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/synthetic/syn-09.json",
+        "mode": "100644",
+        "blob": "434e75af8703575b27f8dcb472e77716620a6161",
+        "sha256": "7f853ca2e41bd43853b53d9074db9e781c30c0d38bc7294a287fbe00c3ab379a",
+        "size_bytes": 74878
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/templates/README.md",
+        "mode": "100644",
+        "blob": "b501c2f9b71bf9ba33dc12cadb73836cfae219cd",
+        "sha256": "e109769af80e71ee9e0d5ad0390c002381177c8fff9894c80399edcc9e6d4323",
+        "size_bytes": 1703
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/templates/README.md",
+        "mode": "100644",
+        "blob": "b501c2f9b71bf9ba33dc12cadb73836cfae219cd",
+        "sha256": "e109769af80e71ee9e0d5ad0390c002381177c8fff9894c80399edcc9e6d4323",
+        "size_bytes": 1703
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/templates/case_entry_fields.md",
+        "mode": "100644",
+        "blob": "edce21c6beb86e3272ac718c2ffc559401311d67",
+        "sha256": "ac94a054502ad3c25ddbc0ac835f45c632b96a7a131fbf1487caa6be4d90256a",
+        "size_bytes": 3785
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/templates/case_entry_fields.md",
+        "mode": "100644",
+        "blob": "edce21c6beb86e3272ac718c2ffc559401311d67",
+        "sha256": "ac94a054502ad3c25ddbc0ac835f45c632b96a7a131fbf1487caa6be4d90256a",
+        "size_bytes": 3785
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/templates/deviations.csv",
+        "mode": "100644",
+        "blob": "ce29515392879915f17524ba9f199783db9c3cbb",
+        "sha256": "cd417913d902fa5bb42ec32678c186bfe3d7b2149357de38ff170d2164204a4b",
+        "size_bytes": 98
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/templates/deviations.csv",
+        "mode": "100644",
+        "blob": "ce29515392879915f17524ba9f199783db9c3cbb",
+        "sha256": "cd417913d902fa5bb42ec32678c186bfe3d7b2149357de38ff170d2164204a4b",
+        "size_bytes": 98
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/templates/enrollment.csv",
+        "mode": "100644",
+        "blob": "bfe8200d4e96aef17e83cab472440097d6d1ac36",
+        "sha256": "a913576c08fc991a6aa4f536c61d37012cd2c8c1d91b649330b8fce3a8084559",
+        "size_bytes": 215
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/templates/enrollment.csv",
+        "mode": "100644",
+        "blob": "bfe8200d4e96aef17e83cab472440097d6d1ac36",
+        "sha256": "a913576c08fc991a6aa4f536c61d37012cd2c8c1d91b649330b8fce3a8084559",
+        "size_bytes": 215
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/templates/record_template.json",
+        "mode": "100644",
+        "blob": "8f3da461054ab8bdd2c9e999d98dfbbb608b1e70",
+        "sha256": "577e60f1ca88692479d840f9c9aeba1ca648ec7971da984d21fca46d0ee6ef59",
+        "size_bytes": 194
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/templates/record_template.json",
+        "mode": "100644",
+        "blob": "8f3da461054ab8bdd2c9e999d98dfbbb608b1e70",
+        "sha256": "577e60f1ca88692479d840f9c9aeba1ca648ec7971da984d21fca46d0ee6ef59",
+        "size_bytes": 194
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/templates/registry_template.json",
+        "mode": "100644",
+        "blob": "27d5dc3321da9bd833b7a351e49b0e31f2215658",
+        "sha256": "66b01790eb43e3de964c8a43f39b9c5afe1197364f43bf4229a3beed4d23c286",
+        "size_bytes": 98
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/templates/registry_template.json",
+        "mode": "100644",
+        "blob": "27d5dc3321da9bd833b7a351e49b0e31f2215658",
+        "sha256": "66b01790eb43e3de964c8a43f39b9c5afe1197364f43bf4229a3beed4d23c286",
+        "size_bytes": 98
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-005/v0.4/validate_m5.py",
+        "mode": "100644",
+        "blob": "8e7a6895b10341a86b099bf2935e9b314741abca",
+        "sha256": "72b0085f387a645b4705b6f5c1cb8ecf73af9efd7797583e41f84d9f10476f3f",
+        "size_bytes": 23393
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-005/v0.4/validate_m5.py",
+        "mode": "100644",
+        "blob": "8e7a6895b10341a86b099bf2935e9b314741abca",
+        "sha256": "72b0085f387a645b4705b6f5c1cb8ecf73af9efd7797583e41f84d9f10476f3f",
+        "size_bytes": 23393
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/M-RIA_M5-E_PREP-02.zip",
+        "mode": "100644",
+        "blob": "d778953a755325a980ebe1bdc27c1b65a2671f3d",
+        "sha256": "f9e3e1186f7856fa60d0275bb23ef629ead0dbd2f9e7be1e2ce5cf59ad47e496",
+        "size_bytes": 306346
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/M-RIA_M5-E_PREP-02.zip",
+        "mode": "100644",
+        "blob": "d778953a755325a980ebe1bdc27c1b65a2671f3d",
+        "sha256": "f9e3e1186f7856fa60d0275bb23ef629ead0dbd2f9e7be1e2ce5cf59ad47e496",
+        "size_bytes": 306346
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/README.md",
+        "mode": "100644",
+        "blob": "08fe9116efc0d7f530ffe91409484711681397c5",
+        "sha256": "981f1a08d430e8893500aaca9e4d425d921194e3db340286efff7441e3ae8f71",
+        "size_bytes": 14809
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/README.md",
+        "mode": "100644",
+        "blob": "08fe9116efc0d7f530ffe91409484711681397c5",
+        "sha256": "981f1a08d430e8893500aaca9e4d425d921194e3db340286efff7441e3ae8f71",
+        "size_bytes": 14809
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/SHA256SUMS.txt",
+        "mode": "100644",
+        "blob": "5afac1212aa26b3095c1f2a2de9911021fc060a5",
+        "sha256": "dcf91b39d99952865d96227fc25dffc65c9c8a94e3c86d93027caf2cd468bc7c",
+        "size_bytes": 766
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/SHA256SUMS.txt",
+        "mode": "100644",
+        "blob": "5afac1212aa26b3095c1f2a2de9911021fc060a5",
+        "sha256": "dcf91b39d99952865d96227fc25dffc65c9c8a94e3c86d93027caf2cd468bc7c",
+        "size_bytes": 766
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/hash_json.py",
+        "mode": "100644",
+        "blob": "b96ea93fe52520d8d6e3575c95e7551efdd3cd08",
+        "sha256": "2364f9af0f255611e6350e1702bed72a13567adb2e5859751b59e676ebe0615e",
+        "size_bytes": 258
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/hash_json.py",
+        "mode": "100644",
+        "blob": "b96ea93fe52520d8d6e3575c95e7551efdd3cd08",
+        "sha256": "2364f9af0f255611e6350e1702bed72a13567adb2e5859751b59e676ebe0615e",
+        "size_bytes": 258
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/joint.py",
+        "mode": "100644",
+        "blob": "18ca2643f46b92219ec46ca032875fdfbf512a21",
+        "sha256": "41e57c7c8a3e6488483e3207337c91a236b04fc0f157be0c9d94ffcbeb12579c",
+        "size_bytes": 16089
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/joint.py",
+        "mode": "100644",
+        "blob": "18ca2643f46b92219ec46ca032875fdfbf512a21",
+        "sha256": "41e57c7c8a3e6488483e3207337c91a236b04fc0f157be0c9d94ffcbeb12579c",
+        "size_bytes": 16089
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/plan_template.json",
+        "mode": "100644",
+        "blob": "c311f117c43c9ade74c6baedd9c881238e058e8e",
+        "sha256": "c3c67ed9dd76d5715d2bd1e4430ab73a1b526b5960dae62b0433fe43c4db4d8e",
+        "size_bytes": 1500
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/plan_template.json",
+        "mode": "100644",
+        "blob": "c311f117c43c9ade74c6baedd9c881238e058e8e",
+        "sha256": "c3c67ed9dd76d5715d2bd1e4430ab73a1b526b5960dae62b0433fe43c4db4d8e",
+        "size_bytes": 1500
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/selection_lock_template.json",
+        "mode": "100644",
+        "blob": "db33415b156c7ad0ca8902aea47b935146935160",
+        "sha256": "6389ecca43d82cef139a4184389fddedab96e872d2458dd3a447b6fa6e4f11c5",
+        "size_bytes": 349
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/selection_lock_template.json",
+        "mode": "100644",
+        "blob": "db33415b156c7ad0ca8902aea47b935146935160",
+        "sha256": "6389ecca43d82cef139a4184389fddedab96e872d2458dd3a447b6fa6e4f11c5",
+        "size_bytes": 349
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/test_results.txt",
+        "mode": "100644",
+        "blob": "f99cc45824da3caca764ede8de4f59d21acfa3aa",
+        "sha256": "6b0a7613e1dc871ae21b9120fe8313e5e7800667b86afc9959f60302b256b0e9",
+        "size_bytes": 907
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/test_results.txt",
+        "mode": "100644",
+        "blob": "f99cc45824da3caca764ede8de4f59d21acfa3aa",
+        "sha256": "6b0a7613e1dc871ae21b9120fe8313e5e7800667b86afc9959f60302b256b0e9",
+        "size_bytes": 907
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/validate_joint.py",
+        "mode": "100644",
+        "blob": "763fd4971050b478dd0ad6a55dda2093813f0c0b",
+        "sha256": "0eb9716fa1238f9ba976bc0368acc585ef45793ab75ad9fb4a491f6985625ffc",
+        "size_bytes": 15394
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/validate_joint.py",
+        "mode": "100644",
+        "blob": "763fd4971050b478dd0ad6a55dda2093813f0c0b",
+        "sha256": "0eb9716fa1238f9ba976bc0368acc585ef45793ab75ad9fb4a491f6985625ffc",
+        "size_bytes": 15394
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-006/v0.2/联合启动与发布审议表.md",
+        "mode": "100644",
+        "blob": "e8cc31bc04dc3809c1a14573c69b5e812753ef9b",
+        "sha256": "f03071b0206eb711aee487e6df751923238404eaefdfec54d97f98648de068fc",
+        "size_bytes": 3578
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/IRRM/proposals/RP-006/v0.2/联合启动与发布审议表.md",
+        "mode": "100644",
+        "blob": "e8cc31bc04dc3809c1a14573c69b5e812753ef9b",
+        "sha256": "f03071b0206eb711aee487e6df751923238404eaefdfec54d97f98648de068fc",
+        "size_bytes": 3578
+      },
+      "registration": "governance/structure-migration-stage3.json",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-007/v0.3/M-RIA-RP-007-v0.3-JR01(1).zip",
+        "mode": "100644",
+        "blob": "b17e62f5439aa4b7d1f7079fe1b198b039c7016f",
+        "sha256": "8e851ef3ae6af0a44a03a19c0688e223389ff613c8dbdc7b534b966b6d63f55f",
+        "size_bytes": 112183
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/proposals/RP-007/v0.3/M-RIA-RP-007-v0.3-JR01(1).zip",
+        "mode": "100644",
+        "blob": "b17e62f5439aa4b7d1f7079fe1b198b039c7016f",
+        "sha256": "8e851ef3ae6af0a44a03a19c0688e223389ff613c8dbdc7b534b966b6d63f55f",
+        "size_bytes": 112183
+      },
+      "registration": "governance/structure-migration-stage2.csv",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-007/v0.3/M-RIA-RP-007-v0.3-errata-JR01.zip",
+        "mode": "100644",
+        "blob": "ec2fb8cc76bad659e6de47e5f16b1ed1da6e4075",
+        "sha256": "b19d300e3d6b90568d19c107a9fcbdf423b1ad4c8f78ad598017d72fbde9e155",
+        "size_bytes": 134985
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/proposals/RP-007/v0.3/M-RIA-RP-007-v0.3-errata-JR01.zip",
+        "mode": "100644",
+        "blob": "ec2fb8cc76bad659e6de47e5f16b1ed1da6e4075",
+        "sha256": "b19d300e3d6b90568d19c107a9fcbdf423b1ad4c8f78ad598017d72fbde9e155",
+        "size_bytes": 134985
+      },
+      "registration": "governance/structure-migration-stage2.csv",
+      "transition": "exact_bytes"
+    },
+    {
+      "historical": {
+        "commit": "610536d8578036145b2a926a2188e5eca8797b2b",
+        "path": "proposals/RP-007/v0.3/README.md",
+        "mode": "100644",
+        "blob": "43c91d176da22d52361a3d37ad21828ba0372222",
+        "sha256": "03a36a0a250ec4cd084badacd0a4ad652249e75b7972c445c4edd42321c1479c",
+        "size_bytes": 1054
+      },
+      "current": {
+        "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+        "path": "research/JIRRM/proposals/RP-007/v0.3/README.md",
+        "mode": "100644",
+        "blob": "55fa6d7ec5797a018326debe53b97aff55a54a5c",
+        "sha256": "4b12e772c03129c02c523bb5029f51106c14eafb5f388a94eecca0e91fdcb6fa",
+        "size_bytes": 1023
+      },
+      "registration": "governance/structure-migration-stage2.csv",
+      "transition": "registered_link_only"
+    }
+  ],
+  "shared_sources": [
+    {
+      "commit": "0612dd7b8b3f820ead9b2db212092ed297c755eb",
+      "path": "engineering/autonomous_admission.py",
+      "mode": "100644",
+      "blob": "dce20304f8c8376183d32a2df8ca88e82f67b3ed",
+      "sha256": "47cdc4d014c615d81076b9ac64d6a71caf1470e20b440bf5147e839167204474",
+      "size_bytes": 10821
+    },
+    {
+      "commit": "fc1c6e6cc68625f0ae7f9e29de25a17e8fa29b57",
+      "path": "engineering/autonomous_research.py",
+      "mode": "100644",
+      "blob": "66e96dd846265f457631dd4a86923cbbf617e087",
+      "sha256": "8d3b4b1b63c81c53c61ccfcfc34aabb522ed65bb7c43821969d08dd3c7026a40",
+      "size_bytes": 23088
+    }
+  ]
+}
