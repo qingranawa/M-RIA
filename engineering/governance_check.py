@@ -1468,9 +1468,12 @@ def _prospective_path_repair_history_monotone(root, latest, chain):
         if touched != scope.keys() or not _reviewed_entry_edit_matches(
                 _gate_tree(root,edge[1]),_gate_tree(root,sha),touched,scope):
             return False
-        public_edges = _gate_git(root,'rev-list','--first-parent','--parents','--max-count=101',
+        # A persisted registration must not expire because ordinary public
+        # work accumulates. Its event history is bounded above; ancestry
+        # itself must be checked without an unrelated-commit count limit.
+        public_edges = _gate_git(root,'rev-list','--first-parent','--parents',
                                   f'{PROSPECTIVE_STAGE3_ANCHOR}..{latest}').decode('ascii').splitlines()
-        if len(public_edges)>100 or not any(
+        if not any(
                 (row[0]==sha or len(row)==3 and row[1:]==[edge[1],sha])
                 for row in (line.split() for line in public_edges)):
             return False

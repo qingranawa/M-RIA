@@ -3788,6 +3788,13 @@ class JirrmRouteTest(unittest.TestCase):
             legal,legal_trial=self.event(legacy,fresh,'main','IRRM/dev')
             self.assertTrue(g._prospective_non_governance_pr_matches(self.root,legal,legal_trial,self.repo['full_name']))
             self.assertEqual(len(g._prospective_approved_chain(self.root,returned)),5)
+            # Unrelated public history must not expire an immutable
+            # registration after 100 ordinary commits. The path-specific
+            # history limit still protects actual registry changes.
+            later=returned
+            for i in range(105):
+                later=self.change(later,self.OTHER,f'ordinary independent change {i}')
+            self.assertEqual(len(g._prospective_approved_chain(self.root,later)),5)
             # A source-side copy of the exact reviewed pair followed by
             # a true merge is not its actual public registration commit.
             copied=self.change(p3,registry,field(moved+third))
