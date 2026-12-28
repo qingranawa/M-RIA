@@ -2,7 +2,7 @@
 
 工程工具使用 Python 3.10 及以上版本，冻结工具仅依赖标准库。原始程序及归档作为参考实现和审议证据保存。新增工程入口与验收代码位于冻结目录之外，计算规则以参考引擎为准。
 
-相关文档：[M4 参考引擎](../proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md)、[M5 试评工具](../proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md) 和 [RP-006 联合工具](../proposals/RP-006/v0.2/README.md)。
+相关文档：[M4 参考引擎](../research/IRRM/proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_review.md)、[M5 试评工具](../research/IRRM/proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_review.md) 和 [RP-006 联合工具](../research/IRRM/proposals/RP-006/v0.2/README.md)。
 
 事实与配置经人工核验后，由 M4 引擎完成测量和 G1 计算。M5 负责试评及报告，联合工具依据 M5 归档完成后续研究与验证。实际身份、授权、运行时间和数据隔离须独立核验。历史记录按原版本重放。
 
