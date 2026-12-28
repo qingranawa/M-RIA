@@ -3744,6 +3744,35 @@ class JirrmRouteTest(unittest.TestCase):
             self.assertEqual(len(g._prospective_approved_chain(self.root,final)),5)
             self.assertTrue(match(p3,final))
             self.assertFalse(match(p2,final))
+            # A post-stage3 module can retain an already archived
+            # predecessor that main has not archived. The new append follows
+            # this exact old row; any unrelated field or old-row edit fails.
+            local=copy.deepcopy(moved)
+            local_tree=g._gate_tree(self.root,p3).copy()
+            public_tree=g._gate_tree(self.root,p3)
+            for r in local:
+                if r['id']=='R-IRRM-001':
+                    root=g._proposal_roots(r['id'],r['series'])[1]
+                    r['previous_versions'][0]['path']=(root/'v0.1').as_posix()
+                    local_tree[(root/'v0.1').as_posix()]=('040000','tree','0'*40)
+            local_new=copy.deepcopy(third)
+            prior=[r for r in local if r['id']=='R-IRRM-001'][-1]
+            local_new[0]['previous_versions']=[*prior['previous_versions'],
+                {'version':prior['version'],'path':prior['path']}]
+            old_payload={'proposals':['module-history'],'prospective_proposals':local}
+            pub_payload={'proposals':['public-history'],'prospective_proposals':moved+third}
+            result={'proposals':['module-history'],'prospective_proposals':local+local_new}
+            self.assertTrue(g._p0_prospective_sync_payload(old_payload,pub_payload,result,local_tree,public_tree))
+            for mutate in (
+                lambda r:r.update(proposals=['public-history']),
+                lambda r:r['prospective_proposals'][0].update(status='changed'),
+                lambda r:r['prospective_proposals'][7].update(activation_status='started'),
+                lambda r:r['prospective_proposals'][7]['previous_versions'][0].update(path=third[0]['previous_versions'][0]['path']),
+                lambda r:r['prospective_proposals'][8].update(proposal_sha256='2'*64),
+                lambda r:r['prospective_proposals'].pop(),
+            ):
+                bad=copy.deepcopy(result); mutate(bad)
+                self.assertFalse(g._p0_prospective_sync_payload(old_payload,pub_payload,bad,local_tree,public_tree))
             for rows in (
                 [*moved, *third[::-1]],
                 [*moved, *third[:-1]],
