@@ -3212,7 +3212,7 @@ class Stage3BranchSyncPolicyTest(unittest.TestCase):
         self.upstream = '5'*40
         self.head = '6'*40
         self.merge = '7'*40
-        self.route = ('IRRM/stage3-public-sync','IRRM/dev')
+        self.route = ('CORE/stage3-public-sync','CORE/dev')
         self.pr = {'number': 217, 'state':'open','draft':False,
                    'head':{'ref':self.route[0],'sha':self.head},
                    'base':{'ref':self.route[1],'sha':self.base}}
@@ -3246,7 +3246,9 @@ class Stage3BranchSyncPolicyTest(unittest.TestCase):
             return (' '.join(self.parents[args[-1]])+'\n').encode('ascii')
         with patch.object(g,'STAGE3_SYNC_ANCHOR',self.anchor), \
              patch.object(g,'STAGE3_SYNC_PUBLIC_DIGEST',g._jirrm_bootstrap_digest(self.public)), \
-             patch.object(g,'STAGE3_SYNC_RULES',{self.route:lock}), \
+             patch.object(g,'STAGE3_SYNC_RULES',{(g.STAGE3_SYNC_REPAIRS[self.route][0] if
+                                              self.route in g.STAGE3_SYNC_REPAIRS
+                                              else self.route):lock}), \
              patch.object(g,'_gate_git',side_effect=fake_git), \
              patch.object(g,'_gate_tree',side_effect=lambda root,ref:self.trees[ref]), \
              patch.object(g,'same_repository_pr',return_value=True), \
@@ -3280,6 +3282,83 @@ class Stage3BranchSyncPolicyTest(unittest.TestCase):
         self.parents[self.latest]=[self.latest,self.anchor,self.policy]
         self.pr['base']['sha']='0'*40
         self.assertEqual(self.run_proof(),[])
+
+    def test_facility_repair_uses_only_new_exact_policy_and_no_legacy_fallback(self):
+        old = ('research-validation/stage3-public-sync','research-validation/dev')
+        repair = ('research-validation/stage3-public-sync-repair','research-validation/dev')
+        self.assertFalse(g._research_validation_legacy_route(*old))
+        self.assertFalse(g._research_validation_legacy_route(*repair))
+        self.assertTrue(g._research_validation_legacy_route('research-validation/ordinary','research-validation/dev'))
+        self.assertTrue(g._research_validation_legacy_route('main','research-validation/dev'))
+        self.assertFalse(g._research_validation_legacy_route('CORE/task','CORE/dev'))
+        self.route = repair
+        self.pr['head']['ref'], self.pr['base']['ref'] = repair
+        with patch.object(g,'STAGE3_SYNC_REPAIR_ANCHOR',self.anchor), \
+             patch.object(g,'STAGE3_SYNC_REPAIRS',{repair:(old,
+                 '403fef192b0c7db24edbfdbec6ff8c6c4ab201c4',self.data_lock)}):
+            self.assertEqual(self.run_proof(),sorted(self.scope))
+            with patch.object(g,'STAGE3_SYNC_REPAIRS',{repair:(old,'403fef192b0c7db24edbfdbec6ff8c6c4ab201c4','0'*64)}):
+                self.assertEqual(self.run_proof(),[])
+            self.pr['head']['sha']='403fef192b0c7db24edbfdbec6ff8c6c4ab201c4'
+            self.assertEqual(self.run_proof(),[])
+            self.pr['head']['sha']=self.head
+            self.pr['head']['ref']=old[0]
+            self.assertEqual(self.run_proof(),[])
+        self.pr['head']['ref']=repair[0]
+        self.assertEqual(self.run_proof(),[])  # Correct data, but no effective repair policy.
+        proof={'pr':224,'state':'open','changed':self.scope,'same_repository':True}
+        self.assertFalse(g.valid_branch_path(*old,**proof,stage3_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(*repair,**proof))
+        self.assertTrue(g.valid_branch_path(*repair,**proof,stage3_sync_verified=True))
+
+    def test_each_failed_route_is_revoked_and_uses_its_own_repair_lock(self):
+        for replacement,(old,failed,digest) in g.STAGE3_SYNC_REPAIRS.items():
+            self.assertIn(old,g.STAGE3_SYNC_REVOKED_ROUTES)
+            self.assertIn(failed,g.STAGE3_SYNC_REVOKED_HEADS)
+            self.assertNotEqual(old,replacement)
+            self.assertEqual(old[1],replacement[1])
+            self.route = replacement
+            self.pr['head']['ref'],self.pr['base']['ref']=replacement
+            with patch.object(g,'STAGE3_SYNC_REPAIR_ANCHOR',self.anchor), \
+                 patch.object(g,'STAGE3_SYNC_REPAIRS',{replacement:(old,failed,self.data_lock)}):
+                self.assertEqual(self.run_proof(),sorted(self.scope))
+                self.pr['head']['sha']=failed
+                self.assertEqual(self.run_proof(),[])
+                self.pr['head']['sha']=self.head
+                self.pr['head']['ref']=old[0]
+                self.assertEqual(self.run_proof(),[])
+                self.pr['head']['ref']=replacement[0]
+                with patch.object(g,'STAGE3_SYNC_REPAIRS',{replacement:(old,failed,'0'*64)}):
+                    self.assertEqual(self.run_proof(),[])
+
+    def test_facility_cli_keeps_verified_stage3_scope_without_legacy_overwrite(self):
+        # Dispatch-only fixture: independently proven scopes enter the real
+        # CLI routing and final branch gate; no legacy proof may overwrite it.
+        import contextlib, io
+        route=('research-validation/stage3-public-sync-repair','research-validation/dev')
+        self.pr['head']['ref'],self.pr['base']['ref']=route
+        scope={'research/IRRM/unique.md'}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); event_path=root/'event.json'
+            event_path.write_text(json.dumps(self.event),encoding='utf-8')
+            env=dict(GITHUB_EVENT_NAME='pull_request',GITHUB_REPOSITORY='qingranawa/M-RIA',
+                     GITHUB_HEAD_REF=route[0],GITHUB_BASE_REF=route[1],
+                     GITHUB_EVENT_PATH=str(event_path),GITHUB_SHA=self.merge)
+            with patch.object(sys,'argv',['governance_check']),patch.dict(os.environ,env), \
+                 patch.object(g,'ROOT',root),patch.object(g,'same_repository_pr',return_value=True), \
+                 patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'research/IRRM/unique.md\x00',b'')), \
+                 patch.object(g,'_checked_out_pr_changes',return_value=(self.base,self.head,self.merge,self.base,scope,scope)), \
+                 patch.object(g,'_stage3_branch_sync_paths',return_value=sorted(scope)) as proof, \
+                 patch.object(g,'_prospective_non_governance_pr_matches',return_value=True), \
+                 patch.object(g,'_research_validation_pr_paths',return_value=[]) as legacy, \
+                 patch.object(g,'load_registry',return_value={}),patch.object(g,'check_registry',return_value=[]), \
+                 patch.object(g,'_gate_tree',return_value={}),patch.object(g,'_stage3_tree_errors',return_value=[]), \
+                 patch.object(g,'_historical_markdown_context',return_value=None),contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(g.main())
+                legacy.assert_not_called()
+                proof.return_value=[]  # Failed exact proof cannot fall through.
+                self.assertTrue(g.main())
+                legacy.assert_not_called()
 
     def test_reject_nonexact_trial_old_roots_and_policy_drift(self):
         self.trees[self.merge]=self.source|{'extra.md':('100644','blob','f'*40)}
