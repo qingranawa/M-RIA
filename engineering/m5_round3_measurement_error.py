@@ -13,7 +13,7 @@ except ImportError:
     import m5_round3 as r3
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / 'modules/IRRM/research/M5-Round3'
+PACK = ROOT / 'research/IRRM/stages/M5/M5-Round3'
 DEFAULT_OUT = PACK / '测量误差实验'
 
 def _source_docs(case):

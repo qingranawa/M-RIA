@@ -6,7 +6,7 @@ import unittest
 from engineering.m5_round2 import read_json
 from engineering.m5_round21 import audit, prepare_handoff
 
-BASE = Path(__file__).resolve().parents[1] / 'modules/IRRM/research/M5-Round2'
+BASE = Path(__file__).resolve().parents[1] / 'research/IRRM/stages/M5/M5-Round2'
 HERE = BASE / 'Round2.1'
 
 
