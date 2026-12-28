@@ -11,15 +11,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = ROOT / 'proposals/RP-004/v0.3/baseline'
-ADAPTER = ROOT / 'proposals/RP-005/v0.4/portable_regression.py'
+BASE = ROOT / 'research/IRRM/proposals/RP-004/v0.3/baseline'
+ADAPTER = ROOT / 'research/IRRM/proposals/RP-005/v0.4/portable_regression.py'
 SPECS = {
     'M1': (BASE / 'M-RIA-RP-001_Rev.3_G1_validation.py', BASE / 'M-RIA-RP-001_Rev.3_G1_test_results.txt'),
     'M2': (BASE / 'M-RIA-RP-002_v0.2_M2_validation.py', BASE / 'M-RIA-RP-002_v0.2_M2_test_results.txt'),
     'M3': (BASE / 'M-RIA-RP-003_v0.2_M3_validation.py', BASE / 'M-RIA-RP-003_v0.2_M3_test_results.txt'),
-    'M4': (ROOT / 'proposals/RP-004/v0.3/validate.py', ROOT / 'proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_test_results.txt'),
-    'M5-P': (ROOT / 'proposals/RP-005/v0.4/validate_m5.py', ROOT / 'proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_test_results.txt'),
-    'RP-006': (ROOT / 'proposals/RP-006/v0.2/validate_joint.py', ROOT / 'proposals/RP-006/v0.2/test_results.txt'),
+    'M4': (ROOT / 'research/IRRM/proposals/RP-004/v0.3/validate.py', ROOT / 'research/IRRM/proposals/RP-004/v0.3/M-RIA-RP-004_v0.3_M4_test_results.txt'),
+    'M5-P': (ROOT / 'research/IRRM/proposals/RP-005/v0.4/validate_m5.py', ROOT / 'research/IRRM/proposals/RP-005/v0.4/M-RIA-RP-005_v0.4_M5_test_results.txt'),
+    'RP-006': (ROOT / 'research/IRRM/proposals/RP-006/v0.2/validate_joint.py', ROOT / 'research/IRRM/proposals/RP-006/v0.2/test_results.txt'),
 }
 ORDER = ['M1', 'M2', 'M3', 'M4', 'M5-P', 'PREP-02', 'RP-006']
 
@@ -30,7 +30,7 @@ def digest(data):
 
 def snapshot():
     result = {}
-    for directory in ('archives', 'proposals', 'research', 'reviews', 'standards'):
+    for directory in ('archives', 'research', 'governance', 'results'):
         for path in (ROOT / directory).rglob('*'):
             if path.is_symlink():
                 raise ValueError('历史目录含符号链接：' + str(path))
@@ -99,7 +99,7 @@ def main():
     parser.add_argument('--out', required=True, type=Path, help='必须不存在的证据目录')
     args = parser.parse_args()
     out = args.out.resolve()
-    if any(out == ROOT / d or out.is_relative_to(ROOT / d) for d in ('archives', 'proposals', 'research', 'reviews', 'standards')):
+    if any(out == ROOT / d or out.is_relative_to(ROOT / d) for d in ('archives', 'research', 'governance', 'results')):
         raise ValueError('证据目录不能位于历史材料中')
     out.mkdir(parents=True, exist_ok=False)
     env = {**os.environ, 'PYTHONOPTIMIZE': '0', 'PYTHONIOENCODING': 'utf-8', 'PYTHONDONTWRITEBYTECODE': '1'}

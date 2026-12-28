@@ -82,7 +82,7 @@ class OrderDesignTest(unittest.TestCase):
         raw = subprocess.check_output([sys.executable, "-B", "-c", """
 import json, runpy
 
-assign = runpy.run_path('proposals/RP-005/v0.4/pilot.py')['assignments']
+assign = runpy.run_path('research/IRRM/proposals/RP-005/v0.4/pilot.py')['assignments']
 out = []
 for n in (1, 2, 3, 10, 11):
     for m in (3, 4, 5, 6):

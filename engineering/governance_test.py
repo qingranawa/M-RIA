@@ -13,12 +13,22 @@ from unittest.mock import patch
 from engineering import governance_check as g
 
 
+# The legacy fixtures test historical semantics even after governance/integration
+# moves their live authority. Pin the independently verified pre-migration tree,
+# rather than quietly replacing old-path cases with new-path cases.
+_LEGACY_FIXTURE_SOURCE = '7ea838df9e59918dd9223bcfff769af8d5b1cf28'
+
+
 def _copy_legacy_fixture(root):
-    # Defect fixtures exercise historical module/registry rules independently of navigation stubs.
-    for folder in ('docs','modules','proposals','reviews','standards'):
-        shutil.copytree(g.ROOT / folder, root / folder)
+    import io
+    import tarfile
+    payload = g._gate_git(g.ROOT, 'archive', '--format=tar', _LEGACY_FIXTURE_SOURCE,
+                          'docs', 'modules', 'proposals', 'reviews', 'standards')
+    with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+        archive.extractall(root, filter='data')
     for name in ('series.md', 'proposals.md'):
-        shutil.copyfile(g.governance_document(g.ROOT, name), root / 'docs/governance' / name)
+        (root / 'docs/governance' / name).write_bytes(
+            g._gate_git(g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/{name}'))
 
 
 def _legacy_module_indexes(data):
@@ -28,6 +38,11 @@ def _legacy_module_indexes(data):
         module['index'] = ('modules/IRRM/extensions/JIRRM/README.md' if owner == 'JR'
                            else f'modules/{owner}/README.md')
     return selected
+
+
+def _legacy_fixture_registry():
+    return _legacy_module_indexes(json.loads(g._gate_git(
+        g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/governance_registry.json')))
 
 
 class GovernanceTest(unittest.TestCase):
@@ -41,7 +56,7 @@ class GovernanceTest(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_new_g2_proposal_number_is_valid(self):
-        data = copy.deepcopy(self.data)
+        data = _legacy_fixture_registry()
         data['proposals'].append({'id': 'R-G2-001', 'series': 'G2', 'status': 'pending_archive'})
         with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
             root = Path(tmp)
@@ -142,6 +157,27 @@ class GovernanceTest(unittest.TestCase):
         self.assertFalse(g.valid_branch_path('CORE/dev', 'main', changed=entries))
         self.assertFalse(g.valid_branch_path('ci/identity', 'main', pr=901, state='open',
                                              same_repository=True, changed=['.mailmap']))
+
+    def test_agents_identity_is_one_exact_signed_full_route(self):
+        path = 'AGENTS.md'
+        self.assertEqual(g.REVIEWED_AGENTS_IDENTITY_BLOBS,
+                         {path: (None, 'd712420e42f5b04ae0e6d89c99f16ab162cebfdb')})
+        self.assertNotIn(path, g.GOVERNANCE_INTEGRATION_FILES)
+        self.assertNotIn(path, g.GOVERNANCE_DOCUMENTATION_FILES)
+        proof = dict(pr=300, state='open', same_repository=True, reviewed_entries_verified=True)
+        self.assertTrue(g.valid_branch_path('governance/integration', 'main', changed=[path], **proof))
+        for head, base in (('CORE/dev', 'governance/integration'),
+                           ('CORE/identity', 'main'), ('ci/identity', 'main'),
+                           ('release/v9.9.9', 'main')):
+            self.assertFalse(g.valid_branch_path(head, base, changed=[path], **proof))
+        self.assertTrue(g.valid_branch_path('main', 'CORE/dev', changed=[path], **proof))
+        for variant in ([path, 'engineering/governance_check.py'], [path, 'CONTRIBUTING.md'],
+                        [path + '.bak'], ['docs/' + path]):
+            self.assertFalse(g.valid_branch_path('governance/integration', 'main', changed=variant, **proof))
+        for wrong in ({'same_repository': False}, {'state': 'closed'}, {'pr': 0},
+                      {'reviewed_entries_verified': False}):
+            self.assertFalse(g.valid_branch_path('governance/integration', 'main', changed=[path],
+                                                 **(proof | wrong)))
 
     def test_documentation_index_is_exact_governance_path(self):
         doc = 'docs/README.md'
@@ -367,7 +403,7 @@ class DefectReproduction(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(dir=g.ROOT)
         self.root = Path(self.tmp.name)
         _copy_legacy_fixture(self.root)
-        self.data = _legacy_module_indexes(g.load_registry())
+        self.data = _legacy_fixture_registry()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -1924,6 +1960,85 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
         trees['head'].pop(path)
         self.assertFalse(result())
 
+    def test_agents_identity_trusted_gate_requires_exact_blob_and_verified_signature(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        self.write(doc, '# Synthetic agent identity instructions\n')
+        self.commit()
+        scope = {doc: (None, self.git('rev-parse', 'HEAD:' + doc))}
+        self.bind()
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+            result = self.evaluate()
+            self.assertEqual((result['lane'], result['verified_commits']), ('full', 1), result)
+            self.assertEqual(self.evaluate(read_commit=lambda sha: {
+                'sha': sha, 'commit': {'verification': {'verified': False, 'reason': 'unsigned'}}
+            })['lane'], 'blocked')
+            self.assertEqual(self.evaluate(read_commit=None)['lane'], 'blocked')
+            self.git('checkout', '-q', '--detach', self.merge)
+            with patch.dict('os.environ', {'GITHUB_SHA': self.merge}):
+                self.assertTrue(g._verified_full_only_entry_merge(self.root, self.event, [doc]))
+                self.event['pull_request']['draft'] = True
+                self.assertFalse(g._verified_full_only_entry_merge(self.root, self.event, [doc]))
+                self.event['pull_request']['draft'] = False
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', {doc: (None, 'a' * 40)}):
+            self.assertEqual(self.evaluate()['lane'], 'blocked')
+
+    def test_agents_identity_rejects_nonplain_extra_parent_and_withdrawn_history(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        for variant in ('mode', 'extra', 'multi', 'withdrawn'):
+            with self.subTest(variant=variant):
+                fixture = GovernanceDocumentationGateTest()
+                fixture.setUp()
+                self.addCleanup(fixture.doCleanups)
+                fixture.write(doc, '# Synthetic agent instructions\n')
+                fixture.commit()
+                scope = {doc: (None, fixture.git('rev-parse', 'HEAD:' + doc))}
+                if variant == 'mode':
+                    fixture.git('config', 'core.filemode', 'false')
+                    fixture.git('update-index', '--chmod=+x', doc)
+                    fixture.git('commit', '-qm', 'fixture mode')
+                elif variant == 'extra':
+                    fixture.write(fixture.FROZEN, '# Unapproved frozen change\n')
+                    fixture.commit()
+                elif variant == 'multi':
+                    fixture.git('commit', '--allow-empty', '-qm', 'fixture extra commit')
+                else:
+                    fixture.git('rm', doc)
+                    fixture.write(fixture.DOC, '# Ordinary doc change after withdrawal\n')
+                    fixture.commit()
+                fixture.bind()
+                with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+                    self.assertEqual(fixture.evaluate()['lane'], 'blocked')
+                    if variant == 'withdrawn':
+                        common, _, _ = g._trial_merge_changes(fixture.root, fixture.base, fixture.head, fixture.merge)
+                        self.assertTrue(g._source_history_touches_paths(
+                            fixture.root, common, fixture.head, scope))
+
+    def test_agents_identity_consumed_history_cannot_reopen_after_removal(self):
+        from unittest.mock import patch
+        doc = 'AGENTS.md'
+        self.write(doc, '# Synthetic agent identity instructions\n')
+        self.commit()
+        scope = {doc: (None, self.git('rev-parse', 'HEAD:' + doc))}
+        self.bind()
+        old_tree = self.git('rev-parse', self.base + '^{tree}')
+        new_tree = self.git('rev-parse', self.head + '^{tree}')
+        def commit(tree, *parents):
+            return self.git('commit-tree', tree, *[word for parent in parents for word in ('-p', parent)],
+                            '-m', 'fixture history')
+        def verify(target):
+            head = commit(new_tree, target)
+            trial = commit(new_tree, target, head)
+            common, declared, applied = g._trial_merge_changes(self.root, target, head, trial)
+            return g._matches_full_only_governance_entries(
+                self.root, target, head, trial, common, declared, applied)
+        with patch.object(g, 'REVIEWED_AGENTS_IDENTITY_BLOBS', scope):
+            self.assertTrue(verify(self.base))
+            removed = commit(old_tree, self.merge)
+            self.assertFalse(verify(removed))
+            self.assertFalse(verify(commit(old_tree, self.base, self.merge)))
+
     def test_new_governance_actual_nonplain_document_blocks_instead_of_falling_back(self):
         doc = 'docs/governance/research-validation.md'
         self.write(doc, '# 新规划\n')
@@ -2800,7 +2915,7 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _copy_legacy_fixture(root)
-            data = _legacy_module_indexes(g.load_registry())
+            data = _legacy_fixture_registry()
             ident = 'R-G2-001'
             legacy = root/'modules/G2/research/proposals'/ident
             canonical = root/'research/G2/proposals'/ident
@@ -2836,6 +2951,68 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         for extra in (dict(same_repository=False), dict(pr=True), dict(state='closed'),
                       dict(directory_migration_verified=False), dict(changed=[])):
             self.assertFalse(g.valid_branch_path('governance/integration','main', **(proof | extra)))
+
+    def test_phase2_migrated_historical_proposal_and_exact_predecessor_roots(self):
+        with tempfile.TemporaryDirectory(dir=g.ROOT) as tmp:
+            root = Path(tmp)
+            _copy_legacy_fixture(root)
+            data = _legacy_fixture_registry()
+            record = next(row for row in data['proposals'] if row['id'] == 'RP-007')
+            old = root / 'proposals/RP-007'
+            new = root / 'research/JIRRM/proposals/RP-007'
+            new.parent.mkdir(parents=True)
+            old.rename(new)
+            record['path'] = 'research/JIRRM/proposals/RP-007/v0.3'
+            self.assertEqual(g.check_registry(data, root), [])
+            shutil.copytree(new, old)
+            self.assertIn('历史提案权威目录重复: RP-007', g.check_registry(data, root))
+            shutil.rmtree(old)
+            for ident, owner in (('R-JR02-001', 'JR'), ('R-RICM-001', 'RICM')):
+                proposal = next(row for row in data['proposals'] if row['id'] == ident)
+                legacy, canonical = g._proposal_roots(ident, owner)
+                (root/canonical).parent.mkdir(parents=True, exist_ok=True)
+                (root/legacy).rename(root/canonical)
+                proposal['path'] = (canonical/'v0.1').as_posix()
+                for candidate in data['prospective_proposals']:
+                    if candidate['id'] == ident:
+                        for predecessor in candidate['previous_versions']:
+                            if predecessor['version'] == 'v0.1':
+                                predecessor['path'] = (canonical/'v0.1').as_posix()
+            self.assertEqual(g.check_new_proposals(data, root), [])
+            # Wrong historical root, or promoting an unarchived historical
+            # predecessor to the new authority, is not an exact migration.
+            candidate = next(row for row in data['prospective_proposals'] if row['id'] == 'R-JR02-001')
+            present, absent = candidate['previous_versions']
+            present['path'] = g._proposal_roots('R-JR02-001','JR')[0].joinpath('v0.1').as_posix()
+            self.assertTrue(any('前瞻候选历史映射无效' in e for e in g.check_new_proposals(data, root)))
+            present['path'] = g._proposal_roots('R-JR02-001','JR')[1].joinpath('v0.1').as_posix()
+            absent['path'] = g._proposal_roots('R-JR02-001','JR')[1].joinpath('v0.2').as_posix()
+            self.assertTrue(any('前瞻候选历史映射无效' in e for e in g.check_new_proposals(data, root)))
+
+    def test_phase2_uses_separately_pinned_proof_and_never_activates_empty_placeholder(self):
+        first, first_delta, second, second_delta = '1'*40, '2'*64, '3'*40, '4'*64
+        args = ('root', 'base', 'head', 'merge', 'common', {'x'}, {'x'})
+        with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', first), \
+             patch.object(g, 'DIRECTORY_MIGRATION_DELTA', first_delta), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', second), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', second_delta), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA', ''), \
+             patch.object(g, '_directory_migration_matches', side_effect=lambda *a, **kw: kw == {'anchor': second, 'digest': second_delta}) as proof:
+            self.assertTrue(g._directory_migration_admitted(*args))
+            self.assertEqual(proof.call_count, 2)
+            self.assertTrue(g._directory_migration_policy_parent('base', ['base', second, 'policy']))
+            self.assertTrue(g._directory_migration_policy_parent('base', ['base', first, 'old-policy']))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', '0'*40, 'policy']))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', second]))
+        with patch.object(g, 'DIRECTORY_MIGRATION_ANCHOR', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_ANCHOR', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE2_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_DELTA', ''), \
+             patch.object(g, 'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA', ''):
+            self.assertFalse(g._directory_migration_admitted(*args))
+            self.assertFalse(g._directory_migration_policy_parent('base', ['base', '', 'policy']))
 
     def test_exact_anchored_proof_pins_full_tree_and_rejects_replay(self):
         from engineering.baseline_anchor import SOURCE
@@ -2873,6 +3050,381 @@ class DirectoryMigrationPolicyTest(unittest.TestCase):
         parent_rows[base] = [base,anchor]
         self.assertFalse(run())
 
+
+
+class Stage3DirectoryMigrationPolicyTest(unittest.TestCase):
+    def setUp(self):
+        from engineering.baseline_anchor import SOURCE
+        self.source = SOURCE
+        self.anchor = '1'*40
+        self.policy = '2'*40
+        self.base = '3'*40
+        self.head = '4'*40
+        self.merge = '5'*40
+        self.frozen = {f'proposals/RP-001/frozen-{i}.md': ('100644','blob', f'{i+100:040x}')
+                       for i in range(331)}
+        self.entries = [
+            {'old_path': p, 'new_path': 'research/IRRM/'+p,
+             'mode': obj[0], 'git_blob': obj[2], 'sha256': hashlib.sha256(p.encode()).hexdigest()}
+            for p,obj in self.frozen.items()]
+        self.raw = json.dumps({'schema': 'm-ria-frozen-path-migration-1',
+                               'source_commit': self.source,
+                               'pre_migration_main': self.anchor,
+                               'entries': self.entries}).encode('utf8')
+        self.registry_raw = json.dumps({'source_commit': self.source, 'entries': [
+            {'path': row['old_path'], 'sha256': row['sha256']} for row in self.entries]}).encode()
+        self.roots = {p: ('040000','tree','a'*40) for p in g.STAGE3_ROOTS}
+        registry = {'engineering/baseline_registry.json': ('100644','blob','b'*40)}
+        self.before = self.frozen | registry | {
+            p: ('100644','blob','c'*40) for p in g.DIRECTORY_MIGRATION_POLICY_FILES
+        }
+        self.old = self.before | {p: ('100644','blob','d'*40)
+                                  for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        self.after = self.roots | registry | {
+            p: self.before[p] for p in g.DIRECTORY_MIGRATION_POLICY_FILES
+        } | {r['new_path']: self.frozen[r['old_path']] for r in self.entries} | {
+            g.STAGE3_MAP: ('100644','blob','e'*40)
+        }
+        self.trees = {self.source: self.frozen, self.anchor: self.old,
+                      self.base: self.before,self.head: self.after,self.merge: self.after}
+        self.parents = {self.base: [self.base,self.anchor,self.policy],
+                        self.policy: [self.policy,self.anchor],
+                        self.head: [self.head,self.base]}
+        self.scope = {p for p in self.before.keys()|self.after.keys()
+                      if self.before.get(p)!=self.after.get(p) and
+                      (self.before.get(p) or self.after.get(p))[1]!='tree'}
+
+    def run_admission(self, *, digest=None):
+        def git(root,*args):
+            if args[:2]==('cat-file','blob'):
+                return self.registry_raw if args[-1]=='b'*40 else self.raw
+            return (' '.join(self.parents[args[-1]])+'\n').encode()
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_ANCHOR',self.anchor), \
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_ANCHOR',self.anchor), \
+             patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA',digest or
+                          g.directory_migration_digest(self.before,self.after)), \
+             patch.object(g,'STAGE3_MAP_SHA256',hashlib.sha256(self.raw).hexdigest()), \
+             patch('engineering.baseline_check.EXPECTED_REGISTRY_SHA256',
+                   hashlib.sha256(self.registry_raw).hexdigest()), \
+             patch.object(g,'_gate_tree',side_effect=lambda root, sha: self.trees[sha]), \
+             patch.object(g,'_gate_git',side_effect=git):
+            return g._stage3_migration_matches(None,self.base,self.head,self.merge,
+                                              self.base,self.scope,self.scope)
+
+    def test_exact_leaf_delta_and_frozen_objects(self):
+        self.assertTrue(self.run_admission())
+        self.assertFalse(self.run_admission(digest='0'*64))
+        self.parents[self.head] = [self.head,self.base,self.anchor]
+        self.assertFalse(self.run_admission())
+        self.parents[self.head] = [self.head,self.base]
+        self.parents[self.base] = [self.base,self.anchor]
+        self.assertFalse(self.run_admission())
+
+    def test_reject_old_roots_missing_frozen_and_mode_drift_even_with_new_delta(self):
+        original = dict(self.after)
+        original_raw = self.raw
+        old = next(iter(self.frozen))
+        new = 'research/IRRM/'+old
+        for change in ('missing','mode','extra-old','root-symlink','map-duplicate','case-collision','wrong-sha','colon','nul'):
+            with self.subTest(change=change):
+                self.after.clear(); self.after.update(original)
+                self.raw = original_raw
+                if change=='missing':
+                    del self.after[new]
+                elif change=='mode':
+                    self.after[new]=('100755','blob',self.after[new][2])
+                elif change=='extra-old':
+                    self.after[old]=self.frozen[old]
+                elif change=='root-symlink':
+                    self.after['modules']=('120000','blob','f'*40)
+                else:
+                    doc=json.loads(self.raw)
+                    if change=='map-duplicate':
+                        doc['entries'][1]['new_path']=doc['entries'][0]['new_path']
+                    elif change=='case-collision':
+                        doc['entries'][1]['new_path']=doc['entries'][0]['new_path'].upper().replace('RESEARCH','research',1)
+                    elif change=='wrong-sha':
+                        doc['entries'][1]['sha256']='0'*64
+                    elif change=='colon':
+                        doc['entries'][1]['new_path']='research/C:/escape'
+                    elif change=='nul':
+                        doc['entries'][1]['new_path']='research/x\0y'
+                    self.raw=json.dumps(doc).encode()
+                self.assertFalse(self.run_admission())
+
+    def test_revoked_original_head_and_empty_repair_lock_never_admitted(self):
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REVOKED_HEAD',self.head):
+            self.assertFalse(self.run_admission())
+        with patch.object(g,'DIRECTORY_MIGRATION_PHASE3_REPAIR_DELTA',''):
+            self.assertFalse(g._stage3_migration_matches(
+                None,self.base,self.head,self.merge,self.base,self.scope,self.scope))
+
+    def test_normalized_unicode_target_collision(self):
+        doc=json.loads(self.raw)
+        for i,new in enumerate(('research/IRRM/café.md','research/IRRM/cafe\u0301.md')):
+            entry=doc['entries'][i]
+            obj=self.after.pop(entry['new_path'])
+            entry['new_path']=new
+            self.after[new]=obj
+        self.raw=json.dumps(doc).encode()
+        # Both differently encoded destinations are real distinct Git objects,
+        # but collide after portable filesystem normalization.
+        self.assertFalse(self.run_admission())
+
+    def test_historical_markdown_only_resolves_known_old_targets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'research/IRRM/proposals/RP-001/a.md'
+            source.parent.mkdir(parents=True)
+            source.write_text('# A',encoding='utf8')
+            target = source.parent/'b.md'
+            target.write_text('# B',encoding='utf8')
+            previous = {'reviews/STATUS.md': ('100644','blob','a'*40)}
+            sources = {source.relative_to(root).as_posix():'proposals/RP-001/a.md'}
+            mapping = {'proposals/RP-001/b.md': target.relative_to(root).as_posix()}
+            context = (sources, mapping, previous, {})
+            with patch.object(g,'_gate_git',return_value=b'# Status'):
+                self.assertEqual(g.check_markdown_text(
+                    '[B](b.md#b) [Status](../../reviews/STATUS.md#status)',
+                    source,root,context), [])
+                self.assertTrue(g.check_markdown_text('[bad](../../reviews/STATUS.md#wrong)',
+                                                     source,root,context))
+                self.assertTrue(g.check_markdown_text('[bad](../../../../escape)',source,root,context))
+                self.assertTrue(g.check_markdown_text('[bad](does-not-exist.md)',source,root,context))
+
+    def test_permanent_root_gate_and_map_deletion(self):
+        self.assertTrue(g._stage3_roots_match(self.roots))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('040000','tree','f'*40)}))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('120000','blob','f'*40)}))
+        self.assertFalse(g._stage3_roots_match(self.roots | {'proposals':('100644','blob','f'*40)}))
+        with patch.object(g,'_gate_git',return_value=b'previous-map-commit'):
+            self.assertTrue(g._stage3_active(None,'HEAD',{}))
+            self.assertTrue(g._stage3_tree_errors(None,'HEAD',{}))
+
+
+
+class Stage3BranchSyncPolicyTest(unittest.TestCase):
+    def setUp(self):
+        self.anchor = '1'*40
+        self.policy = '2'*40
+        self.latest = '3'*40
+        self.base = '4'*40
+        self.upstream = '5'*40
+        self.head = '6'*40
+        self.merge = '7'*40
+        self.route = ('CORE/stage3-public-sync','CORE/dev')
+        self.pr = {'number': 217, 'state':'open','draft':False,
+                   'head':{'ref':self.route[0],'sha':self.head},
+                   'base':{'ref':self.route[1],'sha':self.base}}
+        self.event = {'number':217,'pull_request':self.pr}
+        roots = {p: ('040000','tree','a'*40) for p in g.STAGE3_ROOTS}
+        self.public = roots | {
+            p: ('100644','blob','b'*40) for p in g.JIRRM_BOOTSTRAP_LIVE_PATHS
+        } | {g.MQG_LQC_SHADOW_WORKFLOW:('100644','blob','c'*40)}
+        self.old_public = self.public | {p:('100644','blob','d'*40)
+                                         for p in g.DIRECTORY_MIGRATION_POLICY_FILES}
+        self.source = self.public | {'research/IRRM/unique.md':('100644','blob','e'*40)}
+        self.old_target = {'proposals/RP-001/old.md':('100644','blob','f'*40)}
+        self.trees = {self.anchor:self.old_public,self.latest:self.public,self.base:self.old_target,
+                      self.head:self.source,self.merge:self.source}
+        self.parents = {self.latest:[self.latest,self.anchor,self.policy],
+                        self.policy:[self.policy,self.anchor],self.head:[self.head,self.base,self.latest]}
+        self.scope = {p for p in self.old_target.keys()|self.source.keys()
+                      if self.old_target.get(p)!=self.source.get(p) and
+                      (self.old_target.get(p) or self.source.get(p))[1]!='tree'}
+        self.data_lock = g._jirrm_bootstrap_digest(self.source)
+
+    def run_proof(self, *, retain=False, result_lock=None, common=None, scope=None):
+        lock=(self.base,self.upstream,result_lock or self.data_lock,retain)
+        def fake_git(root,*args):
+            if args[0]=='rev-parse':
+                return (self.latest+'\n').encode('ascii')
+            if args[0]=='merge-base':
+                return (self.upstream+'\n').encode('ascii')
+            if args[:2]==('cat-file','blob'):
+                return b'retained test bytes'
+            return (' '.join(self.parents[args[-1]])+'\n').encode('ascii')
+        with patch.object(g,'STAGE3_SYNC_ANCHOR',self.anchor), \
+             patch.object(g,'STAGE3_SYNC_PUBLIC_DIGEST',g._jirrm_bootstrap_digest(self.public)), \
+             patch.object(g,'STAGE3_SYNC_RULES',{(g.STAGE3_SYNC_REPAIRS[self.route][0] if
+                                              self.route in g.STAGE3_SYNC_REPAIRS
+                                              else self.route):lock}), \
+             patch.object(g,'_gate_git',side_effect=fake_git), \
+             patch.object(g,'_gate_tree',side_effect=lambda root,ref:self.trees[ref]), \
+             patch.object(g,'same_repository_pr',return_value=True), \
+             patch.object(g,'_checked_out_pr_changes',return_value=(
+                 self.base,self.head,self.merge,common or self.base,self.scope,scope or self.scope)), \
+             patch.object(g,'_stage3_frozen_mapping',return_value={}), \
+             patch.object(g,'_stage3_branch_map',return_value=({}, {}, {})), \
+             patch.object(g,'_stage3_prospective_path_only',return_value=True), \
+             patch.object(g,'_jirrm_bootstrap_test_bytes',return_value=b'retained test bytes'), \
+             patch.dict(os.environ,{'GITHUB_EVENT_NAME':'pull_request','GITHUB_REPOSITORY':'qingranawa/M-RIA'}):
+            return g._stage3_branch_sync_paths(None,self.event)
+
+    def test_route_denied_without_machine_verified_exact_proof(self):
+        proof={'pr':217,'state':'open','changed':['research/IRRM/unique.md'],'same_repository':True}
+        self.assertFalse(g.valid_branch_path(*self.route,**proof))
+        self.assertTrue(g.valid_branch_path(*self.route,**proof,stage3_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(*self.route,**(proof|{'same_repository':False}),
+                                             stage3_sync_verified=True))
+
+    def test_exact_public_policy_parents_and_candidate_tree(self):
+        self.assertEqual(self.run_proof(),sorted(self.scope))
+        self.assertEqual(self.run_proof(retain=True),sorted(self.scope))
+        self.assertEqual(self.run_proof(result_lock='0'*64),[])
+        self.assertEqual(self.run_proof(common='9'*40),[])
+        self.assertEqual(self.run_proof(scope={'research/IRRM/unique.md'}),[])
+        self.parents[self.head]=[self.head,self.latest,self.base]
+        self.assertEqual(self.run_proof(),[])
+        self.parents[self.head]=[self.head,self.base,self.latest]
+        self.parents[self.latest]=[self.latest,self.anchor]
+        self.assertEqual(self.run_proof(),[])
+        self.parents[self.latest]=[self.latest,self.anchor,self.policy]
+        self.pr['base']['sha']='0'*40
+        self.assertEqual(self.run_proof(),[])
+
+    def test_facility_repair_uses_only_new_exact_policy_and_no_legacy_fallback(self):
+        old = ('research-validation/stage3-public-sync','research-validation/dev')
+        repair = ('research-validation/stage3-public-sync-repair','research-validation/dev')
+        self.assertFalse(g._research_validation_legacy_route(*old))
+        self.assertFalse(g._research_validation_legacy_route(*repair))
+        self.assertTrue(g._research_validation_legacy_route('research-validation/ordinary','research-validation/dev'))
+        self.assertTrue(g._research_validation_legacy_route('main','research-validation/dev'))
+        self.assertFalse(g._research_validation_legacy_route('CORE/task','CORE/dev'))
+        self.route = repair
+        self.pr['head']['ref'], self.pr['base']['ref'] = repair
+        with patch.object(g,'STAGE3_SYNC_REPAIR_ANCHOR',self.anchor), \
+             patch.object(g,'STAGE3_SYNC_REPAIRS',{repair:(old,
+                 '403fef192b0c7db24edbfdbec6ff8c6c4ab201c4',self.data_lock)}):
+            self.assertEqual(self.run_proof(),sorted(self.scope))
+            with patch.object(g,'STAGE3_SYNC_REPAIRS',{repair:(old,'403fef192b0c7db24edbfdbec6ff8c6c4ab201c4','0'*64)}):
+                self.assertEqual(self.run_proof(),[])
+            self.pr['head']['sha']='403fef192b0c7db24edbfdbec6ff8c6c4ab201c4'
+            self.assertEqual(self.run_proof(),[])
+            self.pr['head']['sha']=self.head
+            self.pr['head']['ref']=old[0]
+            self.assertEqual(self.run_proof(),[])
+        self.pr['head']['ref']=repair[0]
+        self.assertEqual(self.run_proof(),[])  # Correct data, but no effective repair policy.
+        proof={'pr':224,'state':'open','changed':self.scope,'same_repository':True}
+        self.assertFalse(g.valid_branch_path(*old,**proof,stage3_sync_verified=True))
+        self.assertFalse(g.valid_branch_path(*repair,**proof))
+        self.assertTrue(g.valid_branch_path(*repair,**proof,stage3_sync_verified=True))
+
+    def test_each_failed_route_is_revoked_and_uses_its_own_repair_lock(self):
+        for replacement,(old,failed,digest) in g.STAGE3_SYNC_REPAIRS.items():
+            self.assertIn(old,g.STAGE3_SYNC_REVOKED_ROUTES)
+            self.assertIn(failed,g.STAGE3_SYNC_REVOKED_HEADS)
+            self.assertNotEqual(old,replacement)
+            self.assertEqual(old[1],replacement[1])
+            self.route = replacement
+            self.pr['head']['ref'],self.pr['base']['ref']=replacement
+            with patch.object(g,'STAGE3_SYNC_REPAIR_ANCHOR',self.anchor), \
+                 patch.object(g,'STAGE3_SYNC_REPAIRS',{replacement:(old,failed,self.data_lock)}):
+                self.assertEqual(self.run_proof(),sorted(self.scope))
+                self.pr['head']['sha']=failed
+                self.assertEqual(self.run_proof(),[])
+                self.pr['head']['sha']=self.head
+                self.pr['head']['ref']=old[0]
+                self.assertEqual(self.run_proof(),[])
+                self.pr['head']['ref']=replacement[0]
+                with patch.object(g,'STAGE3_SYNC_REPAIRS',{replacement:(old,failed,'0'*64)}):
+                    self.assertEqual(self.run_proof(),[])
+
+    def test_facility_cli_keeps_verified_stage3_scope_without_legacy_overwrite(self):
+        # Dispatch-only fixture: independently proven scopes enter the real
+        # CLI routing and final branch gate; no legacy proof may overwrite it.
+        import contextlib, io
+        route=('research-validation/stage3-public-sync-repair','research-validation/dev')
+        self.pr['head']['ref'],self.pr['base']['ref']=route
+        scope={'research/IRRM/unique.md'}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); event_path=root/'event.json'
+            event_path.write_text(json.dumps(self.event),encoding='utf-8')
+            env=dict(GITHUB_EVENT_NAME='pull_request',GITHUB_REPOSITORY='qingranawa/M-RIA',
+                     GITHUB_HEAD_REF=route[0],GITHUB_BASE_REF=route[1],
+                     GITHUB_EVENT_PATH=str(event_path),GITHUB_SHA=self.merge)
+            with patch.object(sys,'argv',['governance_check']),patch.dict(os.environ,env), \
+                 patch.object(g,'ROOT',root),patch.object(g,'same_repository_pr',return_value=True), \
+                 patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'research/IRRM/unique.md\x00',b'')), \
+                 patch.object(g,'_checked_out_pr_changes',return_value=(self.base,self.head,self.merge,self.base,scope,scope)), \
+                 patch.object(g,'_stage3_branch_sync_paths',return_value=sorted(scope)) as proof, \
+                 patch.object(g,'_prospective_non_governance_pr_matches',return_value=True), \
+                 patch.object(g,'_research_validation_pr_paths',return_value=[]) as legacy, \
+                 patch.object(g,'load_registry',return_value={}),patch.object(g,'check_registry',return_value=[]), \
+                 patch.object(g,'_gate_tree',return_value={}),patch.object(g,'_stage3_tree_errors',return_value=[]), \
+                 patch.object(g,'_historical_markdown_context',return_value=None),contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(g.main())
+                legacy.assert_not_called()
+                proof.return_value=[]  # Failed exact proof cannot fall through.
+                self.assertTrue(g.main())
+                legacy.assert_not_called()
+
+    def test_reject_nonexact_trial_old_roots_and_policy_drift(self):
+        self.trees[self.merge]=self.source|{'extra.md':('100644','blob','f'*40)}
+        self.assertEqual(self.run_proof(),[])
+        self.trees[self.merge]=self.source
+        self.source['proposals']=('120000','blob','f'*40)
+        self.assertEqual(self.run_proof(result_lock=g._jirrm_bootstrap_digest(self.source)),[])
+        del self.source['proposals']
+        self.source['engineering/governance_check.py']=('100644','blob','f'*40)
+        self.assertEqual(self.run_proof(),[])
+        self.source['engineering/governance_check.py']=self.public['engineering/governance_check.py']
+        self.source[g.MQG_LQC_SHADOW_WORKFLOW]=('100644','blob','0'*40)
+        self.assertEqual(self.run_proof(result_lock=g._jirrm_bootstrap_digest(self.source)),[])
+
+
+class Stage3BranchHistoricalPathTest(unittest.TestCase):
+    def test_prospective_normalizes_only_known_predecessor_locations(self):
+        rows=[{'id':'R-JR02-001','series':'JR','version':'v0.3','status':'candidate',
+               'activation_status':'not_started','previous_versions':[{
+                   'version':'v0.1','path':'modules/IRRM/extensions/JIRRM/research/proposals/JR02/R-JR02-001/v0.1'}]}]
+        historical=(True,json.dumps(rows))
+        moved=json.loads(json.dumps(rows))
+        path='research/JIRRM/proposals/R-JR02-001/v0.1'
+        moved[0]['previous_versions'][0]['path']=path
+        tree={path:('040000','tree','x')}
+        self.assertEqual(g._stage3_prospective_semantic_field(historical,{}),
+                         g._stage3_prospective_semantic_field((True,json.dumps(moved)),tree,current=True))
+        with self.assertRaises(ValueError):
+            g._stage3_prospective_semantic_field((True,json.dumps(moved)),{},current=True)
+        moved[0]['previous_versions'][0]['path']='archives/unknown'
+        with self.assertRaises(ValueError):
+            g._stage3_prospective_semantic_field((True,json.dumps(moved)),tree,current=True)
+
+    def test_branch_map_integrity_and_only_exact_historical_objects(self):
+        owner='IRRM'
+        source=g.STAGE3_SYNC_HISTORY_BASES[owner]
+        old='modules/IRRM/raw.md'; new='research/IRRM/raw.md'
+        name='governance/structure-migration-stage3-sync-IRRM.json'
+        before=('100644','blob','1'*40); after=('100644','blob','2'*40)
+        source_raw=b'raw'; target_raw=b'adapted'
+        row={'old_path':old,'new_path':new,'source_commit':source,'source_mode':before[0],
+             'source_git_blob':before[2],'source_sha256':hashlib.sha256(source_raw).hexdigest(),
+             'target_mode':before[0],'target_git_blob':before[2],
+             'target_sha256':hashlib.sha256(source_raw).hexdigest()}
+        doc={'schema':'m-ria-stage3-branch-sync-1','branch':owner+'/dev',
+             'source_commit':source,'entries':[row]}
+        tree={name:('100644','blob','3'*40),new:before}
+        def run(exact=False):
+            raw=json.dumps(doc).encode()
+            payloads={'1'*40:source_raw,'2'*40:target_raw,'3'*40:raw}
+            with patch.object(g,'STAGE3_SYNC_MAP_DIGESTS',{owner:hashlib.sha256(raw).hexdigest()}), \
+                 patch.object(g,'_jirrm_ancestor',return_value=True), \
+                 patch.object(g,'_gate_tree',return_value={old:before}), \
+                 patch.object(g,'_gate_git',side_effect=lambda root,*args:payloads[args[-1]]):
+                return g._stage3_branch_map(None,tree,owner,'4'*40,exact_targets=exact)
+        self.assertEqual(run(True)[2],{new:old})
+        tree[new]=after
+        self.assertEqual(run()[2],{})
+        with self.assertRaises(ValueError):
+            run(True)
+        row['target_git_blob']=after[2]
+        row['target_sha256']=hashlib.sha256(target_raw).hexdigest()
+        self.assertEqual(run(True)[2],{})
+        row['source_sha256']='0'*64
+        with self.assertRaises(ValueError):
+            run(True)
 
 
 class JirrmRouteTest(unittest.TestCase):
