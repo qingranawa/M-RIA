@@ -1,0 +1,7 @@
+{
+  "schema": "m-ria-stage3-branch-sync-1",
+  "branch": "CORE/dev",
+  "source_commit": "7bdb9bd65d5d77735c3ebdd66cd53de2fb064ebb",
+  "common_ancestor": "90acef19b164b5b09861ff86b975c3589e5fade7",
+  "entries": []
+}

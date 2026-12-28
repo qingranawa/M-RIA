@@ -18,9 +18,9 @@ COMMANDS = {
     'integrity': 'engineering/baseline_check.py',
     'governance': 'engineering/governance_check.py',
     'regression': 'engineering/regression.py',
-    'engine': 'proposals/RP-004/v0.3/demo.py',
-    'pilot': 'proposals/RP-005/v0.4/pilot.py',
-    'joint': 'proposals/RP-006/v0.2/joint.py',
+    'engine': 'research/IRRM/proposals/RP-004/v0.3/demo.py',
+    'pilot': 'research/IRRM/proposals/RP-005/v0.4/pilot.py',
+    'joint': 'research/IRRM/proposals/RP-006/v0.2/joint.py',
 }
 
 

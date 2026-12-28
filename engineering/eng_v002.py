@@ -10,8 +10,8 @@ import sys
 from .engine_input import load_engine
 
 ROOT = Path(__file__).resolve().parent.parent
-FIXTURE = ROOT / 'proposals/RP-004/v0.3/example'
-PILOT = ROOT / 'proposals/RP-005/v0.4/pilot.py'
+FIXTURE = ROOT / 'research/IRRM/proposals/RP-004/v0.3/example'
+PILOT = ROOT / 'research/IRRM/proposals/RP-005/v0.4/pilot.py'
 CUSTODIAN = 'synthetic-custodian'
 QUEUES = ('calibration', 'validation')
 ROLES = ('model', 'reference')

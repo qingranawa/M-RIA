@@ -7,12 +7,12 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / 'modules/IRRM/research/M5-Round3'
+PACK = ROOT / 'research/IRRM/stages/M5/M5-Round3'
 SOURCE = PACK / '19项可测量性与证据矩阵.json'
 DIAGNOSTIC = PACK / '公开矩阵诊断.json'
 OUT_JSON = PACK / '19项测量扩展明细.json'
 OUT_MD = PACK / '19项测量扩展明细.md'
-NORMATIVE_DOC = Path('proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md')
+NORMATIVE_DOC = Path('research/IRRM/proposals/RP-003/v0.2/M-RIA-RP-003_v0.2_M3_review.md')
 
 # The original Round 3 matrix is a research summary, not verbatim frozen text.
 SPECS = {
@@ -122,7 +122,7 @@ def markdown(matrix):
         f"- **改进方向**：{r['improvement']}",
         f"- **九案观察**：{r['nine_case_observation']}",
         f"- **分类**：{', '.join(r['classification'])}",
-        f"- **冻结规范原文**：[RP-003 v0.2 · {r['id']}](../../../../{r['normative_reference']})",'']
+        f"- **冻结规范原文**：[RP-003 v0.2 · {r['id']}]({'../' * len(PACK.relative_to(ROOT).parts)}{r['normative_reference']})",'']
     return '\n'.join(lines)
 
 def main():

@@ -24,11 +24,47 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
+_WINDOWS_DEVICE_NAME = re.compile(r"(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])", re.IGNORECASE)
+
+
 def safe_name(name):
+    if not isinstance(name, str):
+        raise ValueError("unsafe member")
     p = PurePosixPath(name)
     if not name or p.as_posix() != name or not p.parts or p.is_absolute() or any(
-            part in (".", "..") for part in p.parts) or "\\" in name or ":" in name:
+            part in (".", "..") or part.endswith((".", " "))
+            or _WINDOWS_DEVICE_NAME.fullmatch(part.split(".", 1)[0].rstrip(" "))
+            or any(ord(c) < 32 or c in '<>:"/\\|?*' for c in part)
+            for part in p.parts):
         raise ValueError("unsafe member")
+
+
+def validate_dependencies(entries):
+    if not isinstance(entries, list):
+        raise ValueError("invalid result entries")
+    graph = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("invalid result entry")
+        name = entry.get("path")
+        safe_name(name)
+        dependencies = entry.get("dependencies")
+        if name in graph or not isinstance(dependencies, list):
+            raise ValueError("invalid or duplicate result dependency declaration")
+        for dependency in dependencies:
+            safe_name(dependency)
+        if len(set(dependencies)) != len(dependencies):
+            raise ValueError("duplicate result dependency")
+        graph[name] = dependencies
+    if any(dependency not in graph for dependencies in graph.values() for dependency in dependencies):
+        raise ValueError("missing result dependency")
+    # Kahn's algorithm rejects direct and indirect cycles without recursion.
+    unresolved = set(graph)
+    while unresolved:
+        ready = {name for name in unresolved if not (set(graph[name]) & unresolved)}
+        if not ready:
+            raise ValueError("cyclic result dependency")
+        unresolved -= ready
 
 
 def digest_map(files):
@@ -56,6 +92,7 @@ def collect():
     if (registry["schema"] != 1 or registry["classification"] != "construction_only"
             or registry["formal_models"] != []):
         raise ValueError("invalid construction registry")
+    validate_dependencies(registry["entries"])
     files = {"results/registry.json": registry_data}
     for entry in registry["entries"]:
         name = entry["path"]
@@ -140,8 +177,11 @@ def verify(out):
             "".join(f"{v}  {k}\n" for k, v in sorted(checks.items())).encode() !=
             (out / "SHA256SUMS").read_bytes()):
         raise ValueError("asset or checksum mismatch")
-    if digest_map(checked_zip(out / name)) != manifest["files"]:
+    payload = checked_zip(out / name)
+    if digest_map(payload) != manifest["files"]:
         raise ValueError("archive contents mismatch")
+    registry = json.loads(payload["results/registry.json"])
+    validate_dependencies(registry["entries"])
     return manifest
 
 
