@@ -10,7 +10,7 @@
 
 总体架构分为科学模型层（IRRM、JIRRM、RICM 及未来科学模型）、核心工程层（CORE、ENG）和应用生态层（MAE）。M-RIA 应用生态（M-RIA Application Ecosystem，简称 MAE）统一建设面向使用者的产品、界面、开放接口及配套工具，依托 CORE 调度和 ENG 统一计算。通用计算与本地工具分属 Calc、CLI 和 Connect，研究工作台与智能体能力由 Studio 和 Skill 承接，项目及文档入口由 Portal 和 Docs 提供。产品职责、兼容关系及建设路线见 [MAE 产品规划与架构设计](../governance/mae.md)。
 
-现阶段继续推进 IRRM 工程审查及 M5–M6 研究。GJ-1 至 GJ-3 的准入和发布条件保持不变。研究进度见 [审议状态](../reviews/STATUS.md)。
+现阶段继续推进 IRRM 工程审查及 M5–M6 研究。GJ-1 至 GJ-3 的准入和发布条件保持不变。研究进度见 [审议状态](../governance/review-status.md)。
 
 ## 2. 联合立项合理性研究
 

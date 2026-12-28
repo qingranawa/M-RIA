@@ -53,6 +53,11 @@ def check():
     entries = registry['entries']
     registered = {e['path']: e['sha256'] for e in entries}
     failures = []
+    if __package__:
+        from .baseline_check import migration_paths
+    else:
+        from baseline_check import migration_paths
+    mapping = migration_paths(ROOT, entries)
     if registry['source_commit'] != SOURCE:
         failures.append('迁移提交不符')
     if len(registered) != len(entries):
@@ -62,7 +67,7 @@ def check():
     # 登记册未来可新增项目，但旧项目不得移除或更改。
     hashes = object_digests(v[2] for v in original.values())
     for path, value in original.items():
-        if current.get(path) != value:
+        if current.get(mapping.get(path, path)) != value:
             failures.append('历史 Git 对象或文件模式变化: ' + path)
         if registered.get(path) != hashes[value[2]]:
             failures.append('登记摘要不匹配迁移对象: ' + path)

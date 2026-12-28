@@ -14,7 +14,7 @@ import sys
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-PILOT_ROOT = ROOT / 'proposals/RP-005/v0.4'
+PILOT_ROOT = ROOT / 'research/IRRM/proposals/RP-005/v0.4'
 EVIDENCE_FIELDS = (
     'decision_action', 'predecision_version', 'population_frame', 'event_ledger',
     'exposure_window', 'p01_content_review', 'resource_budget', 'organization_permission',

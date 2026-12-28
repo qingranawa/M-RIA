@@ -35,4 +35,4 @@
 
 ## 2026-12-24 RICM-1 启动登记
 
-RICM/dev 从已验收主线 `ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa` 的签名批准登记提交 `e03b3ad5ce48d36ae7e93b1170c0c36ebeec640e` 建立。RICM-1 于 2026-12-24T14:48:47Z [实际启动](../modules/RICM/reviews/ricm-1-start-record-2026-12-24.md)；后续 RICM 小分支向 RICM/dev 正常提交，不直接进入 main。
+RICM/dev 从已验收主线 `ae3254bfe8eb6e981f35eab3f4f346fc86ec0caa` 的签名批准登记提交 `e03b3ad5ce48d36ae7e93b1170c0c36ebeec640e` 建立。RICM-1 于 2026-12-24T14:48:47Z [实际启动](../research/RICM/reviews/initiation/ricm-1-start-record-2026-12-24.md)；后续 RICM 小分支向 RICM/dev 正常提交，不直接进入 main。
