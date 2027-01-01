@@ -14,11 +14,40 @@ from pathlib import Path, PurePosixPath
 from .lqc import CHECK_NAME, COMMIT, FORMATS, MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, RULE_VERSION, scan
 
 ROOT_DOC = re.compile(r"README(?:\.[a-zA-Z-]+)?\.md|CHANGELOG\.md|CONTRIBUTING\.md")
+# Candidate path policy only; the v0.1.2 language rules are unchanged.
 HISTORICAL_DIRS = {"archives", "archive", "evidence", "history", "historical", "originals", "frozen"}
+EXCLUDED_DIRS = HISTORICAL_DIRS | {
+    "experiment", "experiments", "validation", "fixture", "fixtures", "sample", "samples",
+    "private", "restricted", "confidential", "sensitive", "real-case", "real-cases",
+    "real-data", "raw-data", "data", "dataset", "datasets", "raw", "logs",
+    "participants", "participant", "consent", "inputs", "outputs", "results", "worktrees",
+}
+# File names identical to raw-data/private categories are also fail-closed.
+EXCLUDED_STEMS = {
+    "private", "restricted", "confidential", "sensitive", "real-case", "real-cases",
+    "real-data", "raw-data", "dataset", "datasets", "participants", "participant", "consent",
+    "archives", "archive", "evidence", "history", "historical", "originals", "frozen",
+}
+MODULES = ("CORE", "ENG", "IRRM", "JIRRM", "RICM")
+LEGACY_DOC_CATEGORIES = ("technical", "governance", "roadmap")
+RESEARCH_DOC_CATEGORIES = ("overview", "references", "issues", "roadmap", "technical", "governance")
+GOVERNANCE_DOCS = frozenset("governance/" + name + ".md" for name in (
+    "README", "branch-inventory", "branch-management", "development", "mae",
+    "proposal-management", "proposals", "quality-gates", "research-validation",
+    "review-management", "series",
+))
+DOC_PREFIXES = (("docs",),) + tuple(
+    (root, module, "docs", category)
+    for root, categories in (("modules", LEGACY_DOC_CATEGORIES), ("research", RESEARCH_DOC_CATEGORIES))
+    for module in MODULES for category in categories
+)
+CONTROL_PATH = ".github/workflows/mqg-lqc.yml"
 BLOB_MODE = {b"100644", b"100755"}
 MAX_DIFF_BYTES = 512 * 1024
 MAX_SECONDS = 15.0
 FROZEN_REGISTRY = "engineering/baseline_registry.json"
+MIGRATION_MAP = "governance/frozen-assets-stage3.json"
+MIGRATION_DIGEST = "de6bc121defe6d08c7b3311f4a1f2a54b6129137fa334ea54a5edfc0b4a20c89"
 FROZEN_DIGEST = "660aa3ec0d5369187a657cfaa1ea8d95a966ab3c22e9b5c317a4c68c921d9e50"
 
 
@@ -69,19 +98,57 @@ def _resolve_commit(root, deadline, sha):
 
 
 def _scope(path):
+    if not isinstance(path, str):
+        return False
     p = PurePosixPath(path)
     if (not path or path != p.as_posix() or p.is_absolute() or ".." in p.parts
-            or "\\" in path or any(ord(c) < 32 for c in path)
+            or "\\" in path or any(ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF for c in path)
             or p.suffix.lower() not in FORMATS):
         return False
     parts = p.parts
-    if any(d.casefold() in HISTORICAL_DIRS for d in parts[:-1]):
+    if (any(d.casefold() in EXCLUDED_DIRS for d in parts[:-1])
+            or p.stem.casefold() in EXCLUDED_STEMS):
         return False
     if len(parts) == 1:
         return ROOT_DOC.fullmatch(path) is not None
-    return (parts[0] == "docs"
-            or (len(parts) >= 5 and parts[0] == "modules" and parts[2] == "docs"
-                and parts[3] in {"technical", "governance", "roadmap"}))
+    if path in GOVERNANCE_DOCS:
+        return True
+    return any(len(parts) > len(prefix) and parts[:len(prefix)] == prefix for prefix in DOC_PREFIXES)
+
+
+def _case_glob(value):
+    # GitHub path filters support ASCII character classes.
+    return "".join("[" + c.lower() + c.upper() + "]" if c.isascii() and c.isalpha() else c
+                   for c in value)
+
+
+def candidate_trigger_paths(protected=()):
+    """Offline candidate path list for *both* push and pull_request.
+
+    This does not edit or deploy a workflow. It is intentionally a safe
+    trigger superset: malformed paths, multilingual README suffixes outside
+    ROOT_DOC, GitHub's rename/delete and 300-file semantics, and the one
+    control-plane workflow path can trigger a job without permitting a scan.
+    The immutable-blob _scope + frozen registry remain the actual read gate.
+    """
+    patterns = ["README.md", "README.*.md", "CHANGELOG.md", "CONTRIBUTING.md"]
+    patterns.extend(sorted(GOVERNANCE_DOCS))
+    extensions = tuple(_case_glob(ext) for ext in sorted(FORMATS))
+    patterns.extend("/".join(prefix) + "/**" + ext for prefix in DOC_PREFIXES for ext in extensions)
+    for name in sorted(EXCLUDED_DIRS):
+        token = _case_glob(name)
+        patterns.append("!**/" + token + "/**")
+    for name in sorted(EXCLUDED_STEMS):
+        token = _case_glob(name)
+        patterns.extend("!**/" + token + ext for ext in extensions)
+    # The candidate path filter is prepared from the verified frozen registry;
+    # runtime exclusion independently verifies the exact registry hash.
+    for path in sorted(set(protected)):
+        if _scope(path):
+            literal = "".join("\\" + c if c in "\\*?[]+!" else c for c in path)
+            patterns.append("!" + literal)
+    patterns.append(CONTROL_PATH)
+    return patterns
 
 
 def _paths(root, deadline, before, after):
@@ -97,8 +164,13 @@ def _paths(root, deadline, before, after):
             pos += 1
         else:
             new = old
+        # A rename/copy into a public-looking pathname cannot grant access
+        # to a previously excluded source. Legitimate old public documents
+        # migrating into the new whitelist retain their old baseline.
+        if op.startswith((b"R", b"C")) and not _scope(old):
+            continue
         if _scope(new):
-            yield (old if op != b"A" and _scope(old) else None, new)
+            yield (old if op != b"A" else None, new)
     if pos != len(rows) - 1 or rows[-1:] != [b""]:
         raise CoverageError("invalid_diff")
 
@@ -140,14 +212,76 @@ def _signatures(path, data):
     return signals
 
 
-def _frozen_paths(root, deadline, base):
-    oid, size = _object(root, deadline, base, FROZEN_REGISTRY)
+def _pinned_json(root, deadline, base, path, digest):
+    oid, size = _object(root, deadline, base, path)
     if size > MAX_FILE_BYTES:
         raise CoverageError("frozen_registry_unverified")
-    frozen = _git(root, deadline, "cat-file", "blob", oid, max_bytes=size)
-    if hashlib.sha256(frozen).hexdigest() != FROZEN_DIGEST:
+    raw = _git(root, deadline, "cat-file", "blob", oid, max_bytes=size)
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise CoverageError("frozen_registry_unverified")
-    return frozenset(entry["path"] for entry in json.loads(frozen)["entries"])
+    return json.loads(raw)
+
+
+def _frozen_entries(root, deadline, base):
+    rows = _pinned_json(root, deadline, base, FROZEN_REGISTRY, FROZEN_DIGEST)["entries"]
+    entries = {row["path"]: row.get("sha256") for row in rows}
+    if len(entries) != len(rows):
+        raise CoverageError("frozen_registry_unverified")
+    return entries
+
+
+def _frozen_paths(root, deadline, base):
+    return frozenset(_frozen_entries(root, deadline, base))
+
+
+def _metadata_tree(root, deadline, revision):
+    rows = _git(root, deadline, "ls-tree", "-r", "-z", "--full-tree", revision).split(b"\0")
+    if rows[-1:] != [b""]:
+        raise CoverageError("frozen_registry_unverified")
+    tree = {}
+    for row in rows[:-1]:
+        fields, name = row.split(b"\t", 1)
+        path = os.fsdecode(name)
+        mode, kind, oid = fields.decode("ascii").split()
+        if path in tree or not COMMIT.fullmatch(oid):
+            raise CoverageError("frozen_registry_unverified")
+        tree[path] = (mode, kind, oid)
+    return tree
+
+
+def _frozen_objects(root, deadline, base, entries, tree):
+    """Resolve pinned identities using only immutable tree metadata."""
+    protected = set(entries)
+    found = set()
+    if MIGRATION_MAP in tree:
+        try:
+            data = _pinned_json(root, deadline, base, MIGRATION_MAP, MIGRATION_DIGEST)
+            rows = data["entries"]
+            original = {row["old_path"]: row["sha256"] for row in rows}
+            if (data["schema"] != "m-ria-frozen-path-migration-1"
+                    or len(rows) != len(original) or original != entries
+                    or len({row["new_path"] for row in rows}) != len(rows)):
+                raise CoverageError("frozen_registry_unverified")
+            for row in rows:
+                old, new = row["old_path"], row["new_path"]
+                mode, oid = row["mode"], row["git_blob"]
+                if (mode.encode("ascii") not in BLOB_MODE or not COMMIT.fullmatch(oid)
+                        or tree.get(new) != (mode, "blob", oid)
+                        or (new != old and old in tree)):
+                    raise CoverageError("frozen_registry_unverified")
+                protected.add(new)
+                found.add(oid)
+        except (KeyError, TypeError, UnicodeError) as error:
+            raise CoverageError("frozen_registry_unverified") from error
+    else:
+        # Historical baselines before the approved migration still have every
+        # registered source path. Missing map + missing original fails closed.
+        for path in protected:
+            mode, kind, oid = tree.get(path, ("", "", ""))
+            if mode.encode("ascii") not in BLOB_MODE or kind != "blob":
+                raise CoverageError("frozen_registry_unverified")
+            found.add(oid)
+    return frozenset(protected), frozenset(found)
 
 
 def observe(root, base, target, *, expected_pr_head=None, max_seconds=MAX_SECONDS,
@@ -168,7 +302,18 @@ def observe(root, base, target, *, expected_pr_head=None, max_seconds=MAX_SECOND
             if str(error) != "git_resolution":
                 raise
             raise CoverageError("non_ancestor_baseline") from error
-    protected = _frozen_paths(root, deadline, base) if require_frozen_registry else frozenset()
+    protected = protected_objects = frozenset()
+    # Exact duplicate source identities from excluded Markdown/text paths must
+    # not be re-admitted as copies into an eligible name. No content is read.
+    tree = _metadata_tree(root, deadline, base)
+    target_tree = _metadata_tree(root, deadline, target)
+    excluded_objects = {oid for snapshot in (tree, target_tree)
+                        for path, (mode, kind, oid) in snapshot.items()
+                        if kind == "blob" and PurePosixPath(path).suffix.lower() in FORMATS
+                        and not _scope(path)}
+    if require_frozen_registry:
+        entries = _frozen_entries(root, deadline, base)
+        protected, protected_objects = _frozen_objects(root, deadline, base, entries, tree)
     files = [(old, new) for old, new in _paths(root, deadline, base, target)
              if old not in protected and new not in protected]
     observed = read_bytes = unchanged = 0
@@ -184,6 +329,10 @@ def observe(root, base, target, *, expected_pr_head=None, max_seconds=MAX_SECOND
             new_object = _object(root, deadline, target, new_path)
             old_object = _object(root, deadline, base, old_path) if old_path is not None else None
             objects = list(dict.fromkeys(x for x in (new_object, old_object) if x is not None))
+            if any(oid in protected_objects for oid, _ in objects):
+                raise CoverageError("frozen_content")
+            if any(oid in excluded_objects for oid, _ in objects):
+                raise CoverageError("excluded_source_content")
             if any(size > MAX_FILE_BYTES for _, size in objects):
                 raise CoverageError("file_byte_limit")
             if read_bytes + sum(size for _, size in objects) > MAX_TOTAL_BYTES:

@@ -1,9 +1,12 @@
 """Stage-one shadow runner contracts with real, isolated Git snapshots."""
 
+import hashlib
+import json
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from engineering.lqc import shadow
 
@@ -113,6 +116,107 @@ class ShadowTests(unittest.TestCase):
         self.assertEqual(report["skipped_files"], {"file_byte_limit": 1})
         with self.assertRaises(ValueError):
             shadow.observe(self.root, "0" * 40, head)
+
+    def test_move_from_excluded_source_does_not_scan(self):
+        self.write("research/JIRRM/stages/private-source.md", self.TEMPLATE)
+        self.base = self.commit("excluded source")
+        self.git("mv", "research/JIRRM/stages/private-source.md", "docs/new.md")
+        report = self.shadow(self.commit("move from forbidden scope"))
+        self.assertEqual(report["observed_files"], 0)
+        self.assertEqual(report["new_warnings"], {})
+
+    def test_migration_of_legacy_public_document_retains_baseline(self):
+        (self.root / "governance").mkdir()
+        self.git("mv", self.ROOT_DOC, "governance/README.md")
+        report = self.shadow(self.commit("approved directory migration"))
+        self.assertEqual(report["observed_files"], 1)
+        self.assertEqual(report["new_warnings"], {})
+        self.assertEqual(report["unchanged_warnings"], 1)
+
+
+
+    def test_frozen_content_copy_in_eligible_path_is_not_scanned(self):
+        old = "proposals/frozen-example.md"
+        payload = (self.TEMPLATE + "\n").encode()
+        self.write(old, payload)
+        raw = json.dumps({"entries": [{"path": old}]}).encode()
+        self.write(shadow.FROZEN_REGISTRY, raw)
+        self.base = self.commit("synthetic pinned freeze")
+        self.write("docs/public-looking-copy.md", payload)
+        head = self.commit("copy frozen bytes")
+        with patch.object(shadow, "FROZEN_DIGEST", hashlib.sha256(raw).hexdigest()):
+            report = self.shadow(head, require_frozen_registry=True)
+        self.assertEqual(report["observed_files"], 0)
+        self.assertEqual(report["new_warnings"], {})
+        self.assertEqual(report["skipped_files"], {"frozen_content": 1})
+
+
+    def test_excluded_source_copy_is_not_scanned(self):
+        payload = "Different synthetic excluded text.\n"
+        self.write("research/IRRM/stages/excluded.md", payload)
+        self.base = self.commit("excluded source")
+        self.write("docs/copy.md", payload)
+        report = self.shadow(self.commit("exact copy"))
+        self.assertEqual(report["observed_files"], 0)
+        self.assertEqual(report["bytes_read"], 0)
+        self.assertEqual(report["skipped_files"], {"excluded_source_content": 1})
+
+    def test_same_commit_excluded_source_copy_is_not_scanned(self):
+        payload = "Synthetic duplicate in same target snapshot.\n"
+        self.write("research/IRRM/stages/excluded.md", payload)
+        self.write("docs/new-copy.md", payload)
+        report = self.shadow(self.commit("simultaneous copies"))
+        self.assertEqual(report["observed_files"], 0)
+        self.assertEqual(report["bytes_read"], 0)
+        self.assertEqual(report["skipped_files"], {"excluded_source_content": 1})
+
+    def stage3_fixture(self):
+        old = "proposals/frozen-example.md"
+        new = "research/IRRM/proposals/frozen-example.md"
+        payload = b"Synthetic frozen original.\n"
+        digest = hashlib.sha256(payload).hexdigest()
+        self.write(new, payload)
+        raw = json.dumps({"entries": [{"path": old, "sha256": digest}]}).encode()
+        self.write(shadow.FROZEN_REGISTRY, raw)
+        self.base = self.commit("synthetic migrated source")
+        oid = self.git("rev-parse", self.base + ":" + new)
+        mapping = {"schema": "m-ria-frozen-path-migration-1", "entries": [
+            {"old_path": old, "new_path": new, "sha256": digest, "mode": "100644", "git_blob": oid}]}
+        return old, new, payload, raw, mapping
+
+    def test_migrated_frozen_blob_is_excluded_before_read(self):
+        old, new, payload, raw, mapping = self.stage3_fixture()
+        mapped = json.dumps(mapping).encode()
+        self.write(shadow.MIGRATION_MAP, mapped)
+        self.base = self.commit("approved synthetic mapping")
+        self.write("docs/public-looking-copy.md", payload)
+        self.write("docs/fresh.md", "Unrelated new public prose.\n")
+        with patch.object(shadow, "FROZEN_DIGEST", hashlib.sha256(raw).hexdigest()), \
+             patch.object(shadow, "MIGRATION_DIGEST", hashlib.sha256(mapped).hexdigest()):
+            report = self.shadow(self.commit("copy and fresh"), require_frozen_registry=True)
+        self.assertEqual(report["observed_files"], 1)
+        self.assertEqual(report["skipped_files"], {"frozen_content": 1})
+        self.assertEqual(report["bytes_read"], len(b"Unrelated new public prose.\n"))
+
+    def test_migration_bad_or_absent_mapping_fails_closed(self):
+        old, new, payload, raw, mapping = self.stage3_fixture()
+        with patch.object(shadow, "FROZEN_DIGEST", hashlib.sha256(raw).hexdigest()):
+            self.write("docs/new.md", "new text")
+            head = self.commit("new doc")
+            with self.assertRaisesRegex(shadow.CoverageError, "frozen_registry_unverified"):
+                self.shadow(head, require_frozen_registry=True)
+            self.base = head
+            mapping["entries"][0]["git_blob"] = "1" * 40
+            mapped = json.dumps(mapping).encode()
+            self.write(shadow.MIGRATION_MAP, mapped)
+            self.base = self.commit("wrong source object")
+            self.write("docs/another.md", "further new text")
+            head = self.commit("further doc")
+            with self.assertRaisesRegex(shadow.CoverageError, "frozen_registry_unverified"):
+                self.shadow(head, require_frozen_registry=True)
+            with patch.object(shadow, "MIGRATION_DIGEST", hashlib.sha256(mapped).hexdigest()):
+                with self.assertRaisesRegex(shadow.CoverageError, "frozen_registry_unverified"):
+                    self.shadow(head, require_frozen_registry=True)
 
 
 if __name__ == "__main__":
