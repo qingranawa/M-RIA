@@ -1140,6 +1140,24 @@ class MQGLQCShadowRouteTest(unittest.TestCase):
             self.git("rm", self.WORKFLOW)
             self.assertTrue(self.verify_lqc(self.commit()))
 
+    def test_exact_scope_revision_only_on_reviewed_blob(self):
+        self.write(self.WORKFLOW, "name: original reviewed shadow\n")
+        old = self.commit()
+        self.base = old
+        old_blob = self.git("rev-parse", old + ":" + self.WORKFLOW)
+        self.write(self.WORKFLOW, "name: reviewed scope revision\n")
+        new = self.commit()
+        new_blob = self.git("rev-parse", new + ":" + self.WORKFLOW)
+        with patch.object(g, "MQG_LQC_SHADOW_BLOB", old_blob), \
+             patch.object(g, "MQG_LQC_SCOPE_BLOB", new_blob):
+            self.assertTrue(self.verify_lqc(new))
+            self.assertFalse(self.verify_lqc(new, draft=True))
+            self.git("switch", "-q", "--detach", new)
+            self.write(self.WORKFLOW, "name: unreviewed scope revision\n")
+            other = self.commit()
+            self.assertFalse(self.verify_lqc(other))
+            self.assertFalse(self.verify_lqc(new, self.git("rev-parse", other + "^{tree}")))
+
     def test_shadow_rejects_unreviewed_or_substituted_workflow(self):
         self.write(self.WORKFLOW, "name: reviewed shadow\n")
         head = self.commit()
