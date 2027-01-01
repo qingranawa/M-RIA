@@ -109,6 +109,8 @@ MQG_LEGACY_YAML_ALIASES = frozenset({'.github/workflows/docs.yaml', '.github/wor
 MQG_LQC_SHADOW_BRANCH = 'ci/mqg-lqc-shadow'
 MQG_LQC_SHADOW_WORKFLOW = '.github/workflows/mqg-lqc.yml'
 MQG_LQC_SHADOW_BLOB = '13b217c4a512b6587dd78c5d92cbde2a9335de73'
+# One exact reviewed scope-only transition; no new required workflow.
+MQG_LQC_SCOPE_BLOB = '270815f9288f8b5b8aca50a79af412c9ef4f9857'
 MQG_ENG_ENTRY = 'modules/ENG/docs/technical/README.md'
 # This is the exact active link repair, not an admission for arbitrary module docs.
 MQG_ENG_ENTRY_BLOBS = ('78d82084cde62e4fd369c091d0c17a4c1253cc91',
@@ -1231,7 +1233,8 @@ def _mqg_ci_tree_pair_matches(before, after, paths):
         pair = (before.get(MQG_LQC_SHADOW_WORKFLOW), after.get(MQG_LQC_SHADOW_WORKFLOW))
         return (paths == {MQG_LQC_SHADOW_WORKFLOW} and first == last == MQG_CANONICAL_WORKFLOWS
                 and all(before[p] == after[p] for p in first)
-                and pair in {(None, reviewed), (reviewed, None)})
+                and pair in {(None, reviewed), (reviewed, None),
+                             (reviewed, ('100644', 'blob', MQG_LQC_SCOPE_BLOB))})
     if MQG_ENG_ENTRY not in paths:
         return paths <= CI_MAIN_WORKFLOWS
     if paths != MQG_REF_MIGRATION_PATHS or first == last:
