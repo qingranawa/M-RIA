@@ -1183,6 +1183,31 @@ class MQGLQCShadowRouteTest(unittest.TestCase):
             self.assertFalse(self.verify_lqc(other))
             self.assertFalse(self.verify_lqc(new, self.git("rev-parse", other + "^{tree}")))
 
+    def test_exact_account_rename_only_on_reviewed_lqc_scope_blob(self):
+        plain = ('100644', 'blob')
+        canonical = {path: (*plain, '0' * 40) for path in g.MQG_CANONICAL_WORKFLOWS}
+        initial = (*plain, '13b217c4a512b6587dd78c5d92cbde2a9335de73')
+        scoped = (*plain, '270815f9288f8b5b8aca50a79af412c9ef4f9857')
+        renamed = (*plain, 'df10f50f5bb820ed0c6ee4027d17a1c836f157fe')
+        paths = {self.WORKFLOW}
+        def tree(blob):
+            return canonical if blob is None else {**canonical, self.WORKFLOW: blob}
+
+        for before, after in ((None, initial), (initial, None),
+                              (initial, scoped), (scoped, renamed)):
+            with self.subTest(before=before, after=after):
+                self.assertTrue(g._mqg_ci_tree_pair_matches(tree(before), tree(after), paths))
+        for before, after in ((renamed, scoped), (initial, renamed),
+                              (None, renamed), (scoped, (*plain, '1' * 40)),
+                              (scoped, ('100755', 'blob', renamed[2]))):
+            with self.subTest(before=before, after=after):
+                self.assertFalse(g._mqg_ci_tree_pair_matches(tree(before), tree(after), paths))
+        self.assertFalse(g._mqg_ci_tree_pair_matches(tree(scoped), tree(renamed),
+                         paths | {self.FROZEN}))
+        tampered = dict(tree(renamed))
+        tampered[next(iter(canonical))] = (*plain, '2' * 40)
+        self.assertFalse(g._mqg_ci_tree_pair_matches(tree(scoped), tampered, paths))
+
     def test_shadow_rejects_unreviewed_or_substituted_workflow(self):
         self.write(self.WORKFLOW, "name: reviewed shadow\n")
         head = self.commit()
