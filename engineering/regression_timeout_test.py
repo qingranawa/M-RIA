@@ -52,19 +52,44 @@ def _posix_state(pid):
     return state[0]
 
 
+def _windows_pid_alive(pid):
+    # On Windows os.kill(pid, 0) terminates the process, so query it read-only.
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: the process exists
+    try:
+        exit_code = wintypes.DWORD()
+        ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+        return bool(ok and exit_code.value == 259)  # STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def _pid_alive(pid):
+    if os.name == 'nt':
+        return _windows_pid_alive(pid)
     try:
         os.kill(pid, 0)
     except OSError:
         return False
-    if os.name != 'nt':
-        # Signal 0 also succeeds for zombies; a terminated but unreaped
-        # descendant (common when PID 1 does not reap orphans) is not alive.
-        try:
-            if _posix_state(pid) in ('Z', 'X', 'x'):
-                return False
-        except ProcessLookupError:
+    # Signal 0 also succeeds for zombies; a terminated but unreaped
+    # descendant (common when PID 1 does not reap orphans) is not alive.
+    try:
+        if _posix_state(pid) in ('Z', 'X', 'x'):
             return False
+    except ProcessLookupError:
+        return False
     return True
 
 
