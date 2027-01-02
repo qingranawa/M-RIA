@@ -4,7 +4,7 @@
 | --- | --- |
 | 研究任务 | R-RICM-001 v0.1 第一阶段，RICM1-THEORY-001 |
 | 输入基线 | [签名启动候选 4629513](https://github.com/qingranawa/M-RIA/commit/4629513f1adb53bc8565f57e92317713d95bca2d) |
-| 依据 | [立项提案](../proposals/R-RICM-001/v0.1/proposal.md)、[历史考据](../proposals/R-RICM-001/v0.1/baseline-audit.md)、[启动与资源锁](../../reviews/ricm-1-start-record-2026-12-24.md) |
+| 依据 | [立项提案](../../proposals/R-RICM-001/v0.1/proposal.md)、[历史考据](../../proposals/R-RICM-001/v0.1/baseline-audit.md)、[启动与资源锁](../../reviews/initiation/ricm-1-start-record-2026-12-24.md) |
 | 交付状态 | 第一阶段理论与定义候选；待独立技术复核及适用研究审议 |
 
 ## 1. 研究问题与范围
