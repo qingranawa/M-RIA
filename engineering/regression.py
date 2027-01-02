@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import re
+import signal
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -43,12 +44,237 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
-def execute(name, cmd, cwd, env, directory):
-    cp = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True)
-    (directory / (name + '.stdout.bin')).write_bytes(cp.stdout)
-    (directory / (name + '.stderr.bin')).write_bytes(cp.stderr)
-    return cp, {'command': [str(x) for x in cmd], 'cwd': str(cwd), 'exit_code': cp.returncode,
-                'stdout_sha256': digest(cp.stdout), 'stderr_sha256': digest(cp.stderr)}
+class RegressionTimeout(TimeoutError):
+    def __init__(self, stage, timeout, stdout, stderr):
+        super().__init__(f'{stage} timed out after {timeout}s')
+        self.stage = stage
+        self.timeout = timeout
+        self.stdout = stdout or b''
+        self.stderr = stderr or b''
+
+
+def regression_timeout(timeout=None):
+    if timeout is not None:
+        return timeout
+    raw = os.environ.get('MRIA_REGRESSION_TIMEOUT', '300')
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 300
+    return value if value > 0 else 300
+
+
+def _windows_job_handle(proc):
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        handle = kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            return None
+
+        class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ('PerProcessUserTimeLimit', wintypes.LARGE_INTEGER),
+                ('PerJobUserTimeLimit', wintypes.LARGE_INTEGER),
+                ('LimitFlags', wintypes.DWORD),
+                ('MinimumWorkingSetSize', ctypes.c_size_t),
+                ('MaximumWorkingSetSize', ctypes.c_size_t),
+                ('ActiveProcessLimit', wintypes.DWORD),
+                ('Affinity', ctypes.c_size_t),
+                ('PriorityClass', wintypes.DWORD),
+                ('SchedulingClass', wintypes.DWORD),
+            ]
+
+        class IO_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ('ReadOperationCount', ctypes.c_ulonglong),
+                ('WriteOperationCount', ctypes.c_ulonglong),
+                ('OtherOperationCount', ctypes.c_ulonglong),
+                ('ReadTransferCount', ctypes.c_ulonglong),
+                ('WriteTransferCount', ctypes.c_ulonglong),
+                ('OtherTransferCount', ctypes.c_ulonglong),
+            ]
+
+        class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ('BasicLimitInformation', JOBOBJECT_BASIC_LIMIT_INFORMATION),
+                ('IoInfo', IO_COUNTERS),
+                ('ProcessMemoryLimit', ctypes.c_size_t),
+                ('JobMemoryLimit', ctypes.c_size_t),
+                ('PeakProcessMemoryUsed', ctypes.c_size_t),
+                ('PeakJobMemoryUsed', ctypes.c_size_t),
+            ]
+
+        info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+        info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        kernel32.SetInformationJobObject(handle, 9, ctypes.byref(info), ctypes.sizeof(info))
+        if not kernel32.AssignProcessToJobObject(handle, int(proc._handle)):
+            kernel32.CloseHandle(handle)
+            return None
+        return handle
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def _close_windows_job(handle):
+    if not handle:
+        return
+    try:
+        import ctypes
+        ctypes.WinDLL('kernel32', use_last_error=True).CloseHandle(handle)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
+def _windows_child_pids(parent_pid):
+    # Enumerate direct children without starting PowerShell, which is slow on
+    # Windows runners. Orphaned children keep the exited parent's PID.
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PROCESSENTRY32W(ctypes.Structure):
+            _fields_ = [
+                ('dwSize', wintypes.DWORD),
+                ('cntUsage', wintypes.DWORD),
+                ('th32ProcessID', wintypes.DWORD),
+                ('th32DefaultHeapID', ctypes.c_size_t),
+                ('th32ModuleID', wintypes.DWORD),
+                ('cntThreads', wintypes.DWORD),
+                ('th32ParentProcessID', wintypes.DWORD),
+                ('pcPriClassBase', ctypes.c_long),
+                ('dwFlags', wintypes.DWORD),
+                ('szExeFile', wintypes.WCHAR * 260),
+            ]
+
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        snapshot = kernel32.CreateToolhelp32Snapshot(0x00000002, 0)  # TH32CS_SNAPPROCESS
+        if not snapshot or snapshot == wintypes.HANDLE(-1).value:
+            return []
+        children = []
+        try:
+            entry = PROCESSENTRY32W()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+            ok = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+            while ok:
+                if entry.th32ParentProcessID == parent_pid and entry.th32ProcessID != parent_pid:
+                    children.append(int(entry.th32ProcessID))
+                ok = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+        finally:
+            kernel32.CloseHandle(snapshot)
+        return children
+    except (AttributeError, OSError, ValueError):
+        return []
+
+def _terminate_windows_tree(proc, job):
+    if job:
+        try:
+            import ctypes
+            ctypes.WinDLL('kernel32', use_last_error=True).TerminateJobObject(job, 1)
+        except (AttributeError, OSError, ValueError):
+            pass
+    try:
+        killed = subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
+                                capture_output=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        killed = None
+    if killed is None or killed.returncode:
+        try:
+            for child in _windows_child_pids(proc.pid):
+                subprocess.run(['taskkill', '/PID', str(child), '/T', '/F'],
+                               capture_output=True, timeout=15)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+    if proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
+def _terminate_process_tree(proc, job=None):
+    # Signal the whole group even if the leader has already exited.
+    if os.name == 'nt':
+        _terminate_windows_tree(proc, job)
+    else:
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(proc.pid, sig)
+            except OSError:
+                if proc.poll() is None:
+                    try:
+                        proc.send_signal(sig)
+                    except OSError:
+                        pass
+            if sig == signal.SIGTERM:
+                try:
+                    proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    pass
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def _drain_output(proc, timeout=5):
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return stdout or b'', stderr or b''
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout or b''
+        stderr = exc.stderr or b''
+        for pipe in (proc.stdin, proc.stdout, proc.stderr):
+            if pipe:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+        try:
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
+        return stdout, stderr
+
+
+def execute(name, cmd, cwd, env, directory, timeout=None):
+    timeout = regression_timeout(timeout)
+    popen_kw = {'cwd': cwd, 'env': env, 'stdout': subprocess.PIPE, 'stderr': subprocess.PIPE}
+    if os.name == 'nt':
+        popen_kw['creationflags'] = getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+    else:
+        popen_kw['start_new_session'] = True
+    proc = subprocess.Popen(cmd, **popen_kw)
+    job = _windows_job_handle(proc)
+    try:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _terminate_process_tree(proc, job)
+            stdout, stderr = _drain_output(proc)
+            (directory / (name + '.stdout.bin')).write_bytes(stdout)
+            (directory / (name + '.stderr.bin')).write_bytes(stderr)
+            raise RegressionTimeout(name, timeout, stdout, stderr)
+        (directory / (name + '.stdout.bin')).write_bytes(stdout)
+        (directory / (name + '.stderr.bin')).write_bytes(stderr)
+        cp = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+        return cp, {'command': [str(x) for x in cmd], 'cwd': str(cwd), 'exit_code': cp.returncode,
+                    'stdout_sha256': digest(cp.stdout), 'stderr_sha256': digest(cp.stderr),
+                    'timeout_seconds': timeout}
+    finally:
+        _close_windows_job(job)
 
 
 def probe(env, directory):
@@ -162,6 +388,13 @@ def main():
         integrity['pass'] = cp.returncode == 0 and json.loads(cp.stdout)['passed'] is True
         report['integrity_after'] = integrity
         report['pass'] = integrity['pass'] and report['historical_files_unchanged'] and all(x['pass'] for x in report['results'].values())
+    except RegressionTimeout as exc:
+        report['pass'] = False
+        report['error'] = repr(exc)
+        report['timeout'] = {'stage': exc.stage, 'seconds': exc.timeout,
+                             'stdout_sha256': digest(exc.stdout), 'stderr_sha256': digest(exc.stderr)}
+        (out / (exc.stage + '.stdout.bin')).write_bytes(exc.stdout)
+        (out / (exc.stage + '.stderr.bin')).write_bytes(exc.stderr)
     except Exception as exc:
         report['pass'] = False
         report['error'] = repr(exc)

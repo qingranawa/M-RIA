@@ -18,5 +18,46 @@ class AdapterTests(unittest.TestCase):
         out=adapt_prep_csv(p); self.assertTrue(any('missing columns' in x for x in out['errors'])); self.assertTrue(any('duplicate case_id' in x for x in out['errors']))
     def test_boundary_empty_historical_file_is_valid_not_zero_evidence(self):
         out=adapt_prep_csv(self.write_csv([])); self.assertEqual(out['errors'],[]); self.assertEqual(out['rows'],[]); self.assertEqual(check(out['index'],Path(out['source']).parent.parent),[])
+    def test_duplicate_headers_are_reported_without_silent_overwrite(self):
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        path=Path(t.name)/'PREP-01'/'screen.csv'; path.parent.mkdir()
+        path.write_text('case_id,permission_status,permission_status\nSYN-1,unknown,pending\n',encoding='utf-8')
+        out=adapt_prep_csv(path)
+        self.assertTrue(any('duplicate' in item and 'permission_status' in item for item in out['errors']), out['errors'])
+        self.assertTrue(all(row.get('legacy_values',{}).get('permission_status')!='pending' or 'duplicate' in ' '.join(out['errors']) for row in out['rows']))
+        self.assertFalse(out['eligibility_inferred'])
+    def test_extra_columns_report_path_and_physical_line_without_crashing(self):
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        path=Path(t.name)/'PREP-01'/'screen.csv'; path.parent.mkdir()
+        fields=['case_id']+sorted(PREP_FIELDS-{'case_id'})
+        header=','.join(fields)
+        path.write_text(header+'\n'+','.join(['SYN-1']+['']*(len(fields)-1))+',EXTRA\n',encoding='utf-8')
+        out=adapt_prep_csv(path)
+        joined='\n'.join(out['errors'])
+        self.assertIn(str(path), joined)
+        self.assertTrue(any(':2:' in item and 'extra' in item.lower() for item in out['errors']), out['errors'])
+        self.assertEqual(out['rows'],[])
+    def test_missing_trailing_fields_are_diagnosed(self):
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        path=Path(t.name)/'PREP-01'/'screen.csv'; path.parent.mkdir()
+        path.write_text('case_id,permission_status,screen_status\nSYN-1,unknown\n',encoding='utf-8')
+        out=adapt_prep_csv(path)
+        self.assertTrue(out['errors'])
+        self.assertTrue(any(str(path) in item for item in out['errors']))
+        self.assertTrue(any(':2:' in item for item in out['errors']), out['errors'])
+    def test_missing_header_is_structured_error(self):
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        path=Path(t.name)/'PREP-01'/'empty.csv'; path.parent.mkdir(); path.write_text('',encoding='utf-8')
+        out=adapt_prep_csv(path)
+        self.assertTrue(any('missing' in item.lower() and 'header' in item.lower() or 'missing columns' in item for item in out['errors']), out['errors'])
+        self.assertEqual(out['rows'],[])
+    def test_existing_prep_screening_files_keep_valid_empty_output(self):
+        root=Path(__file__).resolve().parents[2]
+        for rel in ('research/PREP-01/01_案例初筛.csv','research/PREP-02/01_案例初筛.csv'):
+            out=adapt_prep_csv(rel)
+            self.assertEqual(out['errors'],[], rel)
+            self.assertEqual(out['rows'],[], rel)
+            self.assertFalse(out['eligibility_inferred'])
+            self.assertEqual(out['source'], rel)
 
 if __name__=='__main__': unittest.main()

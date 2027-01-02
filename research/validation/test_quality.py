@@ -1,10 +1,71 @@
-import copy, hashlib, json, tempfile, unittest
+import copy, hashlib, json, sys, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report
+from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report, run
 
 ROOT=Path(__file__).resolve().parents[2]
+
+
+def _windows_pid_alive(pid):
+    # On Windows os.kill(pid, 0) terminates the process, so query it read-only.
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: the process exists
+    try:
+        exit_code = wintypes.DWORD()
+        ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+        return bool(ok and exit_code.value == 259)  # STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _descendant_alive(pid):
+    import os
+    if os.name == 'nt':
+        return _windows_pid_alive(pid)
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    # Signal 0 also succeeds for zombies; a terminated but unreaped descendant
+    # (common when PID 1 does not reap orphans) is not alive.
+    state = None
+    try:
+        stat = Path(f'/proc/{pid}/stat').read_text(encoding='utf-8', errors='replace')
+    except FileNotFoundError:
+        if Path('/proc/self').is_dir():
+            return False  # /proc exists, so the process is gone
+    except OSError:
+        pass
+    else:
+        # The command name in parentheses may itself contain ')' or spaces.
+        fields = stat[stat.rfind(')') + 1:].split()
+        state = fields[0] if fields else None
+    if state is None:
+        import subprocess
+        try:
+            listed = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)],
+                                    capture_output=True, text=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            return True
+        state = listed.stdout.strip()[:1]
+        if not state:
+            return False
+    return state not in ('Z', 'X', 'x')
+
+
 class QualityMatrixTests(unittest.TestCase):
     def test_positive_all_20_check_rows_have_real_files_and_scope(self): self.assertEqual(matrix_errors(root=ROOT),[])
     def test_negative_missing_check_and_file_are_rejected(self):
@@ -337,5 +398,43 @@ class HistoricalReadingPairTests(unittest.TestCase):
         report = self.report(paths=(plain,))
         self.assertIn(plain, '\n'.join(self.errors(report, 'DCI-01')))
         self.assertIn('missing required section marker', '\n'.join(self.errors(report, 'DCI-08')))
+
+    def test_quality_run_completes_short_command(self):
+        result = run([sys.executable, '-c', 'print("quality-ok")'], timeout=10)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('quality-ok', result.stdout)
+
+    def test_quality_run_timeout_returns_error_without_hanging(self):
+        result = run([sys.executable, '-c', 'import time,sys; sys.stdout.write("partial"); sys.stdout.flush(); time.sleep(5)'], timeout=0.3)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('TIMEOUT', (result.stderr or '') + (result.stdout or ''))
+        self.assertIn('partial', result.stdout or '')
+
+    def test_quality_run_reaps_descendant_holding_pipes_after_parent_exit(self):
+        import os, time
+        descendant = r'''
+import subprocess, sys, time
+child = subprocess.Popen([sys.executable, "-c",
+    "import time,sys; sys.stdout.write('desc-out'); sys.stdout.flush(); time.sleep(8)"])
+open(sys.argv[1], "w", encoding="utf-8").write(str(child.pid))
+sys.stdout.write("partial-out")
+sys.stdout.flush()
+sys.exit(0)
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            pidfile = Path(temp) / 'descendant.pid'
+            started = time.perf_counter()
+            result = run([sys.executable, '-c', descendant, str(pidfile)], timeout=0.3)
+            elapsed = time.perf_counter() - started
+            self.assertLess(elapsed, 2.0, elapsed)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('TIMEOUT', (result.stderr or '') + (result.stdout or ''))
+            self.assertIn('partial-out', result.stdout or '')
+            pid = int(pidfile.read_text(encoding='utf-8'))
+            deadline = time.time() + 1.5
+            while time.time() < deadline and _descendant_alive(pid):
+                time.sleep(0.05)
+            if _descendant_alive(pid):
+                self.fail(f'descendant {pid} still alive')
 
 if __name__=='__main__': unittest.main()
