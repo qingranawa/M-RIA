@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mqg-eqc-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   documentation-lane:
     name: MQG / EQC / Trusted Documentation Gate
@@ -83,6 +87,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - name: Fail closed if validation or workflow was cancelled
         if: ${{ cancelled() || needs.documentation-lane.result == 'cancelled' }}
@@ -144,9 +149,20 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory governance-evidence | Out-Null
-          python -m unittest engineering.governance_test 1> governance-evidence/tests.stdout.txt 2> governance-evidence/tests.stderr.txt
+          python -m unittest --durations=20 engineering.governance_test 1> governance-evidence/tests.stdout.txt 2> governance-evidence/tests.stderr.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m engineering governance 1> governance-evidence/check.stdout.txt 2> governance-evidence/check.stderr.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: 工程溯源、准入与超时回归
+        if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory engineering-extra-test-evidence | Out-Null
+          python -B -m unittest -v engineering.regression_provenance_test engineering.regression_timeout_test 1> engineering-extra-test-evidence/provenance.stdout.txt 2> engineering-extra-test-evidence/provenance.stderr.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest -v engineering.autonomous_admission_test 1> engineering-extra-test-evidence/admission.stdout.txt 2> engineering-extra-test-evidence/admission.stderr.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -OO -m unittest -v engineering.autonomous_admission_test 1> engineering-extra-test-evidence/admission-oo.stdout.txt 2> engineering-extra-test-evidence/admission-oo.stderr.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: 联测输入保护检查
         if: needs.documentation-lane.result != 'success' || needs.documentation-lane.outputs.lane != 'documentation'
@@ -448,5 +464,6 @@ jobs:
             checkout-evidence/
             v002-suite-evidence/
             v003-suite-evidence/
+            engineering-extra-test-evidence/
           if-no-files-found: warn
           retention-days: 30

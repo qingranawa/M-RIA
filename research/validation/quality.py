@@ -106,7 +106,28 @@ def acceptance_report(matrix,checks,mode,context=None):
     return {'version':matrix.get('version'),'mode':mode,'run_context':context,'checks':rows,'counts':{s:sum(1 for r in rows if r['latest_verification']['status']==s) for s in ('PASS','WARNING','NOTICE','ERROR','NOT_RUN_IN_THIS_WORKFLOW')}}
 
 
-def run(cmd): return subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace')
+def _quality_timeout(timeout=None):
+    if timeout is not None:
+        return timeout
+    raw=os.environ.get('MRIA_QUALITY_TIMEOUT','180')
+    try:
+        value=float(raw)
+    except ValueError:
+        value=180
+    return value if value>0 else 180
+
+
+def run(cmd, timeout=None):
+    timeout=_quality_timeout(timeout)
+    try:
+        return subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        stdout=exc.stdout or ''
+        stderr=exc.stderr or ''
+        if isinstance(stdout,bytes): stdout=stdout.decode('utf8','replace')
+        if isinstance(stderr,bytes): stderr=stderr.decode('utf8','replace')
+        detail=f'TIMEOUT after {timeout}s while running {cmd!r}'
+        return subprocess.CompletedProcess(cmd,124,stdout,(stderr+'\n'+detail).strip())
 
 def changed_markdown(base=None):
     names=set()
@@ -148,7 +169,15 @@ def research_report(out:Path):
         except Exception as ex: index_errors.append(f'{p.relative_to(ROOT)}: invalid JSON: {ex}')
     legacy=[]
     for prep in sorted((ROOT/'research').glob('PREP-*/01_案例初筛.csv')):
-        adapted=adapt_prep_csv(prep.relative_to(ROOT)); legacy.append({'path':str(prep.relative_to(ROOT)),'rows':len(adapted['rows']),'errors':adapted['errors'],'eligibility_inferred':adapted['eligibility_inferred']}); index_errors.extend(adapted['errors']); index_objects.append(adapted['index']); index_errors.extend(f'{prep.relative_to(ROOT)}: {x}' for x in check(adapted['index'],ROOT))
+        rel=prep.relative_to(ROOT)
+        try:
+            adapted=adapt_prep_csv(rel)
+        except Exception as ex:
+            message=f'{rel}: adapter failed: {type(ex).__name__}: {ex}'
+            legacy.append({'path':str(rel),'rows':0,'errors':[message],'eligibility_inferred':False})
+            index_errors.append(message)
+            continue
+        legacy.append({'path':str(rel),'rows':len(adapted['rows']),'errors':adapted['errors'],'eligibility_inferred':adapted['eligibility_inferred']}); index_errors.extend(adapted['errors']); index_objects.append(adapted['index']); index_errors.extend(f'{rel}: {x}' for x in check(adapted['index'],ROOT))
     evidence_errors=index_errors+migration_errors
     add('RCI-04','Evidence schema, IDs, source/hash and citation integrity','ERROR' if evidence_errors else 'PASS',f'{len(index_paths)} migrated structured indexes; {len(legacy)} legacy CSV adapters validated without inferring missing data.',evidence_errors,'Schema/reference/hash checks on structured indexes; evidence authenticity remains manual')
     cases_present=bool(index_paths)

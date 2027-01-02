@@ -96,6 +96,35 @@ class DocCheckTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'invalid generated document path'):
                 build_bundle(root,out,{'reports//view.md':'# Rendered\n'})
 
+    def test_bundle_excludes_gitignore_sensitive_research_directories(self):
+        sensitive = ('private-data', 'real-cases', 'reviewer-identities', 'unblinded-data')
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t) / 'src'; root.mkdir(); out = Path(t) / 'out'
+            (root / 'README.md').write_text('# Public\n')
+            (root / '.gitignore').write_text(
+                '/private-data/\n/real-cases/\n/reviewer-identities/\n/unblinded-data/\n'
+                '/test-evidence-*/\n/acceptance-evidence/\n', encoding='utf-8')
+            for name in sensitive:
+                folder = root / name
+                folder.mkdir()
+                (folder / 'secret.md').write_text('# synthetic secret fixture\n')
+                (folder / 'secret.json').write_text('{"fixture":true}\n')
+            evidence = root / 'test-evidence-local'
+            evidence.mkdir()
+            (evidence / 'note.md').write_text('# ignored evidence\n')
+            (root / 'acceptance-evidence').mkdir()
+            (root / 'acceptance-evidence' / 'summary.json').write_text('{}\n')
+            manifest, _ = build_bundle(root, out)
+            paths = [item['path'] for item in manifest['files']]
+            self.assertEqual(paths, ['README.md'])
+            with zipfile.ZipFile(out / 'mria-docs-bundle.zip') as archive:
+                names = archive.namelist()
+            for name in sensitive:
+                self.assertNotIn(f'{name}/secret.md', names)
+                self.assertNotIn(f'{name}/secret.json', names)
+            self.assertNotIn('test-evidence-local/note.md', names)
+            self.assertNotIn('acceptance-evidence/summary.json', names)
+
     def test_bundle_skips_symbolic_links_to_regular_sources(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t)/'src'; root.mkdir(); out=Path(t)/'out'

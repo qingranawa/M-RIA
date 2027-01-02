@@ -1,8 +1,8 @@
-import copy, hashlib, json, tempfile, unittest
+import copy, hashlib, json, sys, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report
+from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report, run
 
 ROOT=Path(__file__).resolve().parents[2]
 class QualityMatrixTests(unittest.TestCase):
@@ -337,5 +337,16 @@ class HistoricalReadingPairTests(unittest.TestCase):
         report = self.report(paths=(plain,))
         self.assertIn(plain, '\n'.join(self.errors(report, 'DCI-01')))
         self.assertIn('missing required section marker', '\n'.join(self.errors(report, 'DCI-08')))
+
+    def test_quality_run_completes_short_command(self):
+        result = run([sys.executable, '-c', 'print("quality-ok")'], timeout=10)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('quality-ok', result.stdout)
+
+    def test_quality_run_timeout_returns_error_without_hanging(self):
+        result = run([sys.executable, '-c', 'import time,sys; sys.stdout.write("partial"); sys.stdout.flush(); time.sleep(5)'], timeout=0.3)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('TIMEOUT', (result.stderr or '') + (result.stdout or ''))
+        self.assertIn('partial', result.stdout or '')
 
 if __name__=='__main__': unittest.main()

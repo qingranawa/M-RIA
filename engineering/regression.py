@@ -43,12 +43,68 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
-def execute(name, cmd, cwd, env, directory):
-    cp = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True)
-    (directory / (name + '.stdout.bin')).write_bytes(cp.stdout)
-    (directory / (name + '.stderr.bin')).write_bytes(cp.stderr)
+class RegressionTimeout(TimeoutError):
+    def __init__(self, stage, timeout, stdout, stderr):
+        super().__init__(f'{stage} timed out after {timeout}s')
+        self.stage = stage
+        self.timeout = timeout
+        self.stdout = stdout or b''
+        self.stderr = stderr or b''
+
+
+def regression_timeout(timeout=None):
+    if timeout is not None:
+        return timeout
+    raw = os.environ.get('MRIA_REGRESSION_TIMEOUT', '300')
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 300
+    return value if value > 0 else 300
+
+
+def _terminate_process_tree(proc):
+    if proc.poll() is not None:
+        return
+    try:
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
+                           capture_output=True, timeout=15)
+        else:
+            os.killpg(proc.pid, 15)
+    except (OSError, subprocess.SubprocessError):
+        proc.kill()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
+def execute(name, cmd, cwd, env, directory, timeout=None):
+    timeout = regression_timeout(timeout)
+    popen_kw = {'cwd': cwd, 'env': env, 'stdout': subprocess.PIPE, 'stderr': subprocess.PIPE}
+    if os.name == 'nt':
+        popen_kw['creationflags'] = getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+    else:
+        popen_kw['start_new_session'] = True
+    proc = subprocess.Popen(cmd, **popen_kw)
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _terminate_process_tree(proc)
+        stdout, stderr = proc.communicate()
+        stdout = stdout or b''
+        stderr = stderr or b''
+        (directory / (name + '.stdout.bin')).write_bytes(stdout)
+        (directory / (name + '.stderr.bin')).write_bytes(stderr)
+        raise RegressionTimeout(name, timeout, stdout, stderr)
+    (directory / (name + '.stdout.bin')).write_bytes(stdout)
+    (directory / (name + '.stderr.bin')).write_bytes(stderr)
+    cp = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
     return cp, {'command': [str(x) for x in cmd], 'cwd': str(cwd), 'exit_code': cp.returncode,
-                'stdout_sha256': digest(cp.stdout), 'stderr_sha256': digest(cp.stderr)}
+                'stdout_sha256': digest(cp.stdout), 'stderr_sha256': digest(cp.stderr),
+                'timeout_seconds': timeout}
 
 
 def probe(env, directory):
@@ -162,6 +218,13 @@ def main():
         integrity['pass'] = cp.returncode == 0 and json.loads(cp.stdout)['passed'] is True
         report['integrity_after'] = integrity
         report['pass'] = integrity['pass'] and report['historical_files_unchanged'] and all(x['pass'] for x in report['results'].values())
+    except RegressionTimeout as exc:
+        report['pass'] = False
+        report['error'] = repr(exc)
+        report['timeout'] = {'stage': exc.stage, 'seconds': exc.timeout,
+                             'stdout_sha256': digest(exc.stdout), 'stderr_sha256': digest(exc.stderr)}
+        (out / (exc.stage + '.stdout.bin')).write_bytes(exc.stdout)
+        (out / (exc.stage + '.stderr.bin')).write_bytes(exc.stderr)
     except Exception as exc:
         report['pass'] = False
         report['error'] = repr(exc)
