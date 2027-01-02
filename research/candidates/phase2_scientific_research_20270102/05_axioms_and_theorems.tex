@@ -1,0 +1,106 @@
+% M-RIA Phase 2 Formal Axiomatic Framework & Impossibility Theorems
+% Status: CANDIDATE SPECIFICATION (理论证明, 2027-01-02)
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{axiom}{Axiom}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{Formal Axiomatic System and Impossibility Theorems for M-RIA Core Models}
+\author{M-RIA Phase 2 Independent Scientific Research (Candidate Specification)}
+\date{2027-01-02}
+
+\begin{document}
+\maketitle
+
+\section{Candidate Axioms (A1--A10)}
+Let $\mathcal{X} = [0,4]^n$ denote the indicator score space, $\mathcal{I} = \{[l,u] \subseteq [0,4]\}^n$ the interval space, $f: \mathcal{I} \to \mathcal{D}$ an evaluation/decision mapping, and $g: \mathcal{I}^M \to \mathcal{D}$ a multi-reviewer aggregation mapping.
+
+\begin{axiom}[A1: Monotonicity]
+If $l_i \le l'_i$ and $u_i \le u'_i$ for all $i$, then $f(I) \preceq f(I')$.
+\end{axiom}
+
+\begin{axiom}[A2: Boundedness]
+For cardinal score mappings $S: \mathcal{X} \to \mathbb{R}$, $0 \le S(x) \le 100$ with $S(\mathbf{0})=0$ and $S(\mathbf{4})=100$.
+\end{axiom}
+
+\begin{axiom}[A3: Continuity]
+Small perturbations $\|x - x'\|_\infty < \epsilon$ induce arbitrarily small changes in output score or non-jump transitions in decision state.
+\end{axiom}
+
+\begin{axiom}[A4: Ordinal Scale Invariance]
+For any strictly increasing bijection $\phi: [0,4] \to [0,4]$ preserving endpoints, the induced ranking $S(x) \ge S(y) \iff S(\phi(x)) \ge S(\phi(y))$ is invariant.
+\end{axiom}
+
+\begin{axiom}[A5: Dominance Consistency (Pareto)]
+If $x_i \ge y_i$ for all $i$ and $x_j > y_j$ for some $j$ with positive weight, then $S(x) > S(y)$.
+\end{axiom}
+
+\begin{axiom}[A6: Non-Compensatory Veto Constraint]
+For critical subset $\mathcal{C}$ and floor $v > 0$, if $\exists i \in \mathcal{C}$ with $u_i < v$, then the decision cannot be a Pass ($A$), regardless of all $j \neq i$.
+\end{axiom}
+
+\begin{axiom}[A7: Rank Stability / Absolute IIA]
+Adding or removing an irrelevant alternative $z \notin \{x, y\}$ does not reverse the relative ordering between $x$ and $y$.
+\end{axiom}
+
+\begin{axiom}[A8: Uncertainty Consistency (Interval Inclusion)]
+If $I_i \subseteq I'_i$ for all $i$, then the output interval satisfies $[L(I), U(I)] \subseteq [L(I'), U(I')]$.
+\end{axiom}
+
+\begin{axiom}[A9: Reviewer Symmetry / Anonymity]
+For any permutation $\pi$ of reviewers $\{1,\dots,M\}$, $g(I_{\pi(1)}, \dots, I_{\pi(M)}) = g(I_1, \dots, I_M)$.
+\end{axiom}
+
+\begin{axiom}[A10: Explainability \& Exact Traceability]
+Every output state is deterministically reproducible via exact rational arithmetic or auditable sufficient statistics with explicit causal attribution.
+\end{axiom}
+
+\section{Impossibility and Trade-off Theorems (T1--T6)}
+
+\begin{theorem}[T1: Continuity vs. Non-Compensatory Hard Veto]
+No decision mapping $f: [0,4]^n \to \{A, E\}$ can simultaneously satisfy Continuity (A3) on the topological space $[0,4]^n$ (with discrete target $\{A,E\}$ or non-trivial threshold) and Non-Compensatory Hard Veto (A6) with Pass feasibility.
+\end{theorem}
+\begin{proof}
+Since $[0,4]^n$ is connected and $f$ takes at least two distinct values ($A$ at $\mathbf{4}$ and $E$ at $x$ with $x_i = 0$ for $i \in \mathcal{C}$), any continuous function into discrete $\{A, E\}$ must be constant, contradiction. Even for real-valued score surrogates enforcing $S(x) < T$ whenever $x_i < v$ and $S(x) \ge T$ at $(v, 4, \dots, 4)$, any path crossing $x_i = v$ exhibits a jump discontinuity unless a graded gray-zone $B$ or smooth barrier is introduced.
+\end{proof}
+
+\begin{theorem}[T2: Ordinal Scale Invariance vs. Cardinal Weighted Sum]
+For $n \ge 2$ with at least two strictly positive weights $w_1, w_2 > 0$, no weighted linear sum $S(x) = \sum_{i=1}^n w_i x_i$ satisfies Ordinal Scale Invariance (A4).
+\end{theorem}
+\begin{proof}
+Pick $x = (2, 2, \dots, 2)$ and $y = (0, 4, 2, \dots, 2)$ with $w_1 = w_2 > 0$ (or adjust coordinates so $w_1 x_1 + w_2 x_2 = w_1 y_1 + w_2 y_2$). Let $\phi(t) = 4(t/4)^\alpha$ with $\alpha \in (0,1)$ (strictly concave bijection). By strict concavity, $\phi(2) > \frac{1}{2}(\phi(0)+\phi(4)) = 2$, so $S(\phi(x)) > S(\phi(y))$ while $S(x) = S(y)$, reversing weak preference and strict preference under arbitrarily small perturbations of $x$.
+\end{proof}
+
+\begin{theorem}[T3: Compensatory Pareto Efficiency vs. Severe-Harm Veto]
+No strictly compensatory additive value function $S(x) = \sum_i u_i(x_i)$ with bounded $u_i$ and $\sum_{j \neq k} (u_j(4) - u_j(0)) > T - u_k(0)$ can satisfy Non-Compensatory Veto (A6).
+\end{theorem}
+\begin{proof}
+Direct by setting $x_k = 0$ and $x_j = 4$ for all $j \neq k$, yielding $S(x) = u_k(0) + \sum_{j \neq k} u_j(4) > T$ (e.g., frozen IRI5 with $S01=0$ yields $1525/16 = 95.3125 > 70$).
+\end{proof}
+
+\begin{theorem}[T4: Reviewer Anonymity vs. Reliability-Weighted Optimal Aggregation]
+When reviewers have heterogeneous known or latent error rates $\theta_1 \neq \theta_2$ (e.g., Dawid-Skene), no Anonymous (A9) aggregation rule achieves Bayes-optimal posterior classification error across all item profiles.
+\end{theorem}
+\begin{proof}
+By the Neyman-Pearson / Bayes log-odds rule, optimal log-odds weights are $\log(\theta_j / (1-\theta_j))$, which are strictly distinct whenever $\theta_1 \neq \theta_2$. Any anonymous rule assigns equal weight to expert ($\theta_1=0.92$) and rubber-stamp ($\theta_2=0.50$), incurring strictly higher Bayes risk (quantified in \texttt{exp\_p2\_03}: 80.97\% vs. 92.84\% accuracy).
+\end{proof}
+
+\begin{theorem}[T5: RICM Max-Rule Uniqueness vs. Cumulative Escalation]
+On the ordered impact chain $L_0 < L_1 < L_2 < L_3$, any binary aggregator $F: \mathcal{L}^2 \to \mathcal{L}$ satisfying Monotonicity (A1), Idempotency ($F(x,x)=x$), and Dominance ($F(x,y) \ge \max(x,y)$) is uniquely $F(x,y) = \max(x,y)$, and therefore cannot satisfy Cumulative Escalation $F(L_1, L_1) = L_2$.
+\end{theorem}
+\begin{proof}
+Let $m = \max(x,y)$. By Monotonicity and Idempotency, $F(x,y) \le F(m,m) = m$. By Dominance, $F(x,y) \ge m$. Hence $F(x,y) = m = \max(x,y)$, contradicting $F(L_1, L_1) = L_2 > L_1$.
+\end{proof}
+
+\begin{theorem}[T6: Uncertainty Inclusion vs. Zero Undecided Rate]
+Under interval inclusion (A8) and a non-trivial threshold $T \in (0, 100)$, whenever the sum of weights of unknown indicators ($U=[0,4]$) exceeds $\min(T, 100-T)/100$ (for $T=70$, $\sum_{i \in U} w_i > 0.30$), there exist valid inputs where $[L, U]$ necessarily straddles $T$, making an undecided state ($C$) unavoidable without introducing probabilistic priors.
+\end{theorem}
+\begin{proof}
+Set known indicators so the partial sum equals $70 - 50\sum_{i \in U} w_i$. Then $L < 70 < U$ strictly whenever $\sum_{i \in U} w_i > 0$ and the known capacity permits centering around $70$; in frozen IRI5, $w_{P01} = 0.3125 > 0.30$ suffices for a single unknown indicator ($P01=U$) to force $U - L = 31.25$ and straddle $T=70$.
+\end{proof}
+
+\end{document}

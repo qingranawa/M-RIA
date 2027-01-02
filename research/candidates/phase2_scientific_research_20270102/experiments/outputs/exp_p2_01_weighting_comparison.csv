@@ -1,0 +1,6 @@
+weighting,HHI,N_eff,P01_weight,P01_iid_var_share,S_group_total_weight,correlated_score_var
+Frozen_M1_M4,0.15332,6.5223,0.3125,0.636943,0.1875,86.5695
+Candidate_Deconcentrated,0.095,10.5263,0.14,0.206316,0.32,82.9319
+Shannon_Entropy,0.092341,10.8295,0.079421,0.068309,0.42242,108.0518
+CRITIC_CorrelationAware,0.091391,10.942,0.09368,0.096026,0.329366,83.2506
+Minimax_Uniform,0.090909,11.0,0.090909,0.090909,0.363636,91.2917

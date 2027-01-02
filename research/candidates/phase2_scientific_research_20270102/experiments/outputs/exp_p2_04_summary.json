@@ -1,0 +1,129 @@
+{
+  "experiment": "exp_p2_04_causal_small_n_competition",
+  "seed": 20270103,
+  "true_tau": 0.08,
+  "n_reps": 1000,
+  "verification_type": "模拟验证 + 计算验证",
+  "results": [
+    {
+      "N_org": 20,
+      "method": "PrePost",
+      "bias": 0.047592,
+      "rmse": 0.071356,
+      "mae": 0.058478,
+      "coverage_95": 0.799
+    },
+    {
+      "N_org": 20,
+      "method": "DiD",
+      "bias": -0.001642,
+      "rmse": 0.069663,
+      "mae": 0.056558,
+      "coverage_95": 0.925
+    },
+    {
+      "N_org": 20,
+      "method": "ITS",
+      "bias": 0.002545,
+      "rmse": 0.104483,
+      "mae": 0.084345,
+      "coverage_95": 0.95
+    },
+    {
+      "N_org": 20,
+      "method": "SCM",
+      "bias": -0.001581,
+      "rmse": 0.053303,
+      "mae": 0.042447,
+      "coverage_95": 0.912
+    },
+    {
+      "N_org": 20,
+      "method": "BayesHierShrink",
+      "bias": -0.000578,
+      "rmse": 0.028775,
+      "mae": 0.021978,
+      "coverage_95": 0.935
+    },
+    {
+      "N_org": 50,
+      "method": "PrePost",
+      "bias": 0.04682,
+      "rmse": 0.057837,
+      "mae": 0.049873,
+      "coverage_95": 0.699
+    },
+    {
+      "N_org": 50,
+      "method": "DiD",
+      "bias": -0.001723,
+      "rmse": 0.044828,
+      "mae": 0.03569,
+      "coverage_95": 0.926
+    },
+    {
+      "N_org": 50,
+      "method": "ITS",
+      "bias": 0.001234,
+      "rmse": 0.069582,
+      "mae": 0.055756,
+      "coverage_95": 0.947
+    },
+    {
+      "N_org": 50,
+      "method": "SCM",
+      "bias": -6.8e-05,
+      "rmse": 0.033631,
+      "mae": 0.026494,
+      "coverage_95": 0.918
+    },
+    {
+      "N_org": 50,
+      "method": "BayesHierShrink",
+      "bias": -0.000573,
+      "rmse": 0.021832,
+      "mae": 0.017153,
+      "coverage_95": 0.957
+    },
+    {
+      "N_org": 150,
+      "method": "PrePost",
+      "bias": 0.048686,
+      "rmse": 0.05295,
+      "mae": 0.048863,
+      "coverage_95": 0.385
+    },
+    {
+      "N_org": 150,
+      "method": "DiD",
+      "bias": 0.001017,
+      "rmse": 0.026802,
+      "mae": 0.021177,
+      "coverage_95": 0.913
+    },
+    {
+      "N_org": 150,
+      "method": "ITS",
+      "bias": 0.000651,
+      "rmse": 0.041298,
+      "mae": 0.032724,
+      "coverage_95": 0.957
+    },
+    {
+      "N_org": 150,
+      "method": "SCM",
+      "bias": 0.001504,
+      "rmse": 0.019361,
+      "mae": 0.015353,
+      "coverage_95": 0.935
+    },
+    {
+      "N_org": 150,
+      "method": "BayesHierShrink",
+      "bias": 0.000528,
+      "rmse": 0.017,
+      "mae": 0.013348,
+      "coverage_95": 0.955
+    }
+  ]
+}

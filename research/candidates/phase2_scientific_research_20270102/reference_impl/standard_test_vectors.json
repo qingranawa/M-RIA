@@ -1,0 +1,383 @@
+{
+  "schema_version": "mria-candidate-v2-test-vectors-1.0",
+  "status": "CANDIDATE_SPECIFICATION_ONLY",
+  "description": "Standard deterministic test vectors for CORE/ENG independent verification of Candidate v2 exact rational evaluators.",
+  "vectors": [
+    {
+      "id": "TV-01-ALL-FOUR-PASS",
+      "description": "All 11 IRI5 indicators KNOWN=4, all hard gates pass -> exact [100, 100], G1=A, VetoHybrid=A_CLEAR",
+      "mode": "IRI5",
+      "use_deconcentrated": false,
+      "inputs": {
+        "P01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S03": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S04": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "N01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "N02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "C01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "C02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "R01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "R02": [
+          "KNOWN",
+          4,
+          4
+        ]
+      },
+      "hard_gates": {
+        "H": 1,
+        "K": 1,
+        "Fs": 1
+      },
+      "expected": {
+        "lo": "100",
+        "hi": "100",
+        "gate_I": 1,
+        "G1": "A",
+        "decision_v2": "A_CLEAR"
+      }
+    },
+    {
+      "id": "TV-02-CONFLICT-FORCES-K03",
+      "description": "S04=CONFLICT with all others=4; Contract Phi forces K=-1 -> G1=C (prevents silent approval)",
+      "mode": "IRI5",
+      "use_deconcentrated": false,
+      "inputs": {
+        "P01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S03": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S04": [
+          "CONFLICT",
+          0,
+          4
+        ],
+        "N01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "N02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "C01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "C02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "R01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "R02": [
+          "KNOWN",
+          4,
+          4
+        ]
+      },
+      "hard_gates": {
+        "H": 1,
+        "K": 1,
+        "Fs": 1
+      },
+      "expected": {
+        "lo": "1525/16",
+        "hi": "100",
+        "gate_I": 1,
+        "k03_forced": true,
+        "G1": "C",
+        "decision_v2": "C_HOLD"
+      }
+    },
+    {
+      "id": "TV-03-NA-WITHIN-GROUP-RENORM",
+      "description": "S04=NA, S01..S03=3, others=3 -> exact [75, 75] under within-group NA renormalization (no 0-fill penalty)",
+      "mode": "IRI5",
+      "use_deconcentrated": false,
+      "inputs": {
+        "P01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S03": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S04": [
+          "NA",
+          0,
+          4
+        ],
+        "N01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "N02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "C01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "C02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "R01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "R02": [
+          "KNOWN",
+          3,
+          3
+        ]
+      },
+      "hard_gates": {
+        "H": 1,
+        "K": 1,
+        "Fs": 1
+      },
+      "expected": {
+        "lo": "75",
+        "hi": "75",
+        "gate_I": 1,
+        "G1": "A",
+        "decision_v2": "A_CLEAR"
+      }
+    },
+    {
+      "id": "TV-04-BOUNDED-SUBINTERVAL",
+      "description": "P01=BOUNDED([2,3]), others=3 -> exact [1075/16, 75] (width 125/16 = 7.8125 vs 31.25 for full U)",
+      "mode": "IRI5",
+      "use_deconcentrated": false,
+      "inputs": {
+        "P01": [
+          "BOUNDED",
+          2,
+          3
+        ],
+        "S01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S03": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S04": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "N01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "N02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "C01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "C02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "R01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "R02": [
+          "KNOWN",
+          3,
+          3
+        ]
+      },
+      "hard_gates": {
+        "H": 1,
+        "K": 1,
+        "Fs": 1
+      },
+      "expected": {
+        "lo": "1075/16",
+        "hi": "75",
+        "gate_I": -1,
+        "G1": "C",
+        "decision_v2": "C_HOLD"
+      }
+    },
+    {
+      "id": "TV-05-GRAY-ZONE-BUFFER",
+      "description": "All indicators=3 under deconcentrated weights except P01=2 -> exact 71.50 in [65, 75] -> B_GRAY_ZONE",
+      "mode": "IRI5",
+      "use_deconcentrated": true,
+      "inputs": {
+        "P01": [
+          "KNOWN",
+          2,
+          2
+        ],
+        "S01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S03": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "S04": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "N01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "N02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "C01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "C02": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "R01": [
+          "KNOWN",
+          3,
+          3
+        ],
+        "R02": [
+          "KNOWN",
+          3,
+          3
+        ]
+      },
+      "hard_gates": {
+        "H": 1,
+        "K": 1,
+        "Fs": 1
+      },
+      "expected": {
+        "lo": "143/2",
+        "hi": "143/2",
+        "gate_I": 1,
+        "G1": "A",
+        "decision_v2": "B_GRAY_ZONE"
+      }
+    }
+  ]
+}

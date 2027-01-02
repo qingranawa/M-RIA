@@ -1,0 +1,47 @@
+{
+  "experiment": "exp_p2_03_jirrm_dawid_skene_kemeny",
+  "seed": 20270103,
+  "verification_type": "计算验证 + 模拟验证",
+  "part_a_dawid_skene_vs_majority": {
+    "n_items_per_trial": 250,
+    "n_trials": 30,
+    "majority_accuracy": 0.809733,
+    "dawid_skene_accuracy": 0.9284,
+    "majority_defect_false_pass": 0.387136,
+    "dawid_skene_defect_false_pass": 0.086223,
+    "mean_estimated_reliability": [
+      0.9129,
+      0.9195,
+      0.5678,
+      0.5804,
+      0.5651,
+      0.4968,
+      0.4941
+    ]
+  },
+  "part_b_dissent_dilution": [
+    {
+      "n_reviewers": 3,
+      "equal_weight_false_pass_rate": 0.0,
+      "median_false_pass_rate": 1.0,
+      "minority_veto_false_pass_rate": 0.0
+    },
+    {
+      "n_reviewers": 5,
+      "equal_weight_false_pass_rate": 0.011,
+      "median_false_pass_rate": 1.0,
+      "minority_veto_false_pass_rate": 0.0
+    },
+    {
+      "n_reviewers": 7,
+      "equal_weight_false_pass_rate": 0.375333,
+      "median_false_pass_rate": 1.0,
+      "minority_veto_false_pass_rate": 0.0
+    }
+  ],
+  "part_c_kemeny_vs_borda": {
+    "n_trials": 200,
+    "borda_condorcet_winner_rate": 0.0,
+    "kemeny_young_condorcet_winner_rate": 1.0
+  }
+}
