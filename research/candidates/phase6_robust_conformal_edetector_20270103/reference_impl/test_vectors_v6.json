@@ -1,0 +1,63 @@
+{
+  "schema": "MRIA-PHASE6-TEST-VECTORS/1",
+  "seed": 20270107,
+  "candidate_only": true,
+  "vectors": [
+    {
+      "id": "TV6-01",
+      "name": "PreWhitened_MB_Conformal_AR1_Resolution_Gate",
+      "description": "Verify resolution_feasible=False when T_total=18 (n_innov=17 < 20) and resolution_feasible=True when T_total=24 (n_innov=23 >= 20).",
+      "t0_short": 14,
+      "t1_short": 4,
+      "t0_long": 20,
+      "t1_long": 4
+    },
+    {
+      "id": "TV6-02",
+      "name": "Donut_Ridge_SDID_Anticipation_Detection",
+      "description": "Inject +4.0 pre-treatment anticipation shock in t0-2, t0-1 and verify anticipation_detected=True and tau_hat near +2.5.",
+      "donut_length": 2,
+      "anticipation_shock": 4,
+      "true_tau": 2.5
+    },
+    {
+      "id": "TV6-03",
+      "name": "Huber_IRLS_SDID_Outlier_Robustness",
+      "description": "Inject single +30.0 heavy-tail outlier in pre-period and verify Huber-IRLS SDID remains close to true tau=2.0 while L2 SDID degrades.",
+      "outlier_magnitude": 30,
+      "true_tau": 2
+    },
+    {
+      "id": "TV6-04",
+      "name": "Tightened_Joint_Bounds_HeavyTail_Width_Reduction",
+      "description": "Verify Catoni/Winsorized and BCa/Subsampling bounds are finite, positive, strictly tighter than Phase 5 HeavyTail_Guarded_Joint on heavy-tailed t_3 sample.",
+      "n_obs": 20,
+      "weights": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "TV6-05",
+      "name": "Resettable_EDetector_LateBreak_NoNegativeHole",
+      "description": "Verify Page-CUSUM e-detector stays >= 1.0 during 30 stationary steps and detects +5.0 late break within <= 5 steps.",
+      "sigma0": 2,
+      "stationary_steps": 30,
+      "break_shift": 5,
+      "max_delay": 5
+    },
+    {
+      "id": "TV6-06",
+      "name": "ReadOnly_Diagnostics_Adapter_ZeroMutation",
+      "description": "Verify run_phase6_readonly_diagnostics never mutates engine_payload and emits schema MRIA-PHASE6-READONLY-DIAGNOSTIC/1 with candidate_only=True and frozen_baseline_modified=False.",
+      "expected_schema": "MRIA-PHASE6-READONLY-DIAGNOSTIC/1"
+    },
+    {
+      "id": "TV6-07",
+      "name": "Experiment_Manifest_SHA256_Integrity",
+      "description": "Verify EXPERIMENT_MANIFEST.json exists and every listed artifact matches its recorded byte size and SHA-256 digest.",
+      "expected_artifact_count": 6
+    }
+  ]
+}

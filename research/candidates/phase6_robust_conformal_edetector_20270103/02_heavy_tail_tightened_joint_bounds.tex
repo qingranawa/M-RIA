@@ -1,0 +1,20 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\title{M-RIA Phase 6: Heavy-Tail Tightened Joint $(\sigma, \rho)$ Bounds for Contract $\Phi$ v2}
+\date{2027-01-03 (Candidate Research Only)}
+\newtheorem{proposition}{Proposition}
+\begin{document}
+\maketitle
+
+\section{Projected Catoni/Winsorized Upper Confidence Bound}
+For module weights $a \in \mathbb{R}^K$ and residual vectors $X_1,\dots,X_N \in \mathbb{R}^K$, define the 1D projected score $S_i = a^\top X_i$ with population variance $\sigma_{\text{joint}}^2 = a^\top \Sigma a$.
+Using Huber M-location $\hat{\mu}_H$ and squared deviations $D_i = (S_i - \hat{\mu}_H)^2$, the Catoni (2012) variance M-estimator $\hat{v}_{\text{Catoni}}$ solves
+$$\sum_{i=1}^N \psi\bigl(\alpha (D_i - \hat{v}_{\text{Catoni}})\bigr) = 0, \quad \psi(u) = \operatorname{sign}(u)\log\bigl(1 + |u| + \tfrac{1}{2}u^2\bigr).$$
+Blending $\hat{v}_{\text{Catoni}}$ with a 5\%--95\% Winsorized studentized bootstrap pivotal UCB and finite-sample calibration $t_{N-1,0.95}/z_{0.95}$ avoids the $O(K^2)$ Bonferroni union-bound penalty across individual $(\sigma_k, \rho_{jk})$ estimates.
+
+\begin{proposition}[Divergence of Predictive Coverage and Variance Certification as $\nu \to 2^+$]
+Let $S \sim t_\nu / \sqrt{\nu / (\nu - 2)}$ be standardized Student-$t$ with unit variance $\sigma_{\text{true}} = 1$.
+As $\nu \downarrow 2$, the 95th quantile $q_{0.95}(S) = t_{\nu, 0.95}\sqrt{(\nu-2)/\nu} \to 0$ while $\operatorname{Var}(S) = 1$ remains carried by rare events of probability $O(\nu - 2)$.
+Hence for any finite sample size $N \le 30$, robust scale estimators achieve $\mathbb{P}(|S_{\text{new}}| \le z_{0.95}\hat{\sigma}_{\text{UCB}}) \ge 0.90$ while $\mathbb{P}(\hat{\sigma}_{\text{UCB}} \ge \sigma_{\text{true}}) \to 0$ (empirically $0.0700$--$0.1150$ at $\nu = 2.1$).
+\end{proposition}
+\end{document}

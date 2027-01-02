@@ -1,0 +1,220 @@
+{
+  "phase": "phase6_robust_conformal_edetector_20270103",
+  "verified_at_utc8": "2027-01-03T01:05:00+08:00",
+  "verification_method": "Crossref REST API (https://api.crossref.org/works/{doi}) live HTTP 200 verification",
+  "total_entries": 15,
+  "verified_http_200": 15,
+  "entries": [
+    {
+      "id": "P6-L01",
+      "doi": "10.1080/01621459.2021.1920957",
+      "http_status": 200,
+      "title": "An Exact and Robust Conformal Inference Method for Counterfactual and Synthetic Controls",
+      "authors": [
+        "Chernozhukov, Victor",
+        "Wüthrich, Kaspar",
+        "Zhu, Yinchu"
+      ],
+      "year": 2021,
+      "venue": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.2021.1920957",
+      "role": "Conformal inference for counterfactual & synthetic controls (moving-block permutation)"
+    },
+    {
+      "id": "P6-L02",
+      "doi": "10.1257/aer.20190159",
+      "http_status": 200,
+      "title": "Synthetic Difference-in-Differences",
+      "authors": [
+        "Arkhangelsky, Dmitry",
+        "Athey, Susan",
+        "Hirshberg, David A.",
+        "Imbens, Guido W.",
+        "Wager, Stefan"
+      ],
+      "year": 2021,
+      "venue": "American Economic Review",
+      "url": "https://doi.org/10.1257/aer.20190159",
+      "role": "Synthetic Difference-in-Differences (SDID)"
+    },
+    {
+      "id": "P6-L03",
+      "doi": "10.1080/01621459.2021.1929245",
+      "http_status": 200,
+      "title": "The Augmented Synthetic Control Method",
+      "authors": [
+        "Ben-Michael, Eli",
+        "Feller, Avi",
+        "Rothstein, Jesse"
+      ],
+      "year": 2021,
+      "venue": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.2021.1929245",
+      "role": "Augmented Synthetic Control Method (Ridge-ASCM)"
+    },
+    {
+      "id": "P6-L04",
+      "doi": "10.1214/aoms/1177703732",
+      "http_status": 200,
+      "title": "Robust Estimation of a Location Parameter",
+      "authors": [
+        "Huber, Peter J."
+      ],
+      "year": 1964,
+      "venue": "The Annals of Mathematical Statistics",
+      "url": "https://doi.org/10.1214/aoms/1177703732",
+      "role": "Huber (1964) robust M-estimation & IRLS loss"
+    },
+    {
+      "id": "P6-L05",
+      "doi": "10.1214/11-aihp454",
+      "http_status": 200,
+      "title": "Challenging the empirical mean and empirical variance: A deviation study",
+      "authors": [
+        "Catoni, Olivier"
+      ],
+      "year": 2012,
+      "venue": "Annales de l'Institut Henri Poincaré, Probabilités et Statistiques",
+      "url": "https://doi.org/10.1214/11-aihp454",
+      "role": "Catoni (2012) heavy-tail M-estimator deviation bounds"
+    },
+    {
+      "id": "P6-L06",
+      "doi": "10.51387/23-nejsds51",
+      "http_status": 200,
+      "title": "E-detectors: A Nonparametric Framework for Sequential Change Detection",
+      "authors": [
+        "Shin, Jaehyeok",
+        "Ramdas, Aaditya",
+        "Rinaldo, Alessandro"
+      ],
+      "year": 2023,
+      "venue": "The New England Journal of Statistics in Data Science",
+      "url": "https://doi.org/10.51387/23-nejsds51",
+      "role": "Shin, Ramdas & Rinaldo (2023) E-detectors for sequential change detection"
+    },
+    {
+      "id": "P6-L07",
+      "doi": "10.1214/23-sts894",
+      "http_status": 200,
+      "title": "Game-Theoretic Statistics and Safe Anytime-Valid Inference",
+      "authors": [
+        "Ramdas, Aaditya",
+        "Grünwald, Peter",
+        "Vovk, Vladimir",
+        "Shafer, Glenn"
+      ],
+      "year": 2023,
+      "venue": "Statistical Science",
+      "url": "https://doi.org/10.1214/23-sts894",
+      "role": "Ramdas et al. (2023) Game-theoretic statistics & anytime-valid inference"
+    },
+    {
+      "id": "P6-L08",
+      "doi": "10.1080/01621459.1994.10476870",
+      "http_status": 200,
+      "title": "The Stationary Bootstrap",
+      "authors": [
+        "Politis, Dimitris N.",
+        "Romano, Joseph P."
+      ],
+      "year": 1994,
+      "venue": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.1994.10476870",
+      "role": "Politis & Romano (1994) Stationary Bootstrap for dependent time series"
+    },
+    {
+      "id": "P6-L09",
+      "doi": "10.1214/aos/1176347265",
+      "http_status": 200,
+      "title": "The Jackknife and the Bootstrap for General Stationary Observations",
+      "authors": [
+        "Kunsch, Hans R."
+      ],
+      "year": 1989,
+      "venue": "The Annals of Statistics",
+      "url": "https://doi.org/10.1214/aos/1176347265",
+      "role": "Künsch (1989) Moving-block jackknife & bootstrap for stationary observations"
+    },
+    {
+      "id": "P6-L10",
+      "doi": "10.1080/01621459.1987.10478410",
+      "http_status": 200,
+      "title": "Better Bootstrap Confidence Intervals",
+      "authors": [
+        "Efron, Bradley"
+      ],
+      "year": 1987,
+      "venue": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.1987.10478410",
+      "role": "Efron (1987) BCa bootstrap confidence intervals"
+    },
+    {
+      "id": "P6-L11",
+      "doi": "10.1080/01621459.1949.10483290",
+      "http_status": 200,
+      "title": "Application of Least Squares Regression to Relationships Containing Auto-Correlated Error Terms",
+      "authors": [
+        "Cochrane, D.",
+        "Orcutt, G. H."
+      ],
+      "year": 1949,
+      "venue": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.1949.10483290",
+      "role": "Cochrane & Orcutt (1949) AR(1) pre-whitening for autocorrelated errors"
+    },
+    {
+      "id": "P6-L12",
+      "doi": "10.1257/jel.20191450",
+      "http_status": 200,
+      "title": "Using Synthetic Controls: Feasibility, Data Requirements, and Methodological Aspects",
+      "authors": [
+        "Abadie, Alberto"
+      ],
+      "year": 2021,
+      "venue": "Journal of Economic Literature",
+      "url": "https://doi.org/10.1257/jel.20191450",
+      "role": "Abadie (2021) Synthetic controls feasibility, anticipation & donor pool limits"
+    },
+    {
+      "id": "P6-L13",
+      "doi": "10.3982/qe1596",
+      "http_status": 200,
+      "title": "Synthetic controls with imperfect pretreatment fit",
+      "authors": [
+        "Ferman, Bruno",
+        "Pinto, Cristine"
+      ],
+      "year": 2021,
+      "venue": "Quantitative Economics",
+      "url": "https://doi.org/10.3982/qe1596",
+      "role": "Ferman & Pinto (2021) Adversarial challenge: SC with imperfect pretreatment fit"
+    },
+    {
+      "id": "P6-L14",
+      "doi": "10.1214/17-aos1642",
+      "http_status": 200,
+      "title": "Sub-Gaussian estimators of the mean of a random matrix with heavy-tailed entries",
+      "authors": [
+        "Minsker, Stanislav"
+      ],
+      "year": 2018,
+      "venue": "The Annals of Statistics",
+      "url": "https://doi.org/10.1214/17-aos1642",
+      "role": "Minsker (2018) Sub-Gaussian heavy-tail matrix/covariance estimation"
+    },
+    {
+      "id": "P6-L15",
+      "doi": "10.1214/aoms/1177693055",
+      "http_status": 200,
+      "title": "Procedures for Reacting to a Change in Distribution",
+      "authors": [
+        "Lorden, G."
+      ],
+      "year": 1971,
+      "venue": "The Annals of Mathematical Statistics",
+      "url": "https://doi.org/10.1214/aoms/1177693055",
+      "role": "Lorden (1971) Optimal quickest change detection (CUSUM ARL lower bound)"
+    }
+  ]
+}

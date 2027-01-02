@@ -1,0 +1,31 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\title{M-RIA Phase 6: Pre-Whitened Moving-Block Conformal Inference, Donut-Window Ridge SDID, and Huber/IRLS SDID}
+\date{2027-01-03 (Candidate Research Only)}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\begin{document}
+\maketitle
+
+\section{AR(1) Pre-Whitened Moving-Block Conformal Inference}
+Let $Y_{1t}$ be the treated outcome and $Y_{jt}$ ($j=1,\dots,J$) donor outcomes over $t \in \{0,\dots,T_0+T_1-1\}$.
+Define demeaned first differences $\widetilde{\Delta Y}_{it} = (Y_{it} - Y_{i,t-1}) - \frac{1}{T_0-1}\sum_{s=1}^{T_0-1}(Y_{is}-Y_{i,s-1})$.
+Unit weights $\hat{\omega} \in \Delta^{J-1}$ minimize
+$$\frac{1}{T_0-1}\sum_{t=1}^{T_0-1}\Bigl(\widetilde{\Delta Y}_{1t} - \sum_{j=1}^J \omega_j \widetilde{\Delta Y}_{jt}\Bigr)^2 + \frac{\lambda}{J}\|\omega - J^{-1}\mathbf{1}\|_2^2.$$
+Under $H_0:\tau = \tau_0$, form $u_t^0 = Y_{1t} - \sum_j \hat{\omega}_j Y_{jt} - \tau_0 \mathbf{1}_{t \ge T_0}$, detrend via full-horizon OLS $r_t^0 = u_t^0 - (\hat{\alpha}_0 + \hat{\beta}_0 t)$, estimate the Marriott--Pope bias-corrected Yule--Walker AR(1) parameter $\hat{\phi}_{\text{corr}}$, and compute pre-whitened innovations $e_t = r_t^0 - \hat{\phi}_{\text{corr}} r_{t-1}^0$ for $t=1,\dots,T-1$.
+
+\begin{proposition}[Temporal Conformal Resolution Floor]
+Let $n_{\text{innov}} = T_0 + T_1 - 1$ be the number of circular moving-block shifts of length $T_1$.
+The exact circular conformal $p$-value satisfies
+$$p_{\text{conf}} = \frac{1}{n_{\text{innov}}}\sum_{s=0}^{n_{\text{innov}}-1}\mathbf{1}\bigl\{S(\pi_s e) \ge S(e_{\text{post}})\bigr\} \ge \frac{1}{n_{\text{innov}}}.$$
+Consequently, at nominal level $\alpha = 0.05$, any panel with $n_{\text{innov}} < 20$ has identically zero rejection power ($\beta \equiv 0$) and must trigger the \texttt{resolution\_feasible = False} gate.
+\end{proposition}
+
+\section{Huber/IRLS-Robust SDID}
+Given MAD scale $\hat{s} = 1.4826\,\mathrm{median}(|r - \mathrm{median}(r)|)$ and threshold $\delta = 1.345\hat{s}$, Huber IRLS weights $v_t = \min(1, \delta / |r_t|)$ bound the influence function of heavy-tailed ($t_2$) shocks.
+Refitting $(\hat{\omega}^0, \hat{\alpha}^0)$ symmetrically on $Y_t^0$ over $t \in \{0,\dots,T-1\}$ restores approximate exchangeability of circular blocks under $H_0$, yielding empirical Type I error $0.04$--$0.08$ and cutting $t_2$ RMSE by $23.5\%$ relative to $L_2$-SDID ($0.9721 \to 0.7438$).
+
+\begin{remark}[Out-of-Sample Donut Conformal Failure]
+Excluding $[T_0 - L_{\text{donut}}, T_0)$ detects pre-treatment anticipation at $97\%$ sensitivity ($Z_{\text{anti}} \ge 2.5$), but permuting out-of-sample post-period residuals against in-sample Ridge-ASCM clean-period residuals without null-symmetric refitting violates exchangeability and inflates Type I error to $0.32$--$0.60$.
+\end{remark}
+\end{document}
