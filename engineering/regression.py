@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import re
+import signal
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -63,22 +64,152 @@ def regression_timeout(timeout=None):
     return value if value > 0 else 300
 
 
-def _terminate_process_tree(proc):
-    if proc.poll() is not None:
+def _windows_job_handle(proc):
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        handle = kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            return None
+
+        class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ('PerProcessUserTimeLimit', wintypes.LARGE_INTEGER),
+                ('PerJobUserTimeLimit', wintypes.LARGE_INTEGER),
+                ('LimitFlags', wintypes.DWORD),
+                ('MinimumWorkingSetSize', ctypes.c_size_t),
+                ('MaximumWorkingSetSize', ctypes.c_size_t),
+                ('ActiveProcessLimit', wintypes.DWORD),
+                ('Affinity', ctypes.c_size_t),
+                ('PriorityClass', wintypes.DWORD),
+                ('SchedulingClass', wintypes.DWORD),
+            ]
+
+        class IO_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ('ReadOperationCount', ctypes.c_ulonglong),
+                ('WriteOperationCount', ctypes.c_ulonglong),
+                ('OtherOperationCount', ctypes.c_ulonglong),
+                ('ReadTransferCount', ctypes.c_ulonglong),
+                ('WriteTransferCount', ctypes.c_ulonglong),
+                ('OtherTransferCount', ctypes.c_ulonglong),
+            ]
+
+        class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ('BasicLimitInformation', JOBOBJECT_BASIC_LIMIT_INFORMATION),
+                ('IoInfo', IO_COUNTERS),
+                ('ProcessMemoryLimit', ctypes.c_size_t),
+                ('JobMemoryLimit', ctypes.c_size_t),
+                ('PeakProcessMemoryUsed', ctypes.c_size_t),
+                ('PeakJobMemoryUsed', ctypes.c_size_t),
+            ]
+
+        info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+        info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        kernel32.SetInformationJobObject(handle, 9, ctypes.byref(info), ctypes.sizeof(info))
+        if not kernel32.AssignProcessToJobObject(handle, int(proc._handle)):
+            kernel32.CloseHandle(handle)
+            return None
+        return handle
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def _close_windows_job(handle):
+    if not handle:
         return
     try:
-        if os.name == 'nt':
-            subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
-                           capture_output=True, timeout=15)
-        else:
-            os.killpg(proc.pid, 15)
+        import ctypes
+        ctypes.WinDLL('kernel32', use_last_error=True).CloseHandle(handle)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
+def _terminate_windows_tree(proc, job):
+    if job:
+        try:
+            import ctypes
+            ctypes.WinDLL('kernel32', use_last_error=True).TerminateJobObject(job, 1)
+        except (AttributeError, OSError, ValueError):
+            pass
+    try:
+        killed = subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
+                                capture_output=True, timeout=15)
     except (OSError, subprocess.SubprocessError):
-        proc.kill()
+        killed = None
+    if killed is None or killed.returncode:
+        try:
+            listing = subprocess.check_output(
+                ['powershell', '-NoProfile', '-Command',
+                 f'Get-CimInstance Win32_Process -Filter "ParentProcessId={proc.pid}" | Select-Object -ExpandProperty ProcessId'],
+                timeout=10, text=True)
+            for child in listing.split():
+                if child.strip().isdigit():
+                    subprocess.run(['taskkill', '/PID', child.strip(), '/T', '/F'],
+                                   capture_output=True, timeout=15)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+    if proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
+def _terminate_process_tree(proc, job=None):
+    # Signal the whole group even if the leader has already exited.
+    if os.name == 'nt':
+        _terminate_windows_tree(proc, job)
+    else:
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(proc.pid, sig)
+            except OSError:
+                if proc.poll() is None:
+                    try:
+                        proc.send_signal(sig)
+                    except OSError:
+                        pass
+            if sig == signal.SIGTERM:
+                try:
+                    proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    pass
     try:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait(timeout=5)
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def _drain_output(proc, timeout=5):
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return stdout or b'', stderr or b''
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout or b''
+        stderr = exc.stderr or b''
+        for pipe in (proc.stdin, proc.stdout, proc.stderr):
+            if pipe:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+        try:
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
+        return stdout, stderr
 
 
 def execute(name, cmd, cwd, env, directory, timeout=None):
@@ -89,22 +220,24 @@ def execute(name, cmd, cwd, env, directory, timeout=None):
     else:
         popen_kw['start_new_session'] = True
     proc = subprocess.Popen(cmd, **popen_kw)
+    job = _windows_job_handle(proc)
     try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        _terminate_process_tree(proc)
-        stdout, stderr = proc.communicate()
-        stdout = stdout or b''
-        stderr = stderr or b''
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _terminate_process_tree(proc, job)
+            stdout, stderr = _drain_output(proc)
+            (directory / (name + '.stdout.bin')).write_bytes(stdout)
+            (directory / (name + '.stderr.bin')).write_bytes(stderr)
+            raise RegressionTimeout(name, timeout, stdout, stderr)
         (directory / (name + '.stdout.bin')).write_bytes(stdout)
         (directory / (name + '.stderr.bin')).write_bytes(stderr)
-        raise RegressionTimeout(name, timeout, stdout, stderr)
-    (directory / (name + '.stdout.bin')).write_bytes(stdout)
-    (directory / (name + '.stderr.bin')).write_bytes(stderr)
-    cp = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
-    return cp, {'command': [str(x) for x in cmd], 'cwd': str(cwd), 'exit_code': cp.returncode,
-                'stdout_sha256': digest(cp.stdout), 'stderr_sha256': digest(cp.stderr),
-                'timeout_seconds': timeout}
+        cp = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+        return cp, {'command': [str(x) for x in cmd], 'cwd': str(cwd), 'exit_code': cp.returncode,
+                    'stdout_sha256': digest(cp.stdout), 'stderr_sha256': digest(cp.stderr),
+                    'timeout_seconds': timeout}
+    finally:
+        _close_windows_job(job)
 
 
 def probe(env, directory):
