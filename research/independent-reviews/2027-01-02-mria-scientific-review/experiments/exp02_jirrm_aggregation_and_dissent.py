@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Experiment 02: JIRRM Joint Aggregation, Minority-Opinion Dilution,
+"""Experiment 02: Multi-Reviewer Joint Aggregation, Minority-Opinion Dilution,
+
+Scope note (erratum 2027-01-02): the equal-weight reviewer interval average tested
+here is the multi-reviewer joint interval of RP-001 Rev.3 section 8.4, and Delta is
+the section 8.3 disagreement range. RP-007 v0.3 JIRRM evaluates joint schemes of
+research activities (J = sum w_i X_i / sum w_i, MRC, INT) and is not defined as an
+average of reviewers. Results here do not establish defects in RP-007 JIRRM.
+Historical identifiers (file name, CE-JIRRM-*) are kept for traceability.
 Inter-Rater Reliability Metrics (Delta vs Krippendorff alpha, Gwet AC1, ICC(2,1)),
 and Correlated-Reviewer Error Bounds (extending R-IRRM-001 A1 sharp bounds).
 Seed: 20270102.
@@ -281,7 +288,7 @@ def part_d_correlated_error_bounds() -> dict:
                 })
 
     with open(OUT_DIR / "exp02_correlated_reviewer_bounds.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
