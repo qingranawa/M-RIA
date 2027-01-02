@@ -1,0 +1,32 @@
+{
+  "artifacts": {
+    "outputs/exp01_small_n_causal_stress.csv": {
+      "bytes": 1812,
+      "sha256": "741d0a0720d8afd64755fbd3bf8d94017c2d04c7c6303449e1ce1d66e3f89db6"
+    },
+    "outputs/exp01_summary.json": {
+      "bytes": 8431,
+      "sha256": "4cad7b621503a2e499240f9adba47e72e031474620a767c42d6c923626c62560"
+    },
+    "outputs/exp02_sigma_shrinkage_confidence.csv": {
+      "bytes": 11862,
+      "sha256": "ba537819d8c015de2874157a44d0a32f3dfc3a68161f96389bfead453a5dbbe8"
+    },
+    "outputs/exp02_summary.json": {
+      "bytes": 55698,
+      "sha256": "2e3be99a3596ae3e664d71049afc4d69c3424b37ad2b18ade8b14b61e5c12f08"
+    },
+    "outputs/exp03_online_drift_recalibration.csv": {
+      "bytes": 796,
+      "sha256": "944693517859c8bb1a90a96d19a9d3e2601910c7880816bcec6a91408b573bd7"
+    },
+    "outputs/exp03_summary.json": {
+      "bytes": 3059,
+      "sha256": "91c1f53af086de1b6e3af57688c08d17aa226386656cb1f596e9950c13e266c0"
+    }
+  },
+  "candidate_only": true,
+  "phase": "phase4_causal_and_recalibration_20270102",
+  "python_stdlib_only": true,
+  "seed": 20270105
+}

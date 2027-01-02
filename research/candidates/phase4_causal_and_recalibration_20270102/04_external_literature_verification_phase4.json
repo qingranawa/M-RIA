@@ -1,0 +1,168 @@
+{
+  "schema_version": "MRIA-PHASE4-VERIFIED-BIBLIOGRAPHY/1",
+  "verified_at_utc": "2027-01-02T15:56:00Z",
+  "verification_method": "Crossref REST API (https://api.crossref.org/works/<doi>) live HTTP 200 verification",
+  "candidate_only": true,
+  "entries": [
+    {
+      "id": "Abadie2021",
+      "authors": "Alberto Abadie",
+      "year": 2021,
+      "title": "Using Synthetic Controls: Feasibility, Data Requirements, and Methodological Aspects",
+      "venue": "Journal of Economic Literature",
+      "doi": "10.1257/jel.20191450",
+      "url": "https://doi.org/10.1257/jel.20191450",
+      "role": "Core framework & feasibility/convex-hull requirements for small-N synthetic control"
+    },
+    {
+      "id": "AbadieDiamondHainmueller2010",
+      "authors": "Alberto Abadie, Alexis Diamond, Jens Hainmueller",
+      "year": 2010,
+      "title": "Synthetic Control Methods for Comparative Case Studies: Estimating the Effect of California's Tobacco Control Program",
+      "venue": "Journal of the American Statistical Association",
+      "doi": "10.1198/jasa.2009.ap08746",
+      "url": "https://doi.org/10.1198/jasa.2009.ap08746",
+      "role": "Original in-space placebo RMSPE-ratio permutation inference"
+    },
+    {
+      "id": "Young2019",
+      "authors": "Alwyn Young",
+      "year": 2019,
+      "title": "Channeling Fisher: Randomization Tests and the Statistical Insignificance of Seemingly Significant Experimental Results",
+      "venue": "The Quarterly Journal of Economics",
+      "doi": "10.1093/qje/qjy029",
+      "url": "https://doi.org/10.1093/qje/qjy029",
+      "role": "Exact finite-sample Fisher randomization inference & critique of asymptotic t-tests"
+    },
+    {
+      "id": "FermanPinto2021",
+      "authors": "Bruno Ferman, Cristine Pinto",
+      "year": 2021,
+      "title": "Synthetic controls with imperfect pretreatment fit",
+      "venue": "Quantitative Economics",
+      "doi": "10.3982/qe1596",
+      "url": "https://doi.org/10.3982/qe1596",
+      "role": "Adversarial challenge: proves SC bias persists under imperfect pre-treatment fit / convex-hull failure"
+    },
+    {
+      "id": "ArkhangelskyEtAl2021",
+      "authors": "Dmitry Arkhangelsky, Susan Athey, David A. Hirshberg, Guido W. Imbens, Stefan Wager",
+      "year": 2021,
+      "title": "Synthetic Difference-in-Differences",
+      "venue": "American Economic Review",
+      "doi": "10.1257/aer.20190159",
+      "url": "https://doi.org/10.1257/aer.20190159",
+      "role": "Competing/next-phase causal estimator combining unit and time weights with intercept shift"
+    },
+    {
+      "id": "BenMichaelFellerRothstein2021",
+      "authors": "Eli Ben-Michael, Avi Feller, Jesse Rothstein",
+      "year": 2021,
+      "title": "The Augmented Synthetic Control Method",
+      "venue": "Journal of the American Statistical Association",
+      "doi": "10.1080/01621459.2021.1929245",
+      "url": "https://doi.org/10.1080/01621459.2021.1929245",
+      "role": "Competing/next-phase ridge-augmented SC for mitigating convex-hull extrapolation bias"
+    },
+    {
+      "id": "FirpoPossebom2018",
+      "authors": "Sergio Firpo, Vitor Possebom",
+      "year": 2018,
+      "title": "Synthetic Control Method: Inference, Sensitivity Analysis and Confidence Sets",
+      "venue": "Journal of Causal Inference",
+      "doi": "10.1515/jci-2016-0026",
+      "url": "https://doi.org/10.1515/jci-2016-0026",
+      "role": "Sensitivity analysis and permutation confidence sets for synthetic control"
+    },
+    {
+      "id": "Rosenbaum2002",
+      "authors": "Paul R. Rosenbaum",
+      "year": 2002,
+      "title": "Observational Studies",
+      "venue": "Springer Series in Statistics",
+      "doi": "10.1007/978-1-4757-3692-2",
+      "url": "https://doi.org/10.1007/978-1-4757-3692-2",
+      "role": "Gamma sensitivity bounds for hidden confounding in observational causal inference"
+    },
+    {
+      "id": "LedoitWolf2004",
+      "authors": "Olivier Ledoit, Michael Wolf",
+      "year": 2004,
+      "title": "A well-conditioned estimator for large-dimensional covariance matrices",
+      "venue": "Journal of Multivariate Analysis",
+      "doi": "10.1016/s0047-259x(03)00096-4",
+      "url": "https://doi.org/10.1016/s0047-259x(03)00096-4",
+      "role": "Linear shrinkage covariance estimator (critically evaluated and shown to under-cover under rho >= 0.6)"
+    },
+    {
+      "id": "Fisher1915",
+      "authors": "R. A. Fisher",
+      "year": 1915,
+      "title": "Frequency Distribution of the Values of the Correlation Coefficient in Samples from an Indefinitely Large Population",
+      "venue": "Biometrika",
+      "doi": "10.1093/biomet/10.4.507",
+      "url": "https://doi.org/10.1093/biomet/10.4.507",
+      "role": "Foundation of Fisher-z variance-stabilizing correlation confidence intervals"
+    },
+    {
+      "id": "EfronTibshirani1994",
+      "authors": "Bradley Efron, Robert J. Tibshirani",
+      "year": 1994,
+      "title": "An Introduction to the Bootstrap",
+      "venue": "Chapman and Hall/CRC",
+      "doi": "10.1201/9780429246593",
+      "url": "https://doi.org/10.1201/9780429246593",
+      "role": "Nonparametric bootstrap confidence regions for finite-sample covariance functionals"
+    },
+    {
+      "id": "GneitingRaftery2007",
+      "authors": "Tilmann Gneiting, Adrian E. Raftery",
+      "year": 2007,
+      "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+      "venue": "Journal of the American Statistical Association",
+      "doi": "10.1198/016214506000001437",
+      "url": "https://doi.org/10.1198/016214506000001437",
+      "role": "Theoretical foundation for strictly proper probabilistic & interval scoring rules"
+    },
+    {
+      "id": "Brier1950",
+      "authors": "Glenn W. Brier",
+      "year": 1950,
+      "title": "Verification of Forecasts Expressed in Terms of Probability",
+      "venue": "Monthly Weather Review",
+      "doi": "10.1175/1520-0493(1950)078<0001:vofeit>2.0.co;2",
+      "url": "https://doi.org/10.1175/1520-0493(1950)078%3C0001:vofeit%3E2.0.co;2",
+      "role": "Original Brier strictly proper probability score"
+    },
+    {
+      "id": "Winkler1972",
+      "authors": "Robert L. Winkler",
+      "year": 1972,
+      "title": "A Decision-Theoretic Approach to Interval Estimation",
+      "venue": "Journal of the American Statistical Association",
+      "doi": "10.1080/01621459.1972.10481224",
+      "url": "https://doi.org/10.1080/01621459.1972.10481224",
+      "role": "Original Winkler interval score penalizing both width and miscoverage"
+    },
+    {
+      "id": "Page1954",
+      "authors": "E. S. Page",
+      "year": 1954,
+      "title": "Continuous Inspection Schemes",
+      "venue": "Biometrika",
+      "doi": "10.1093/biomet/41.1-2.100",
+      "url": "https://doi.org/10.1093/biomet/41.1-2.100",
+      "role": "Original CUSUM sequential change-point detection scheme"
+    },
+    {
+      "id": "Hinkley1971",
+      "authors": "D. V. Hinkley",
+      "year": 1971,
+      "title": "Inference about the change-point from cumulative sum tests",
+      "venue": "Biometrika",
+      "doi": "10.1093/biomet/58.3.509",
+      "url": "https://doi.org/10.1093/biomet/58.3.509",
+      "role": "Page-Hinkley cumulative sum change-point inference"
+    }
+  ]
+}
