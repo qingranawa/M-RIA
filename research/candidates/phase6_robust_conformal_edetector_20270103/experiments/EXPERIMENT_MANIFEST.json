@@ -1,0 +1,151 @@
+{
+  "artifacts": {
+    "outputs/exp01_prewhitened_huber_donut_causal.csv": {
+      "bytes": 2749,
+      "sha256": "46e1c8f9f60c9ebea4f7effdbe01c9aeb1e7093c0088b5ecb35bf08a64c33540"
+    },
+    "outputs/exp01_summary.json": {
+      "bytes": 11878,
+      "sha256": "1fbbfc6c6b692f374e2a8af312ce9f6510510d50470fd61c83fe65ad892e64d0"
+    },
+    "outputs/exp02_heavy_tail_tightened_bounds.csv": {
+      "bytes": 15877,
+      "sha256": "8625ac4baf803a08dd9f78d2870c10e1c1386fc9a34e32b5d9711909c6741b60"
+    },
+    "outputs/exp02_summary.json": {
+      "bytes": 66013,
+      "sha256": "4e08fcbedbeef834dbdde97715c7f75f765436b5751307182e6eca385d42c65c"
+    },
+    "outputs/exp03_resettable_edetector_drift.csv": {
+      "bytes": 2753,
+      "sha256": "30215637e4adc95791d78f19083fc45b0e2d3bca2d3ede6a2e3caa30610df9de"
+    },
+    "outputs/exp03_summary.json": {
+      "bytes": 12412,
+      "sha256": "7ca05bfc89bb1f000cd929cbdc45374c9d1088b56a35c76788a632dde66afab2"
+    }
+  },
+  "experiments": {
+    "exp01": {
+      "regimes": [
+        "clean_N12",
+        "convex_hull_failure",
+        "nonstationary_drift",
+        "anticipation_shock_failure",
+        "heavy_tailed_t2",
+        "extreme_ar98_misspecified_donut"
+      ],
+      "rows": 36
+    },
+    "exp02": {
+      "aggregate_by_dist": {
+        "adversarial_t2_1": {
+          "P5_HeavyTail_Guarded_Joint": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9803,
+            "mean_width_vs_cs": 1.5473,
+            "min_coverage": 0.9693,
+            "total_cells": 16
+          },
+          "P5_Studentized_Bootstrap": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9473,
+            "mean_width_vs_cs": 1.4065,
+            "min_coverage": 0.9371,
+            "total_cells": 16
+          },
+          "P6_BCa_Subsampling_Joint": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9324,
+            "mean_width_vs_cs": 0.5011,
+            "min_coverage": 0.9186,
+            "total_cells": 16
+          },
+          "P6_Catoni_Winsor_Boot": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9275,
+            "mean_width_vs_cs": 0.4459,
+            "min_coverage": 0.9175,
+            "total_cells": 16
+          }
+        },
+        "gaussian": {
+          "P5_HeavyTail_Guarded_Joint": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9926,
+            "mean_width_vs_cs": 1.5144,
+            "min_coverage": 0.9766,
+            "total_cells": 16
+          },
+          "P5_Studentized_Bootstrap": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9522,
+            "mean_width_vs_cs": 1.0572,
+            "min_coverage": 0.9405,
+            "total_cells": 16
+          },
+          "P6_BCa_Subsampling_Joint": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9447,
+            "mean_width_vs_cs": 0.9791,
+            "min_coverage": 0.9377,
+            "total_cells": 16
+          },
+          "P6_Catoni_Winsor_Boot": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9465,
+            "mean_width_vs_cs": 0.9865,
+            "min_coverage": 0.9312,
+            "total_cells": 16
+          }
+        },
+        "heavy_tailed_t3": {
+          "P5_HeavyTail_Guarded_Joint": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9816,
+            "mean_width_vs_cs": 2.2147,
+            "min_coverage": 0.9627,
+            "total_cells": 16
+          },
+          "P5_Studentized_Bootstrap": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9466,
+            "mean_width_vs_cs": 1.7273,
+            "min_coverage": 0.9311,
+            "total_cells": 16
+          },
+          "P6_BCa_Subsampling_Joint": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9344,
+            "mean_width_vs_cs": 0.9385,
+            "min_coverage": 0.9159,
+            "total_cells": 16
+          },
+          "P6_Catoni_Winsor_Boot": {
+            "cells_ge_90pct": 16,
+            "mean_coverage": 0.9318,
+            "mean_width_vs_cs": 0.8952,
+            "min_coverage": 0.9113,
+            "total_cells": 16
+          }
+        }
+      },
+      "rows": 192
+    },
+    "exp03": {
+      "regimes": [
+        "stationary",
+        "early_abrupt_break",
+        "late_abrupt_break",
+        "gradual_drift",
+        "rapid_oscillation",
+        "tiny_stream_N10"
+      ],
+      "rows": 24
+    }
+  },
+  "phase": "phase6_robust_conformal_edetector_20270103",
+  "python_version": "3.13.5",
+  "seed": 20270107,
+  "stdlib_only": true
+}
