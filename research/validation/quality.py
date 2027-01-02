@@ -153,6 +153,48 @@ def _close_windows_job(handle):
         pass
 
 
+def _windows_child_pids(parent_pid):
+    # Enumerate direct children without starting PowerShell, which is slow on
+    # Windows runners. Orphaned children keep the exited parent's PID.
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PROCESSENTRY32W(ctypes.Structure):
+            _fields_ = [
+                ('dwSize', wintypes.DWORD),
+                ('cntUsage', wintypes.DWORD),
+                ('th32ProcessID', wintypes.DWORD),
+                ('th32DefaultHeapID', ctypes.c_size_t),
+                ('th32ModuleID', wintypes.DWORD),
+                ('cntThreads', wintypes.DWORD),
+                ('th32ParentProcessID', wintypes.DWORD),
+                ('pcPriClassBase', ctypes.c_long),
+                ('dwFlags', wintypes.DWORD),
+                ('szExeFile', wintypes.WCHAR * 260),
+            ]
+
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        snapshot = kernel32.CreateToolhelp32Snapshot(0x00000002, 0)  # TH32CS_SNAPPROCESS
+        if not snapshot or snapshot == wintypes.HANDLE(-1).value:
+            return []
+        children = []
+        try:
+            entry = PROCESSENTRY32W()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+            ok = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+            while ok:
+                if entry.th32ParentProcessID == parent_pid and entry.th32ProcessID != parent_pid:
+                    children.append(int(entry.th32ProcessID))
+                ok = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+        finally:
+            kernel32.CloseHandle(snapshot)
+        return children
+    except (AttributeError, OSError, ValueError):
+        return []
+
 def _terminate_process_tree(proc, job=None):
     if os.name == 'nt':
         if job:
@@ -167,10 +209,8 @@ def _terminate_process_tree(proc, job=None):
             killed=None
         if killed is None or killed.returncode:
             try:
-                listing=subprocess.check_output(['powershell','-NoProfile','-Command', f'Get-CimInstance Win32_Process -Filter "ParentProcessId={proc.pid}" | Select-Object -ExpandProperty ProcessId'], timeout=10, text=True)
-                for child in listing.split():
-                    if child.strip().isdigit():
-                        subprocess.run(['taskkill','/PID',child.strip(),'/T','/F'], capture_output=True, timeout=15)
+                for child in _windows_child_pids(proc.pid):
+                    subprocess.run(['taskkill','/PID',str(child),'/T','/F'], capture_output=True, timeout=15)
             except (OSError, subprocess.SubprocessError, ValueError):
                 pass
         if proc.poll() is None:
