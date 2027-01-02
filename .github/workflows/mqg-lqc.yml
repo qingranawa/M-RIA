@@ -522,7 +522,7 @@ concurrency:
 jobs:
   shadow:
     name: MQG / LQC / Shadow Observation
-    if: github.repository == 'qingranawa/M-RIA' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    if: github.repository == 'qingran-meow/M-RIA' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     continue-on-error: true
