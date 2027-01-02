@@ -1,0 +1,101 @@
+{
+  "audit_timestamp_utc8": "2027-01-02T23:25:00+08:00",
+  "baseline_main_sha": "e7e9ea3",
+  "real_empirical_validation_completed_count": 0,
+  "branches": [
+    {
+      "branch": "main",
+      "sha": "e7e9ea3",
+      "date": "2027-01-02",
+      "milestone": "PR #254 MQG/LQC shadow + governance/integration",
+      "status_category": "governance_and_ci_baseline"
+    },
+    {
+      "branch": "IRRM/dev",
+      "sha": "610bdcd",
+      "date": "2026-12-28",
+      "milestone": "PR #238 IRRM v0.4 admission archive (M1-M4 frozen + M5/M6 replay)",
+      "status_category": "theoretical_complete_pending_empirical"
+    },
+    {
+      "branch": "JIRRM/dev",
+      "sha": "6a270b3",
+      "date": "2026-12-28",
+      "milestone": "PR #239 JR02 v0.6 dual-input archive (not started)",
+      "status_category": "paused_missing_resources_or_human_review"
+    },
+    {
+      "branch": "RICM/dev",
+      "sha": "e3b4a3a",
+      "date": "2027-01-02",
+      "milestone": "PR #259-#263 Phase 1/2 scientific review, P1/P2 candidates, Candidate v2; PR #265 GJ-1 sign-off in CI",
+      "status_category": "candidate_spec_pending_deliberation"
+    },
+    {
+      "branch": "CORE/dev",
+      "sha": "a4dceac",
+      "date": "2026-12-28",
+      "milestone": "PR #222 Stage 3 public directory sync (awaiting formal deliberation of v2/v3 candidates)",
+      "status_category": "ready_not_yet_started"
+    },
+    {
+      "branch": "ENG/dev",
+      "sha": "bf0569e",
+      "date": "2027-01-02",
+      "milestone": "PR #255 fix Issues #245/#250, quality/test hardening",
+      "status_category": "completed_computational_verification"
+    },
+    {
+      "branch": "research-validation/dev",
+      "sha": "a8b06d6",
+      "date": "2026-12-28",
+      "milestone": "PR #231 Stage 3 public sync repair + validation unit tests",
+      "status_category": "completed_computational_verification"
+    },
+    {
+      "branch": "governance/integration",
+      "sha": "331f3e4",
+      "date": "2027-01-02",
+      "milestone": "LQC account rename transition & exact admission",
+      "status_category": "completed_computational_verification"
+    }
+  ],
+  "six_category_classification": {
+    "1_completed_scientific_verification": {
+      "real_empirical_validation": [],
+      "computational_and_theoretical_verification": [
+        "MQG / EQC / DQC / SQC / LQC 工程与文档质量门禁及 331 项冻结基线完整性锚定（main, ENG/dev, research-validation/dev, governance/integration）",
+        "Phase 1 独立科学评审与 Phase 2 10 项数学公理/6 项不可能定理（T1-T6）理论证明与确定性计算复算（RICM/dev）",
+        "Phase 3 跨模块重复计量、小评审团可识别性、有限样本 Bernstein 界与 6 范式对照计算验证（本交付包）"
+      ]
+    },
+    "2_completed_theoretical_pending_empirical": [
+      "IRRM v0.4 冻结评分模型（M1-M4）及其 M5 蒙特卡洛/测量误差重放（IRRM/dev）——缺乏真实微型组织样本的 M5-E 效度/信度校准",
+      "RICM-1 构念测量与双盲外推理论框架（RICM/dev）——待真实制度后评估观测数据",
+      "Phase 2 10 部分实证研究执行方案（含按类分母样本量与功效计算）"
+    ],
+    "3_candidate_spec_pending_formal_deliberation": [
+      "P1a/P1b/P2a/P2b 候选科学方法包与语义门禁（PR #261）",
+      "M-RIA Candidate v2 候选数学规范与参考实现（PR #262）",
+      "M-RIA Candidate v3 联合不确定性传播（Contract Φ v2）、ELECTRE-TRI 非补偿否决与 Walley IDM 小评审团规范（本交付包）",
+      "IRRM v0.4 准入归档与 JR02 v0.6 双锚准入候选（IRRM/dev, JIRRM/dev）"
+    ],
+    "4_unresolved_major_scientific_problems": [
+      "真实微型组织政策数据下的序数尺度类间间距（GRM/IRT）与非对称误判成本（ROC 阈值 T）实证标定",
+      "多周期非平稳政策漂移下，ex-ante IRRM 预测分数与 ex-post RICM 因果效应之间的动态重校准机制",
+      "跨模块共享证据相关矩阵 Sigma 的在线非参数估计（在无先验已知 rho 时的有限样本置信域收窄）",
+      "大评审团分层抽样与专家激励相容机制（克服共模偏倚 rho_cm 的制度设计而非仅靠统计事后修正）"
+    ],
+    "5_paused_missing_resources_samples_or_human_review": [
+      "GJ-1 实证准入与 RES-001.01 真实微型组织制度案例采集批次（0 真实样本、0 独立人类评审员；PR #265 治理裁定为继续暂缓）",
+      "JR02 v0.6 双锚准入实证启动（JIRRM/dev，依赖独立人类审议团与真实机构输入）",
+      "M5-E 重测信度、双盲交叉评分与真实事故回溯校准（需独立人工评审员与真实组织数据）"
+    ],
+    "6_ready_executable_not_yet_started": [
+      "将 Candidate v2/v3 候选算法接口与 CORE/dev 抽象模型契约（model_contract.py）开展非破坏性兼容适配预研",
+      "基于公开可获取的 OECD / 欧盟 / 美国 RIA 文本数据集开展跨领域迁移预实验（仅作外部域方法学压力测试，严禁替代微型组织实证）",
+      "面向小样本（N=10..30）微型组织后评估的合成控制（Abadie）+ 精确 Fisher 置换推断工具包原型开发",
+      "将 Contract Φ v2 保守不确定性界集成至只读诊断报告器，向研究者输出实时 VIF 与 IDM 不可识别告警"
+    ]
+  }
+}

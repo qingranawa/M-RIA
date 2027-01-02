@@ -1,0 +1,8 @@
+N,margin_eps,true_std,hoeffding_bound,bernstein_bound,empirical_flip_rate,bernstein_valid,hoeffding_valid
+10,0.05,0.12,1.0,1.0,0.1868,True,True
+15,0.05,0.12,1.0,1.0,0.1018,True,True
+20,0.05,0.12,1.0,0.89468,0.0624,True,True
+30,0.05,0.12,1.0,0.5984,0.022,True,True
+50,0.05,0.12,1.0,0.26769,0.003,True,True
+100,0.05,0.12,1.0,0.03583,0.0,True,True
+200,0.05,0.12,0.73576,0.00064,0.0,True,True

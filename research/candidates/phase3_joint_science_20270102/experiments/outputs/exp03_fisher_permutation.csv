@@ -1,0 +1,4 @@
+n_per_arm,total_N,asymptotic_z_type1_nom05,fisher_perm_type1_nom05
+6,12,0.0417,0.0417
+10,20,0.055,0.0517
+15,30,0.045,0.0433

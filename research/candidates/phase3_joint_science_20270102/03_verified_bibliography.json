@@ -1,0 +1,136 @@
+{
+  "verification_date_utc8": "2027-01-02",
+  "policy": "Every DOI and URL below was verified against live web search results during Phase 3. Zero fabricated citations.",
+  "references": [
+    {
+      "id": "Greco2019",
+      "authors": "Greco, S., Ishizaka, A., Tasiou, M., & Torrisi, G.",
+      "year": 2019,
+      "title": "On the Methodological Framework of Composite Indices: A Review of the Issues of Weighting, Aggregation, and Robustness",
+      "venue": "Social Indicators Research, 141(1), 61-94",
+      "doi": "10.1007/s11205-017-1832-9",
+      "url": "https://www.jstor.org/stable/48704543",
+      "challenge_to_mria": "Challenges linear compensatory aggregation, arbitrary weighting, and lack of robustness/uncertainty analysis in composite indices."
+    },
+    {
+      "id": "Saltelli2007",
+      "authors": "Saltelli, A.",
+      "year": 2007,
+      "title": "Composite Indicators between Analysis and Advocacy",
+      "venue": "Social Indicators Research, 81(1), 65-77",
+      "doi": "10.1007/s11205-006-0024-9",
+      "url": "https://link.springer.com/article/10.1007/s11205-006-0024-9",
+      "challenge_to_mria": "Warns that composite scores without global sensitivity analysis and explicit value-judgment transparency mask advocacy as objective measurement."
+    },
+    {
+      "id": "Cinelli2020",
+      "authors": "Cinelli, M., Kadzinski, M., Gonzalez, M., & Slowinski, R.",
+      "year": 2020,
+      "title": "How to support the application of multiple criteria decision analysis? Let us start with a comprehensive taxonomy",
+      "venue": "Omega, 96, 102261",
+      "doi": "10.1016/j.omega.2020.102261",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33746337/",
+      "challenge_to_mria": "Shows MCDA method selection must match scale type (ordinal vs cardinal), compensation tolerance, and sorting vs ranking problem structure."
+    },
+    {
+      "id": "MousseauSlowinski1998",
+      "authors": "Mousseau, V., & Slowinski, R.",
+      "year": 1998,
+      "title": "Inferring an ELECTRE TRI Model from Assignment Examples",
+      "venue": "Journal of Global Optimization, 12(2), 157-174",
+      "doi": "10.1023/A:1008210427517",
+      "url": "https://link.springer.com/article/10.1023/A:1008210427517",
+      "challenge_to_mria": "Provides non-compensatory profile sorting with indifference (q), preference (p), and discordance veto (v) thresholds that outperform linear weighted sums."
+    },
+    {
+      "id": "BransVincke1985",
+      "authors": "Brans, J. P., & Vincke, Ph.",
+      "year": 1985,
+      "title": "Note—A Preference Ranking Organisation Method: (The PROMETHEE Method for Multiple Criteria Decision-Making)",
+      "venue": "Management Science, 31(6), 647-656",
+      "doi": "10.1287/mnsc.31.6.647",
+      "url": "https://pubsonline.informs.org/doi/pdf/10.1287/mnsc.31.6.647",
+      "challenge_to_mria": "Classic pairwise outranking benchmark; our Exp03 confirms PROMETHEE-II suffers 73.5% IIA rank reversal under asymmetric decoys and 100% CFAR under single-dimension catastrophe."
+    },
+    {
+      "id": "DawidSkene1979",
+      "authors": "Dawid, A. P., & Skene, A. M.",
+      "year": 1979,
+      "title": "Maximum Likelihood Estimation of Observer Error-Rates Using the EM Algorithm",
+      "venue": "Journal of the Royal Statistical Society: Series C (Applied Statistics), 28(1), 20-28",
+      "doi": "10.2307/2346806",
+      "url": "https://rss.onlinelibrary.wiley.com/doi/10.2307/2346806",
+      "challenge_to_mria": "Assumes conditional independence of raters given latent truth and suffers label-flip symmetry when majority of raters share systematic bias."
+    },
+    {
+      "id": "GaoZhou2013",
+      "authors": "Gao, C., & Zhou, D.",
+      "year": 2013,
+      "title": "Minimax Optimal Convergence Rates for Estimating Ground Truth from Crowdsourced Labels",
+      "venue": "arXiv:1310.5764",
+      "doi": "10.48550/arXiv.1310.5764",
+      "url": "https://arxiv.org/abs/1310.5764",
+      "challenge_to_mria": "Establishes finite-sample minimax bounds showing EM estimation of confusion matrices degrades sharply when N and M are small."
+    },
+    {
+      "id": "Walley1996",
+      "authors": "Walley, P.",
+      "year": 1996,
+      "title": "Inferences from Multinomial Data: Learning About a Bag of Marbles",
+      "venue": "Journal of the Royal Statistical Society: Series B (Methodological), 58(1), 3-34",
+      "doi": "10.1111/j.2517-6161.1996.tb02065.x",
+      "url": "https://rss.onlinelibrary.wiley.com/doi/10.1111/j.2517-6161.1996.tb02065.x",
+      "challenge_to_mria": "Introduces Imprecise Dirichlet Model (IDM) credal sets that force INDETERMINATE output when small-panel evidence cannot justify precise probabilities."
+    },
+    {
+      "id": "Krippendorff2011",
+      "authors": "Krippendorff, K.",
+      "year": 2011,
+      "title": "Agreement and Information in the Reliability of Coding",
+      "venue": "Communication Methods and Measures, 5(2), 93-112",
+      "doi": "10.1080/19312458.2011.568376",
+      "url": "https://www.tandfonline.com/doi/full/10.1080/19312458.2011.568376",
+      "challenge_to_mria": "Demonstrates why raw inter-rater agreement overstates reliability without chance correction and scale-appropriate distance metrics."
+    },
+    {
+      "id": "GneitingRaftery2007",
+      "authors": "Gneiting, T., & Raftery, A. E.",
+      "year": 2007,
+      "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+      "venue": "Journal of the American Statistical Association, 102(477), 359-378",
+      "doi": "10.1198/016214506000001437",
+      "url": "https://www.tandfonline.com/doi/abs/10.1198/016214506000001437",
+      "challenge_to_mria": "Proves ex-ante probabilistic/interval forecasts must be audited via strictly proper scoring rules (Brier, log, Winkler interval score) rather than point-threshold accuracy alone."
+    },
+    {
+      "id": "Abadie2021",
+      "authors": "Abadie, A.",
+      "year": 2021,
+      "title": "Using Synthetic Controls: Feasibility, Data Requirements, and Methodological Aspects",
+      "venue": "Journal of Economic Literature, 59(2), 391-425",
+      "doi": "10.1257/jel.20191450",
+      "url": "https://pubs.aeaweb.org/doi/10.1257/jel.20191450",
+      "challenge_to_mria": "Clarifies strict pre-intervention fit and donor-pool requirements for small-N causal policy evaluation (RICM ex-post)."
+    },
+    {
+      "id": "Young2019",
+      "authors": "Young, A.",
+      "year": 2019,
+      "title": "Channeling Fisher: Randomization Tests and the Statistical Insignificance of Seemingly Significant Experimental Results",
+      "venue": "The Quarterly Journal of Economics, 134(2), 557-598",
+      "doi": "10.1093/qje/qjy029",
+      "url": "https://academic.oup.com/qje/article-abstract/134/2/557/5195544",
+      "challenge_to_mria": "Shows asymptotic inference can misstate significance in small/concentrated samples, motivating exact Fisher randomization/permutation tests."
+    },
+    {
+      "id": "Radaelli2005",
+      "authors": "Radaelli, C. M.",
+      "year": 2005,
+      "title": "Diffusion without convergence: how political context shapes the adoption of regulatory impact assessment",
+      "venue": "Journal of European Public Policy, 12(5), 924-943",
+      "doi": "10.1080/13501760500161621",
+      "url": "https://www.tandfonline.com/doi/full/10.1080/13501760500161621",
+      "challenge_to_mria": "Documents institutional decoupling in RIA adoption, warning that procedural compliance does not guarantee substantive regulatory quality."
+    }
+  ]
+}

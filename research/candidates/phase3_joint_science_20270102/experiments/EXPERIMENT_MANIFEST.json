@@ -1,0 +1,69 @@
+{
+  "phase": "phase3_joint_science_20270102",
+  "seed": 20270104,
+  "python_version": "3.13.5",
+  "scripts": [
+    {
+      "name": "exp01_joint_uncertainty_and_double_counting.py",
+      "sha256": "e31bb192cee2daf18fce47b770c105750874e55427275edeef5d7c85cdc747e6"
+    },
+    {
+      "name": "exp02_small_panel_identifiability_and_credal.py",
+      "sha256": "19107df34c0f5619862a58c6b2fdd3e2280661b53d7c2dcec023d918d646b64a"
+    },
+    {
+      "name": "exp03_competing_paradigms_unified_benchmark.py",
+      "sha256": "63b0ea225b5b948555a05210557e2e564df3233b67b9bae58b1049c187b1c0c0"
+    }
+  ],
+  "artifacts": [
+    {
+      "relative_path": "outputs/exp01_double_counting.csv",
+      "bytes": 792,
+      "sha256": "49a4e8683eecab7a393cc5300df3dc6f4d1f6e43749e3eb62c2cb8ffb6dd1aac",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp01_finite_sample_bounds.csv",
+      "bytes": 389,
+      "sha256": "0467e54882ef299a3921e0cc277233343f5736976f67325f27dd59e7f88e9f84",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp01_summary.json",
+      "bytes": 5318,
+      "sha256": "eae369d3cfdd357254d2126589978bc94986a3a808acb283c5fa339f06c9fc95",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp02_small_panel_identifiability.csv",
+      "bytes": 1395,
+      "sha256": "456c2542bf7064b11549b9f43099c26ef772b029e289cd25b770182a424262a2",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp02_summary.json",
+      "bytes": 5726,
+      "sha256": "362e4ebccf7f36b4b4be92431ba1bb6405aec42e79a31f2c1697c5fdb7f4201e",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp03_fisher_permutation.csv",
+      "bytes": 124,
+      "sha256": "1a0c887401a5abddb0bee2a6c0fdf79d0de873e843df0d14b84898c2402c3b21",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp03_paradigm_benchmark.csv",
+      "bytes": 1870,
+      "sha256": "65428bd58f8b259d1d4535401bb617c2d349fe892ba333049efdd96b74f0354e",
+      "lf_only": true
+    },
+    {
+      "relative_path": "outputs/exp03_summary.json",
+      "bytes": 7245,
+      "sha256": "3c262da57f634e11def54bffc777d641d963f3b2c1b9609bc61fa9be2ab0c9dd",
+      "lf_only": true
+    }
+  ]
+}
