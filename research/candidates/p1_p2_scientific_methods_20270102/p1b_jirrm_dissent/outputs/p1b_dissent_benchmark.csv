@@ -1,0 +1,13 @@
+M,regime,n_trials,equal_weight_approval_pct,minority_veto_approval_pct,choquet_approval_pct
+3,consensus,5000,99.98,99.98,94.18
+3,bimodal_polarization,5000,2.34,0.0,0.0
+3,lone_whistleblower,5000,0.66,0.0,0.0
+3,correlated_ai_panel,5000,37.52,37.52,23.6
+5,consensus,5000,100.0,100.0,97.22
+5,bimodal_polarization,5000,0.0,0.0,0.0
+5,lone_whistleblower,5000,31.44,0.0,0.0
+5,correlated_ai_panel,5000,38.0,38.0,23.62
+7,consensus,5000,100.0,100.0,98.4
+7,bimodal_polarization,5000,0.0,0.0,0.0
+7,lone_whistleblower,5000,78.2,0.0,0.08
+7,correlated_ai_panel,5000,38.14,38.14,22.92

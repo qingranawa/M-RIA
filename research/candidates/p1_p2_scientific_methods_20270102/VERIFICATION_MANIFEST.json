@@ -1,0 +1,27 @@
+{
+  "seed": 20270102,
+  "status": "candidate_research_only_not_formally_accepted",
+  "frozen_baseline_modified": false,
+  "highlights": {
+    "p1a_width_reduction_pct": 47.3,
+    "p1a_conflict_interception_rate_pct": 100.0,
+    "p1b_whistleblower_m7_equal_vs_veto_vs_choquet": {
+      "M": 7,
+      "regime": "lone_whistleblower",
+      "n_trials": 5000,
+      "equal_weight_approval_pct": 78.2,
+      "minority_veto_approval_pct": 0.0,
+      "choquet_approval_pct": 0.08
+    },
+    "p2a_round4_mislinks_caught": "19/19",
+    "p2a_valid_baselines_false_rejections": 0,
+    "p2a_iri5_pareto_candidates": [
+      "cand_C_sqrt_size_rational",
+      "cand_D_indicator_uniform"
+    ],
+    "p2b_winkler_calibrated_vs_overconfident": {
+      "calibrated": 0.2823,
+      "overconfident": 0.4012
+    }
+  }
+}
