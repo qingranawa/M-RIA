@@ -1,0 +1,276 @@
+{
+  "module": "p2a_semantic_evidence_gate",
+  "status": "candidate_prototype_only",
+  "verification_type": "构造案例验证 (Round 4 19/19 错配压力集 + 13 合法基线)",
+  "round4_mislinks_total": 19,
+  "round4_mislinks_caught": 19,
+  "round4_catch_rate_pct": 100.0,
+  "valid_baselines_total": 13,
+  "valid_baselines_false_rejections": 0,
+  "mislink_details": [
+    {
+      "indicator": "P01",
+      "field": "p-Q3",
+      "from_evidence": "EV-p-Q3",
+      "to_evidence": "EV-population",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "S01",
+      "field": "population",
+      "from_evidence": "EV-population",
+      "to_evidence": "EV-exposure",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "S02",
+      "field": "exposure",
+      "from_evidence": "EV-exposure",
+      "to_evidence": "EV-r0",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "S03",
+      "field": "r0",
+      "from_evidence": "EV-r0",
+      "to_evidence": "EV-t0",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "S04",
+      "field": "t0",
+      "from_evidence": "EV-t0",
+      "to_evidence": "EV-N01-0",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "N01",
+      "field": "N01-0",
+      "from_evidence": "EV-N01-0",
+      "to_evidence": "EV-N02-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "N02",
+      "field": "N02-0",
+      "from_evidence": "EV-N02-0",
+      "to_evidence": "EV-C01-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "C01",
+      "field": "C01-0",
+      "from_evidence": "EV-C01-0",
+      "to_evidence": "EV-C02",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "C02",
+      "field": "C02",
+      "from_evidence": "EV-C02",
+      "to_evidence": "EV-R01-0",
+      "caught": true,
+      "violation_count": 4,
+      "rules_triggered": "SEM-01,SEM-02,SEM-04"
+    },
+    {
+      "indicator": "R01",
+      "field": "R01-0",
+      "from_evidence": "EV-R01-0",
+      "to_evidence": "EV-R02-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "R02",
+      "field": "R02-0",
+      "from_evidence": "EV-R02-0",
+      "to_evidence": "EV-E01-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "E01",
+      "field": "E01-0",
+      "from_evidence": "EV-E01-0",
+      "to_evidence": "EV-E02-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "E02",
+      "field": "E02-0",
+      "from_evidence": "EV-E02-0",
+      "to_evidence": "EV-E03-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "E03",
+      "field": "E03-0",
+      "from_evidence": "EV-E03-0",
+      "to_evidence": "EV-E04-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "E04",
+      "field": "E04-0",
+      "from_evidence": "EV-E04-0",
+      "to_evidence": "EV-F01-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "F01",
+      "field": "F01-0",
+      "from_evidence": "EV-F01-0",
+      "to_evidence": "EV-F02-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "F02",
+      "field": "F02-0",
+      "from_evidence": "EV-F02-0",
+      "to_evidence": "EV-F03-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "F03",
+      "field": "F03-0",
+      "from_evidence": "EV-F03-0",
+      "to_evidence": "EV-F04-0",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    },
+    {
+      "indicator": "F04",
+      "field": "F04-0",
+      "from_evidence": "EV-F04-0",
+      "to_evidence": "EV-p-Q3",
+      "caught": true,
+      "violation_count": 3,
+      "rules_triggered": "SEM-01,SEM-04"
+    }
+  ],
+  "valid_baseline_details": [
+    {
+      "case_id": "uniform-1",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "uniform-2",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "uniform-3",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "uniform-4",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-A-below",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-A-center",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-A-above",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-B-below",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-B-center",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-B-above",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-CD-below",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-CD-center",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    },
+    {
+      "case_id": "thr-CD-above",
+      "kind": "valid_baseline",
+      "passed": true,
+      "violation_count": 0,
+      "rules_triggered": ""
+    }
+  ]
+}

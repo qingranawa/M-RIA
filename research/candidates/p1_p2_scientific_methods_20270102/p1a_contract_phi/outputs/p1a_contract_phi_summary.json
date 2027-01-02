@@ -1,0 +1,69 @@
+{
+  "module": "p1a_contract_phi",
+  "status": "candidate_research_only",
+  "counterexamples": {
+    "CE-XMOD-01_conflict_interception": {
+      "naive_lo": "5075/64",
+      "naive_hi": "5375/64",
+      "naive_g1": "A",
+      "phi_lo": "2575/32",
+      "phi_hi": "5375/64",
+      "phi_k03": -1,
+      "phi_g1": "C"
+    },
+    "CE-XMOD-02_na_renormalization": {
+      "naive_lo": "1175/16",
+      "naive_hi": "1175/16",
+      "naive_g1": "A",
+      "phi_lo": "1325/16",
+      "phi_hi": "1325/16",
+      "phi_g1": "A",
+      "phi_N_denominator": {
+        "group_weight": "1/4",
+        "original_denominator": 2,
+        "active_denominator": 1,
+        "na_indicators": [
+          "N02"
+        ],
+        "out_of_scope_indicators": [],
+        "renormalized": true,
+        "vacuous": false
+      }
+    },
+    "CE-XMOD-03_shared_fact_double_counting": {
+      "naive_g1": "A",
+      "phi_g1": "C",
+      "phi_provenance_blocked": true,
+      "violations": [
+        {
+          "fact_id": "F-SHARED-SEV-01",
+          "indicators": [
+            "R02",
+            "S03"
+          ],
+          "groups": [
+            "R",
+            "S"
+          ],
+          "cross_group_sr_duplication": true,
+          "waivers_present": false,
+          "reason": "Cross-group S/R shared severity fact causes implicit weight inflation"
+        }
+      ]
+    }
+  },
+  "monte_carlo": {
+    "verification_type": "模拟验证 (Monte Carlo)",
+    "seed": 20270102,
+    "n_trials": 10000,
+    "mean_naive_width": 44.5994,
+    "mean_phi_width": 23.5025,
+    "width_reduction_pct": 47.3,
+    "naive_undecided_rate_pct": 73.86,
+    "phi_undecided_rate_pct": 49.2,
+    "conflict_cases": 4260,
+    "naive_conflict_silent_approvals": 17,
+    "phi_conflict_intercepted": 4260,
+    "phi_conflict_interception_rate_pct": 100.0
+  }
+}

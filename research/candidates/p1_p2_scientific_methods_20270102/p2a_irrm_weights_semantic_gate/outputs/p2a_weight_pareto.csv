@@ -1,0 +1,11 @@
+model,candidate_id,governance_label,n_indicators,hhi_exact,hhi,n_eff,p01_weight_exact,p01_var_share_pct,max_to_min_leverage,p01_st,max_st,mean_st,st_imbalance_ratio,base_pass_rate_pct,flip_rate_concave_pct,flip_rate_convex_pct,pareto_nondominated
+IRI5,frozen_baseline_ref,frozen_M1_M4_read_only_reference,11,157/1024,0.15332,6.5223,5/16,63.69,6.6667,0.7399,0.7399,0.2989,2.4756,7.44,19.83,5.34,False
+IRI5,cand_A_p01_cap_20pct,uncalibrated_preregistration_candidate_only,11,7/64,0.109375,9.1429,1/5,36.57,3.2,0.6249,0.6249,0.3238,1.9298,4.38,17.37,3.7,False
+IRI5,cand_B_group_equal,uncalibrated_preregistration_candidate_only,11,11/100,0.11,9.0909,1/5,36.36,4.0,0.5715,0.5715,0.3368,1.6967,4.87,17.39,4.09,False
+IRI5,cand_C_sqrt_size_rational,uncalibrated_preregistration_candidate_only,11,247/2592,0.095293,10.4939,5/36,20.24,2.0,0.5056,0.5056,0.3627,1.3938,3.31,16.31,2.87,True
+IRI5,cand_D_indicator_uniform,uncalibrated_preregistration_candidate_only,11,1/11,0.090909,11.0,1/11,9.09,1.0,0.4521,0.4521,0.3779,1.1964,3.52,16.84,3.09,True
+IRI7,frozen_baseline_ref,frozen_M1_M4_read_only_reference,19,167/1600,0.104375,9.5808,1/4,59.88,20.0,0.7438,0.7438,0.2208,3.3684,3.81,17.77,3.35,False
+IRI7,cand_A_p01_cap_16pct,uncalibrated_preregistration_candidate_only,19,143/2000,0.0715,13.986,4/25,35.8,5.3333,0.5982,0.5982,0.307,1.9487,1.5,14.26,1.37,False
+IRI7,cand_B_group_equal,uncalibrated_preregistration_candidate_only,19,13/196,0.066327,15.0769,1/7,30.77,4.0,0.7791,0.7791,0.3486,2.2353,1.15,13.86,1.03,False
+IRI7,cand_C_sqrt_size_rational,uncalibrated_preregistration_candidate_only,19,347/6272,0.055325,18.0749,5/56,14.41,2.0,0.6525,0.6525,0.3497,1.8661,0.72,11.52,0.68,True
+IRI7,cand_D_indicator_uniform,uncalibrated_preregistration_candidate_only,19,1/19,0.052632,19.0,1/19,5.26,1.0,0.5039,0.6929,0.3713,1.8661,0.56,11.71,0.53,True

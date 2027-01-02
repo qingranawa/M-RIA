@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/qingran-meow/M-RIA/research/candidates/p1_p2_scientific_methods_20270102/p1a_contract_phi/ricm_irrm_contract_phi.schema.json",
+  "title": "M-RIA Candidate Cross-Model State-Preserving Interface Contract Phi (RICM -> IRRM/JIRRM)",
+  "description": "Candidate research schema preserving RICM 6-state semantics (KNOWN, BOUNDED, UNKNOWN, CONFLICT, NA, OUT_OF_SCOPE) across the IRRM/JIRRM boundary without model merger or shared-fact double-counting. Not a formally accepted or released model specification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "model",
+    "comparison_id",
+    "baseline_version",
+    "gates",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "mria-contract-phi-candidate-v0.1"
+    },
+    "status": {
+      "const": "candidate_research_not_formally_accepted"
+    },
+    "model": {
+      "type": "string",
+      "enum": ["IRI5", "IRI7"]
+    },
+    "comparison_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Paired scenario comparison key linking R0/R1 execution assumptions."
+    },
+    "baseline_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Frozen or candidate baseline version tag."
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["h", "k01", "k02", "k03", "fs", "v"],
+      "properties": {
+        "h": { "type": "integer", "enum": [-1, 0, 1] },
+        "k01": { "type": "integer", "enum": [-1, 0, 1] },
+        "k02": { "type": "integer", "enum": [-1, 0, 1] },
+        "k03": { "type": "integer", "enum": [-1, 0, 1] },
+        "fs": { "type": "integer", "enum": [-1, 0, 1] },
+        "v": { "type": "integer", "enum": [0, 1] }
+      }
+    },
+    "records": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 19,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["indicator", "ricm_state"],
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "pattern": "^(P01|S0[1-4]|N0[1-2]|C0[1-2]|R0[1-2]|E0[1-4]|F0[1-4])$"
+          },
+          "ricm_state": {
+            "type": "string",
+            "enum": ["KNOWN", "BOUNDED", "UNKNOWN", "CONFLICT", "NA", "OUT_OF_SCOPE"]
+          },
+          "point_value": {
+            "type": ["string", "number", "null"],
+            "description": "Exact rational string (e.g. '3' or '7/2') or number in [0, 4]; required iff KNOWN."
+          },
+          "bounds": {
+            "type": ["array", "null"],
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": ["string", "number"] },
+            "description": "Exact [lo, hi] interval in [0, 4]; required iff BOUNDED, optional for CONFLICT."
+          },
+          "fact_ids": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Provenance fact identifiers used to detect cross-model double-counting."
+          },
+          "conflict_sources": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "na_reason": { "type": ["string", "null"] },
+          "out_of_scope_reason": { "type": ["string", "null"] },
+          "non_duplication_waiver": { "type": ["string", "null"] }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "ricm_state": { "const": "KNOWN" } } },
+            "then": { "required": ["point_value"] }
+          },
+          {
+            "if": { "properties": { "ricm_state": { "const": "BOUNDED" } } },
+            "then": { "required": ["bounds"] }
+          },
+          {
+            "if": { "properties": { "ricm_state": { "const": "NA" } } },
+            "then": { "required": ["na_reason"] }
+          },
+          {
+            "if": { "properties": { "ricm_state": { "const": "OUT_OF_SCOPE" } } },
+            "then": { "required": ["out_of_scope_reason"] }
+          }
+        ]
+      }
+    }
+  }
+}
