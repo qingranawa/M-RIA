@@ -1,0 +1,31 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\title{M-RIA Phase 5 Candidate Specification: Ridge-ASCM, SDID, and Conformal Inference in Time}
+\author{M-RIA Research Program (CANDIDATE ONLY)}
+\date{2027-01-03}
+\newtheorem{proposition}{Proposition}
+\begin{document}
+\maketitle
+
+\section{Problem Statement}
+Let $Y_{1t}$ denote the treated micro-organization outcome and $Y_{jt}$ ($j=1,\dots,J$) denote donor outcomes over pre-treatment periods $t \in \{1,\dots,T_0\}$ and post-treatment periods $t \in \{T_0+1,\dots,T\}$ with $T = T_0 + T_1$. Phase 4 demonstrated two finite-sample failure modes of simplex synthetic control ($w \in \Delta^{J-1}$): (i) severe bias under convex-hull violation, and (ii) identically zero power at $\alpha = 0.05$ for spatial permutation tests whenever $J < 19$ since $p_{\min}^{\mathrm{space}} = (J+1)^{-1} > 0.05$.
+
+\section{Ridge-ASCM and SDID Estimators}
+Following Ben-Michael, Feller, and Rothstein (2021), Ridge-ASCM augments $w^{\mathrm{SC}} \in \Delta^{J-1}$ via centered donor pre-treatment outcomes $X_{0,c} \in \mathbb{R}^{J \times T_0}$:
+\begin{equation}
+w^{\mathrm{ASCM}}(\lambda) = w^{\mathrm{SC}} + X_{0,c} \left(X_{0,c}^\top X_{0,c} + \lambda I_{T_0}\right)^{-1} \left(y_{1,\mathrm{pre}} - X_0^\top w^{\mathrm{SC}}\right).
+\end{equation}
+Because $\mathbf{1}_J^\top X_{0,c} = 0$, the affine constraint $\sum_{j=1}^J w_j^{\mathrm{ASCM}} = 1$ holds identically while allowing negative extrapolation weights.
+
+Following Arkhangelsky et al. (2021), SDID solves simultaneously for intercept-augmented unit weights $(\hat{\omega}_0, \hat{\omega}) \in \mathbb{R} \times \Delta^{J-1}$ with ridge penalty $\zeta^2 T_0 \|\omega\|_2^2$ and time weights $\hat{\lambda} \in \Delta^{T_0 - 1}$, yielding
+\begin{equation}
+\hat{\tau}^{\mathrm{SDID}} = \left(\bar{Y}_{1,\mathrm{post}} - \sum_{t=1}^{T_0} \hat{\lambda}_t Y_{1t}\right) - \sum_{j=1}^J \hat{\omega}_j \left(\bar{Y}_{j,\mathrm{post}} - \sum_{t=1}^{T_0} \hat{\lambda}_t Y_{jt}\right).
+\end{equation}
+
+\begin{proposition}[Additive Convex-Hull Invariance of SDID]
+Suppose $Y_{1t}(0) = c_1 + \sum_{j=1}^J \omega_j^* Y_{jt}(0)$ for some $\omega^* \in \Delta^{J-1}$ and arbitrary level shift $c_1 \in \mathbb{R}$ violating the donor convex hull. Then $\hat{\tau}^{\mathrm{SDID}}$ is invariant to $c_1$ while maintaining non-negative weights $\|w_-\|_1 = 0$, whereas simplex SC without intercept incurs asymptotic bias $O(|c_1|)$.
+\end{proposition}
+
+\section{Conformal Inference in Time and Exchangeability Failure}
+Following Chernozhukov, W\"uthrich, and Zhu (2021), under $H_0: \tau_{\mathrm{post}} = \tau_0$, moving-block cyclic permutations $\Pi_{\mathrm{MB}}$ of length $T$ yield finite-sample $p$-values with $p_{\min}^{\mathrm{time}} = T^{-1}$, unlocking $\alpha = 0.05$ power for $J < 19$ whenever $T \ge 20$. However, when residuals exhibit strong non-stationary AR(1) serial correlation ($\phi = 0.90$) or pre-treatment anticipation shocks, cyclic exchangeability fails: empirical Type I error inflates to $0.3750$ under non-stationary drift and power collapses to $0.0000$ under anticipation contamination (\texttt{exp01}, \texttt{SEED=20270106}).
+\end{document}

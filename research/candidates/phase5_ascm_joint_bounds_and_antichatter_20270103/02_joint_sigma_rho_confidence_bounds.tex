@@ -1,0 +1,22 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\title{M-RIA Phase 5 Candidate Proof: Finite-Sample Joint $(\sigma, \rho)$ Confidence Bounds for Contract $\Phi$ v2}
+\author{M-RIA Research Program (CANDIDATE ONLY)}
+\date{2027-01-03}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\maketitle
+
+\section{Joint Uncertainty Decomposition}
+For $K$ module residual streams $X_1,\dots,X_K$ with positive weights $a_1,\dots,a_K$, let $V = \mathrm{Var}(\sum_{k=1}^K a_k X_k) = \sum_{k=1}^K a_k^2 \sigma_k^2 + 2\sum_{i<j} a_i a_j \sigma_i \sigma_j \rho_{ij}$.
+
+\begin{theorem}[Simultaneous $\chi^2$-Variance and Bonferroni Fisher-$z$ Upper Confidence Bound]
+Under multivariate Gaussianity with sample size $N \ge 4$, split error budget $\delta = \delta_\sigma + \delta_\rho \in (0,1)$. Define $\sigma_k^{\mathrm{UCB}} = \hat{\sigma}_k \sqrt{(N-1)/\chi^2_{N-1;\, \delta_\sigma/K}}$ and $\rho_{ij}^{\mathrm{UCB}} = \tanh(\operatorname{atanh}(\hat{\rho}_{ij}) + z_{1-\delta_\rho/P}/\sqrt{N-3})$ where $P = K(K-1)/2$. Then on the intersection event $\mathcal{E} = \{\forall k,\, \sigma_k \le \sigma_k^{\mathrm{UCB}}\} \cap \{\forall i<j,\, \rho_{ij} \le \rho_{ij}^{\mathrm{UCB}}\}$, which holds with probability at least $1 - \delta + o(1)$,
+\begin{equation}
+V \le V_{\mathrm{joint}}^{\mathrm{UCB}} := \min\!\left\{ \sum_{k=1}^K a_k^2 (\sigma_k^{\mathrm{UCB}})^2 + 2\sum_{i<j} a_i a_j \sigma_i^{\mathrm{UCB}} \sigma_j^{\mathrm{UCB}} \rho_{ij}^{\mathrm{UCB}},\; \left(\sum_{k=1}^K |a_k|\sigma_k^{\mathrm{UCB}}\right)^2 \right\}.
+\end{equation}
+\end{theorem}
+
+\section{Falsification of Plug-In $\hat{\sigma}_k$ and Heavy-Tail Guard}
+Deterministic Monte Carlo validation (\texttt{exp02}, \texttt{SEED=20270106}) confirms that treating $\hat{\sigma}_k$ as plug-in breaks nominal $90\%$ prediction coverage at $N=10, \rho=0.85$ for both \texttt{PluginSigma\_FisherZ} ($0.8611$ Gaussian, $0.8601$ $t_3$) and \texttt{CauchySchwarz\_Plugin} ($0.8673$ Gaussian, $0.8651$ $t_3$). Both \texttt{Joint\_Chi2\_FisherZ} ($\ge 0.9460$) and \texttt{Studentized\_Bootstrap} ($\ge 0.9371$) restore $\ge 90\%$ coverage across all 32 $(N,\rho,\text{dist})$ cells. Under excess kurtosis $\hat{\kappa}_{\max} > 1.5$, replacing $N-1$ with Satterthwaite effective degrees of freedom $\nu_{\mathrm{eff}} = \max(2, 2/(2/(N-1) + \hat{\kappa}_{\max}/N))$ raises worst-case $t_3$ coverage to $0.9615$ at an honest width cost of $2.1610\times$ true Cauchy--Schwarz.
+\end{document}
