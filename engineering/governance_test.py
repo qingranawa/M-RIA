@@ -1341,7 +1341,11 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
     FROZEN = 'standards/example.md'
 
     @classmethod
-    def setUpClass(cls):
+    def _ensure_template(cls):
+        # Build the shared template lazily so callers that construct this class
+        # and invoke setUp() directly (without setUpClass) still get a fixture.
+        if getattr(cls, '_template_root', None) is not None:
+            return
         def build(root):
             def git(*args):
                 return subprocess.check_output(['git', *args], cwd=root, encoding='utf-8').strip()
@@ -1365,8 +1369,19 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
             cls._template_base = git('rev-parse', 'HEAD')
             git('switch', '-qc', 'governance/integration')
         cls._template_root = _cached_git_fixture('documentation-gate', build)
+        if getattr(cls, '_template_base', None) is None:
+            # Template was cached by an earlier build whose closure belonged to
+            # another class object; recover the base commit from the template.
+            cls._template_base = subprocess.check_output(
+                ['git', 'rev-parse', 'governance/integration~1'],
+                cwd=cls._template_root, encoding='utf-8').strip()
+
+    @classmethod
+    def setUpClass(cls):
+        cls._ensure_template()
 
     def setUp(self):
+        self._ensure_template()
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         _clone_fixture_tree(self._template_root, self.temp.name)

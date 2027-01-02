@@ -27,11 +27,44 @@ sys.exit(0)
 '''
 
 
+def _posix_state(pid):
+    # Return the one-letter process state ('R', 'S', 'Z', ...), or None if unknown.
+    try:
+        stat = Path(f'/proc/{pid}/stat').read_text(encoding='utf-8', errors='replace')
+    except FileNotFoundError:
+        if Path('/proc/self').is_dir():
+            raise ProcessLookupError(pid)  # /proc exists, so the process is gone
+    except OSError:
+        pass
+    else:
+        # The command name in parentheses may itself contain ')' or spaces.
+        fields = stat[stat.rfind(')') + 1:].split()
+        return fields[0] if fields else None
+    import subprocess
+    try:
+        listed = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)],
+                                capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    state = listed.stdout.strip()
+    if not state:
+        raise ProcessLookupError(pid)
+    return state[0]
+
+
 def _pid_alive(pid):
     try:
         os.kill(pid, 0)
     except OSError:
         return False
+    if os.name != 'nt':
+        # Signal 0 also succeeds for zombies; a terminated but unreaped
+        # descendant (common when PID 1 does not reap orphans) is not alive.
+        try:
+            if _posix_state(pid) in ('Z', 'X', 'x'):
+                return False
+        except ProcessLookupError:
+            return False
     return True
 
 

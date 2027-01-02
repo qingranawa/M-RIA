@@ -5,6 +5,43 @@ from unittest.mock import patch
 from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report, run
 
 ROOT=Path(__file__).resolve().parents[2]
+
+
+def _descendant_alive(pid):
+    import os
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    if os.name == 'nt':
+        return True
+    # Signal 0 also succeeds for zombies; a terminated but unreaped descendant
+    # (common when PID 1 does not reap orphans) is not alive.
+    state = None
+    try:
+        stat = Path(f'/proc/{pid}/stat').read_text(encoding='utf-8', errors='replace')
+    except FileNotFoundError:
+        if Path('/proc/self').is_dir():
+            return False  # /proc exists, so the process is gone
+    except OSError:
+        pass
+    else:
+        # The command name in parentheses may itself contain ')' or spaces.
+        fields = stat[stat.rfind(')') + 1:].split()
+        state = fields[0] if fields else None
+    if state is None:
+        import subprocess
+        try:
+            listed = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)],
+                                    capture_output=True, text=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            return True
+        state = listed.stdout.strip()[:1]
+        if not state:
+            return False
+    return state not in ('Z', 'X', 'x')
+
+
 class QualityMatrixTests(unittest.TestCase):
     def test_positive_all_20_check_rows_have_real_files_and_scope(self): self.assertEqual(matrix_errors(root=ROOT),[])
     def test_negative_missing_check_and_file_are_rejected(self):
@@ -371,13 +408,9 @@ sys.exit(0)
             self.assertIn('partial-out', result.stdout or '')
             pid = int(pidfile.read_text(encoding='utf-8'))
             deadline = time.time() + 1.5
-            while time.time() < deadline:
-                try:
-                    os.kill(pid, 0)
-                except OSError:
-                    break
+            while time.time() < deadline and _descendant_alive(pid):
                 time.sleep(0.05)
-            else:
+            if _descendant_alive(pid):
                 self.fail(f'descendant {pid} still alive')
 
 if __name__=='__main__': unittest.main()
