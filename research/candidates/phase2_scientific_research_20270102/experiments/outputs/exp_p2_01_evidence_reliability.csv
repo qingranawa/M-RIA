@@ -1,0 +1,5 @@
+evidence_grade,sigma_e,reliability_lambda,naive_decision_error,naive_mse,eb_shrunk_mse,gray_zone_deferral_rate,post_deferral_error
+E1_Verified_Log,2.0,0.972973,0.0522,3.9942,3.8844,0.1606,0.007148
+E2_Structured_Audit,5.0,0.852071,0.12375,24.9327,21.432,0.3764,0.027261
+E3_Expert_Judgment,9.0,0.64,0.20535,81.6999,52.5708,0.55415,0.061007
+E4_Weak_SelfReport,15.0,0.390244,0.2883,223.0658,86.9851,0.68385,0.122885

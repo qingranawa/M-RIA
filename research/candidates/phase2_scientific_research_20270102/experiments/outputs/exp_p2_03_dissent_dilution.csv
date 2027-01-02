@@ -1,0 +1,4 @@
+n_reviewers,equal_weight_false_pass_rate,median_false_pass_rate,minority_veto_false_pass_rate
+3,0.0,1.0,0.0
+5,0.011,1.0,0.0
+7,0.375333,1.0,0.0

@@ -1,0 +1,69 @@
+{
+  "phase": "M-RIA Next-Phase Scientific Research (Phase 2, 2027-01-02)",
+  "seed": 20270103,
+  "line_endings": "LF",
+  "elapsed_seconds": 15.247,
+  "experiments_run": [
+    "exp_p2_01",
+    "exp_p2_02",
+    "exp_p2_03",
+    "exp_p2_04"
+  ],
+  "outputs": [
+    {
+      "file": "outputs/exp_p2_01_aggregation_comparison.csv",
+      "bytes": 572,
+      "sha256": "e5e2bc5fa124787840f85d21d703bd6356570b1403bc0037282e2b1612da1f1e"
+    },
+    {
+      "file": "outputs/exp_p2_01_evidence_reliability.csv",
+      "bytes": 412,
+      "sha256": "8680fc9b4f3e0dfbf68e985ef8439859fd78f969ebe07beecad4f612ab0e8ba8"
+    },
+    {
+      "file": "outputs/exp_p2_01_pbox_vs_interval.csv",
+      "bytes": 213,
+      "sha256": "89da7f994bad304391bae15390b2d3aed1602c17b78cbd0368ff8d86f2535145"
+    },
+    {
+      "file": "outputs/exp_p2_01_summary.json",
+      "bytes": 5417,
+      "sha256": "d2448de561c0d7a6136b30e9cd4bef6051482e5e52538e68ecffafc267ead42c"
+    },
+    {
+      "file": "outputs/exp_p2_01_weighting_comparison.csv",
+      "bytes": 423,
+      "sha256": "ee3e3d0d2ecaa1c31b985b7d38acb9eb574705a1a68e6e94f2645e301a2d459e"
+    },
+    {
+      "file": "outputs/exp_p2_02_adversarial_before_after.csv",
+      "bytes": 2429,
+      "sha256": "5a22f654c3c35daae1c0d09d69debc876ede7e7e2de85c8caf64a9cb3e3237bb"
+    },
+    {
+      "file": "outputs/exp_p2_02_summary.json",
+      "bytes": 4207,
+      "sha256": "a38bb76688b919d2782f458963d38066860eabcc5af29f8d91428cc17c8e4185"
+    },
+    {
+      "file": "outputs/exp_p2_03_dissent_dilution.csv",
+      "bytes": 143,
+      "sha256": "4d13bff031601f346ad5d08e06541ed2aa5b5be3e591dc2a9242efe314ecb6c0"
+    },
+    {
+      "file": "outputs/exp_p2_03_summary.json",
+      "bytes": 1189,
+      "sha256": "c869e1f2407a5fef90245f06f2b817abd3546028938ab693a5425b2ec08847fd"
+    },
+    {
+      "file": "outputs/exp_p2_04_causal_small_n.csv",
+      "bytes": 690,
+      "sha256": "3c6ff86564d8b34abfc61befe321b445c4c134375e774fb0d7d65a02e3bb9e25"
+    },
+    {
+      "file": "outputs/exp_p2_04_summary.json",
+      "bytes": 2536,
+      "sha256": "7742867c3b0b3a0d6b3bc75776600cdbddc7871672fca44c6d1273366c009a18"
+    }
+  ]
+}

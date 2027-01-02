@@ -1,0 +1,139 @@
+{
+  "schema_version": "mria-candidate-v2-counterexamples-1.0",
+  "status": "CANDIDATE_SPECIFICATION_ONLY",
+  "description": "Adversarial counterexample test vectors demonstrating failure of frozen/naive baselines and remediation by Candidate v2.",
+  "counterexamples": [
+    {
+      "id": "CE-ADV02-SINGLE-HARM-OFFSET",
+      "description": "S01=0 (severe harm), all other 10 IRI5 indicators=4. Frozen linear gives 1525/16 = 95.3125 -> G1=A; Veto-Hybrid blocks -> E_VETO.",
+      "inputs": {
+        "P01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S01": [
+          "KNOWN",
+          0,
+          0
+        ],
+        "S02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S03": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "S04": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "N01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "N02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "C01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "C02": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "R01": [
+          "KNOWN",
+          4,
+          4
+        ],
+        "R02": [
+          "KNOWN",
+          4,
+          4
+        ]
+      },
+      "expected_frozen_g1": "A",
+      "expected_v2_decision": "E_VETO",
+      "expected_veto_triggered": [
+        "S01"
+      ]
+    },
+    {
+      "id": "CE-ADV04-POLARIZED-REVIEWERS",
+      "description": "Polarized reviewers [(0,0)*3, (100,100)*3] share equal-weight mean [50,50] with consensus [(50,50)*6], but Minority-Alert Veto flags 3 dissenters -> MINORITY_VETO_HOLD.",
+      "polarized": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          100,
+          100
+        ],
+        [
+          100,
+          100
+        ],
+        [
+          100,
+          100
+        ]
+      ],
+      "consensus": [
+        [
+          50,
+          50
+        ],
+        [
+          50,
+          50
+        ],
+        [
+          50,
+          50
+        ],
+        [
+          50,
+          50
+        ],
+        [
+          50,
+          50
+        ],
+        [
+          50,
+          50
+        ]
+      ],
+      "expected_polarized_status": "MINORITY_VETO_HOLD",
+      "expected_consensus_status": "REJECT_E"
+    },
+    {
+      "id": "CE-ADV05-ZERO-COMPLAINT-FALLACY",
+      "description": "N=50, q_det=0.15, 0 observed complaints -> detection-adjusted Clopper-Pearson 95% upper bound = 38.75% (cannot encode as KNOWN(L0)).",
+      "n_members": 50,
+      "q_det": 0.15,
+      "alpha": 0.05,
+      "min_upper_bound": 0.35
+    }
+  ]
+}
