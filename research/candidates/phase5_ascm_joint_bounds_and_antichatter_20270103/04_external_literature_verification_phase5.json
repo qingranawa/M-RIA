@@ -1,0 +1,139 @@
+{
+  "schema_version": "MRIA-PHASE5-LITERATURE-VERIFICATION/1",
+  "verified_at_utc8": "2027-01-03",
+  "verification_method": "Live Crossref REST API (https://api.crossref.org/works/<doi>)",
+  "total_verified": 13,
+  "failed_count": 0,
+  "references": [
+    {
+      "id": "P5-REF-01",
+      "doi": "10.1080/01621459.2021.1929245",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Ben-Michael, E.; Feller, A.; Rothstein, J.",
+      "title": "The Augmented Synthetic Control Method",
+      "journal": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.2021.1929245"
+    },
+    {
+      "id": "P5-REF-02",
+      "doi": "10.1080/01621459.2021.1920957",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Chernozhukov, V.; Wüthrich, K.; Zhu, Y.",
+      "title": "An Exact and Robust Conformal Inference Method for Counterfactual and Synthetic Controls",
+      "journal": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.2021.1920957"
+    },
+    {
+      "id": "P5-REF-03",
+      "doi": "10.3982/QE1596",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Ferman, B.; Pinto, C.",
+      "title": "Synthetic controls with imperfect pretreatment fit",
+      "journal": "Quantitative Economics",
+      "url": "https://doi.org/10.3982/qe1596"
+    },
+    {
+      "id": "P5-REF-04",
+      "doi": "10.1214/23-STS894",
+      "http_status": 200,
+      "year": 2023,
+      "authors": "Ramdas, A.; Grünwald, P.; Vovk, V.; Shafer, G.",
+      "title": "Game-Theoretic Statistics and Safe Anytime-Valid Inference",
+      "journal": "Statistical Science",
+      "url": "https://doi.org/10.1214/23-sts894"
+    },
+    {
+      "id": "P5-REF-05",
+      "doi": "10.1093/jrsssb/qkae011",
+      "http_status": 200,
+      "year": 2024,
+      "authors": "Grünwald, P.; de Heide, R.; Koolen, W.",
+      "title": "Safe testing",
+      "journal": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+      "url": "https://doi.org/10.1093/jrsssb/qkae011"
+    },
+    {
+      "id": "P5-REF-06",
+      "doi": "10.1214/20-AOS1991",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Howard, S.; Ramdas, A.; McAuliffe, J.; Sekhon, J.",
+      "title": "Time-uniform, nonparametric, nonasymptotic confidence sequences",
+      "journal": "The Annals of Statistics",
+      "url": "https://doi.org/10.1214/20-aos1991"
+    },
+    {
+      "id": "P5-REF-07",
+      "doi": "10.1080/01621459.2021.1979561",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Cattaneo, M.; Feng, Y.; Titiunik, R.",
+      "title": "Prediction Intervals for Synthetic Control Methods",
+      "journal": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.2021.1979561"
+    },
+    {
+      "id": "P5-REF-08",
+      "doi": "10.1257/jel.20191450",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Abadie, A.",
+      "title": "Using Synthetic Controls: Feasibility, Data Requirements, and Methodological Aspects",
+      "journal": "Journal of Economic Literature",
+      "url": "https://doi.org/10.1257/jel.20191450"
+    },
+    {
+      "id": "P5-REF-09",
+      "doi": "10.1093/biomet/41.1-2.100",
+      "http_status": 200,
+      "year": 1954,
+      "authors": "PAGE, E.",
+      "title": "CONTINUOUS INSPECTION SCHEMES",
+      "journal": "Biometrika",
+      "url": "https://doi.org/10.1093/biomet/41.1-2.100"
+    },
+    {
+      "id": "P5-REF-10",
+      "doi": "10.1257/aer.20190159",
+      "http_status": 200,
+      "year": 2021,
+      "authors": "Arkhangelsky, D.; Athey, S.; Hirshberg, D.; Imbens, G.; Wager, S.",
+      "title": "Synthetic Difference-in-Differences",
+      "journal": "American Economic Review",
+      "url": "https://doi.org/10.1257/aer.20190159"
+    },
+    {
+      "id": "P5-REF-11",
+      "doi": "10.1214/aoms/1177703732",
+      "http_status": 200,
+      "year": 1964,
+      "authors": "Huber, P.",
+      "title": "Robust Estimation of a Location Parameter",
+      "journal": "The Annals of Mathematical Statistics",
+      "url": "https://doi.org/10.1214/aoms/1177703732"
+    },
+    {
+      "id": "P5-REF-12",
+      "doi": "10.1080/01621459.1972.10481224",
+      "http_status": 200,
+      "year": 1972,
+      "authors": "Winkler, R.",
+      "title": "A Decision-Theoretic Approach to Interval Estimation",
+      "journal": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.1972.10481224"
+    },
+    {
+      "id": "P5-REF-13",
+      "doi": "10.1080/01621459.1994.10476870",
+      "http_status": 200,
+      "year": 1994,
+      "authors": "Politis, D.; Romano, J.",
+      "title": "The Stationary Bootstrap",
+      "journal": "Journal of the American Statistical Association",
+      "url": "https://doi.org/10.1080/01621459.1994.10476870"
+    }
+  ]
+}

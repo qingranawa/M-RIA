@@ -1,0 +1,32 @@
+{
+  "artifacts": {
+    "outputs/exp01_ascm_sdid_conformal.csv": {
+      "bytes": 2367,
+      "sha256": "60d184917d338995b562cd16dd65d7fa3582131b05ee4b13c07ebcbc448971fb"
+    },
+    "outputs/exp01_summary.json": {
+      "bytes": 10833,
+      "sha256": "1fe5f09c745157efd321e1f35f78d31fd16b33bca077bd35f00eef603f7e4bf8"
+    },
+    "outputs/exp02_joint_sigma_rho_bounds.csv": {
+      "bytes": 15097,
+      "sha256": "e584bb9c461eeafd7d9723214bf204757c9ea2a222d4d3c864aaf2570f1c74c3"
+    },
+    "outputs/exp02_summary.json": {
+      "bytes": 69812,
+      "sha256": "c9d7e533ba6563e3bac1f452b79cc63aa00755090e21fc63361394ff82365c23"
+    },
+    "outputs/exp03_antichatter_eprocess_drift.csv": {
+      "bytes": 1878,
+      "sha256": "b01d80ad83d8c221de540b848f1323fa16e608d8cfb4927ca0112adcd0bb36ac"
+    },
+    "outputs/exp03_summary.json": {
+      "bytes": 8838,
+      "sha256": "fe7b0d819701f60107753e0e7cf9d855f8f333eb7ab90c44f6588cbf7c7a4722"
+    }
+  },
+  "candidate_only": true,
+  "phase": "phase5_ascm_joint_bounds_and_antichatter_20270103",
+  "python_stdlib_only": true,
+  "seed": 20270106
+}
