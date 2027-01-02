@@ -1,0 +1,45 @@
+{
+  "experiment": "exp04_cross_model_unification",
+  "seed": 20270102,
+  "validation_type": "理论证明 + 计算验证 + 模拟验证 + 构造案例验证（非真实实证验证）",
+  "part_a_naive_mapping_failures": {
+    "CE_XMOD_01_conflict_silently_approved": {
+      "naive_IRI5_bounds": [
+        79.296875,
+        83.984375
+      ],
+      "naive_G1": "A",
+      "state_preserving_G1": "C",
+      "note": "Collapsing RICM CONFLICT on S01 into IRRM U without K03=-1 allows L=79.296875>=70 to pass as G1-A."
+    },
+    "CE_XMOD_02_NA_or_OOS_collapsed_to_zero": {
+      "original_IRI5": 73.4375,
+      "naive_zero_IRI5": 68.75,
+      "original_I": 1,
+      "naive_zero_I": 0,
+      "note": "Collapsing NA/OUT_OF_SCOPE on R02 to 0 flips IRI5 from 73.4375 (I=1) to 68.75 (I=0, false G1-E)."
+    },
+    "CE_XMOD_03_severity_double_counting": {
+      "nominal_S_weight": 0.1875,
+      "effective_weight_if_R02_proxies_severity": 0.25,
+      "relative_inflation_pct": 33.33
+    }
+  },
+  "part_b_state_preserving_simulation": {
+    "n_cases": 10000,
+    "coarsened_BOUNDED_to_U": {
+      "mean_IRI5_interval_width": 35.1622,
+      "undecidable_I_minus1_rate": 0.4834,
+      "conflict_cases_total": 4323,
+      "conflict_silently_passing_I_eq_1": 13
+    },
+    "state_preserving_contract": {
+      "mean_IRI5_interval_width": 22.0043,
+      "undecidable_I_minus1_rate": 0.3042,
+      "width_reduction_pct": 37.42,
+      "undecidable_reduction_pp": 17.92,
+      "conflict_cases_caught_by_K03_gate": 4323,
+      "conflict_capture_rate": 1.0
+    }
+  }
+}
