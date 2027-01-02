@@ -1,0 +1,56 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\title{Joint IRRM--JIRRM--RICM Uncertainty Propagation, Double-Counting Elimination, and Small-Panel Identifiability}
+\author{M-RIA Phase 3 Scientific Research Candidate (2027-01-02)}
+\date{January 2, 2027}
+\begin{document}
+\maketitle
+
+\begin{theorem}[Cross-Module Double-Counting Variance Distortion]
+Let $S_{\mathrm{joint}} = w_I S_I + w_J S_J + w_R S_R$ with $w_k \ge 0, \sum_k w_k = 1$, and measurement errors $e_k$ having marginal standard deviations $\sigma_k > 0$ and pairwise shared-evidence correlations $\rho_{ij} = \mathrm{Corr}(e_i, e_j)$.
+Under the naive independence assumption, $\mathrm{Var}_{\mathrm{naive}}(S_{\mathrm{joint}}) = \sum_k w_k^2 \sigma_k^2$.
+The exact variance satisfies
+$$\mathrm{Var}_{\mathrm{exact}}(S_{\mathrm{joint}}) = \sum_k w_k^2 \sigma_k^2 + 2 \sum_{i<j} w_i w_j \sigma_i \sigma_j \rho_{ij}.$$
+When $\rho_{ij} \ge \rho > 0$ for all $i \neq j$, the variance inflation factor $\mathrm{VIF} = \mathrm{Var}_{\mathrm{exact}} / \mathrm{Var}_{\mathrm{naive}}$ satisfies $\mathrm{VIF} > 1$, and for unknown $\Sigma \succeq 0$ the sharp Cauchy--Schwarz / Fr\'echet upper bound is
+$$\sup_{\Sigma \succeq 0} \mathrm{Var}(S_{\mathrm{joint}}) = \left(\sum_{k} w_k \sigma_k\right)^2,$$
+attained if and only if $\rho_{ij} = 1$ for all $i, j$.
+\end{theorem}
+
+\begin{proof}
+By bilinearity of covariance, $\mathrm{Var}(\sum_k w_k e_k) = \sum_k w_k^2 \sigma_k^2 + 2\sum_{i<j} w_i w_j \mathrm{Cov}(e_i, e_j)$. Since $|\mathrm{Cov}(e_i, e_j)| \le \sigma_i \sigma_j$ by Cauchy--Schwarz, $\mathrm{Var}(S_{\mathrm{joint}}) \le \sum_k w_k^2 \sigma_k^2 + 2\sum_{i<j} w_i w_j \sigma_i \sigma_j = (\sum_k w_k \sigma_k)^2$, with equality iff all $e_k$ are positively comonotonic ($\rho_{ij}=1$).
+\end{proof}
+
+\begin{theorem}[Small-Panel Dawid--Skene Label-Flip Non-Identifiability]
+Consider the binary Dawid--Skene latent-class model with $M$ conditionally independent raters, true prevalence $\pi \in (0,1)$, and sensitivity/specificity $(\alpha_m, \beta_m)$.
+The joint likelihood $L(\pi, \{\alpha_m, \beta_m\})$ is strictly invariant under the global label-flip involution
+$$(\pi, \alpha_m, \beta_m) \mapsto (1-\pi, 1-\beta_m, 1-\alpha_m).$$
+Consequently, without external anchor labels or an informative prior satisfying $\sum_m (\alpha_m + \beta_m - 1) > 0$, maximum likelihood / EM cannot identify the true label orientation. In particular, when a majority of raters share a systematic inversion ($\alpha_m = \beta_m < 0.5$ for $>M/2$ raters), majority-initialized EM converges to the inverted fixed point.
+\end{theorem}
+
+\begin{proof}
+For any vote vector $v \in \{0,1\}^M$,
+$$P(v \mid \pi, \alpha, \beta) = \pi \prod_m \alpha_m^{v_m}(1-\alpha_m)^{1-v_m} + (1-\pi) \prod_m (1-\beta_m)^{v_m} \beta_m^{1-v_m}.$$
+Substituting $\pi' = 1-\pi$, $\alpha'_m = 1-\beta_m$, $\beta'_m = 1-\alpha_m$ exchanges the two summands identically, leaving $P(v)$ unchanged for every $v \in \{0,1\}^M$.
+\end{proof}
+
+\begin{theorem}[Walley IDM Small-Panel Certification Impossibility for $M=3$]
+Under Walley's Imprecise Dirichlet Model (IDM) with hyperparameter $s > 0$ and equicorrelated common-mode rater error upper bound $\rho_{\mathrm{cm}} \in [0, 1)$, define the Kish effective panel size $M_{\mathrm{eff}} = M / (1 + (M-1)\rho_{\mathrm{cm}})$.
+Even for a unanimous affirmative panel ($k = M$), the IDM lower probability is $\underline{P}(Y=1) = M_{\mathrm{eff}} / (M_{\mathrm{eff}} + s)$.
+Thus, certifying $\underline{P}(Y=1) > 1/2$ is mathematically impossible whenever $M_{\mathrm{eff}} \le s$, i.e.,
+$$M \le \frac{s(1 - \rho_{\mathrm{cm}})}{1 - s \rho_{\mathrm{cm}}} \quad (\text{for } s\rho_{\mathrm{cm}} < 1).$$
+In particular, for the canonical prior near-ignorance choice $s = 2$ and panel size $M = 3$, certification is impossible for any $\rho_{\mathrm{cm}} \ge 1/4 = 0.25$.
+\end{theorem}
+
+\begin{proof}
+We require $M_{\mathrm{eff}} / (M_{\mathrm{eff}} + s) > 1/2 \iff M_{\mathrm{eff}} > s$. For $M = 3, s = 2$, $3 / (1 + 2\rho_{\mathrm{cm}}) > 2 \iff 3 > 2 + 4\rho_{\mathrm{cm}} \iff \rho_{\mathrm{cm}} < 0.25$. Hence for $\rho_{\mathrm{cm}} \ge 0.25$, $\underline{P}(Y=1) \le 0.5$ even under unanimous $3/3$ votes.
+\end{proof}
+
+\begin{proposition}[Finite-Sample Bernstein Stability Bound]
+Let $X_1, \dots, X_N \in [0,1]$ be independent normalized joint scores with mean $\mu$ and variance $\sigma^2$. For decision margin $\varepsilon > 0$ and failure probability $\delta \in (0,1)$, Bernstein's inequality yields $P(|\bar{X}_N - \mu| \ge \varepsilon) \le \delta$ whenever
+$$N \ge \left\lceil \frac{\ln(2/\delta)\,(2\sigma^2 + \tfrac{2}{3}\varepsilon)}{\varepsilon^2} \right\rceil.$$
+For $\varepsilon = 0.05$, $\delta = 0.05$, and $\sigma = 0.12$, this requires $N \ge 92$ (compared to $N \ge 738$ under Hoeffding's variance-free bound).
+\end{proposition}
+\end{document}

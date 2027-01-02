@@ -1,0 +1,288 @@
+{
+  "schema_version": "candidate-v3-test-vectors-20270102",
+  "status": "CANDIDATE_NOT_FORMAL_SPEC",
+  "vectors": [
+    {
+      "id": "TV-01-clear-pass-independent-large-panel",
+      "category": "standard",
+      "input": {
+        "irrm_scores_0_4": [
+          3.6,
+          3.6,
+          3.5,
+          3.4,
+          3.5
+        ],
+        "jirrm_score_0_100": 86,
+        "ricm_score_0_100": 84,
+        "module_sigmas": [
+          4,
+          4,
+          4
+        ],
+        "rho_matrix": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "panel_votes": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "rho_cm_upper": 0.1
+      },
+      "expected": {
+        "decision": "PASS",
+        "veto_triggered": false,
+        "panel_decision": "PASS",
+        "vif": 1
+      }
+    },
+    {
+      "id": "TV-02-noncompensatory-single-dim-catastrophe",
+      "category": "adversarial",
+      "input": {
+        "irrm_scores_0_4": [
+          4,
+          4,
+          4,
+          4,
+          0.6
+        ],
+        "jirrm_score_0_100": 92,
+        "ricm_score_0_100": 90,
+        "module_sigmas": [
+          4,
+          4,
+          4
+        ],
+        "rho_matrix": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "panel_votes": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "rho_cm_upper": 0.1
+      },
+      "expected": {
+        "decision": "FAIL",
+        "veto_triggered": true
+      }
+    },
+    {
+      "id": "TV-03-small-panel-m3-unanimous-nonidentifiable",
+      "category": "adversarial",
+      "input": {
+        "irrm_scores_0_4": [
+          3.6,
+          3.6,
+          3.5,
+          3.4,
+          3.5
+        ],
+        "jirrm_score_0_100": 86,
+        "ricm_score_0_100": 84,
+        "module_sigmas": [
+          4,
+          4,
+          4
+        ],
+        "rho_matrix": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "panel_votes": [
+          1,
+          1,
+          1
+        ],
+        "rho_cm_upper": 0.35
+      },
+      "expected": {
+        "decision": "INDETERMINATE",
+        "panel_decision": "INDETERMINATE",
+        "expect_identifiability_warning": true
+      }
+    },
+    {
+      "id": "TV-04-double-counted-evidence-unknown-rho-conservative",
+      "category": "boundary",
+      "input": {
+        "irrm_scores_0_4": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "jirrm_score_0_100": 76,
+        "ricm_score_0_100": 75,
+        "module_sigmas": [
+          6,
+          6,
+          6
+        ],
+        "rho_matrix": null,
+        "panel_votes": null
+      },
+      "expected": {
+        "decision": "INDETERMINATE",
+        "mode": "conservative_cauchy_schwarz",
+        "min_vif": 2.5
+      }
+    },
+    {
+      "id": "TV-05-clear-fail-below-threshold",
+      "category": "standard",
+      "input": {
+        "irrm_scores_0_4": [
+          1.5,
+          1.8,
+          1.6,
+          1.5,
+          1.7
+        ],
+        "jirrm_score_0_100": 42,
+        "ricm_score_0_100": 40,
+        "module_sigmas": [
+          4,
+          4,
+          4
+        ],
+        "rho_matrix": [
+          [
+            1,
+            0.3,
+            0.3
+          ],
+          [
+            0.3,
+            1,
+            0.3
+          ],
+          [
+            0.3,
+            0.3,
+            1
+          ]
+        ],
+        "panel_votes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "rho_cm_upper": 0.1
+      },
+      "expected": {
+        "decision": "FAIL",
+        "veto_triggered": true,
+        "panel_decision": "FAIL"
+      }
+    },
+    {
+      "id": "TV-06-borderline-electre-discordance-105",
+      "category": "boundary",
+      "input": {
+        "irrm_scores_0_4": [
+          3.8,
+          1.05,
+          3.8,
+          3.8,
+          3.8
+        ],
+        "jirrm_score_0_100": 88,
+        "ricm_score_0_100": 86,
+        "module_sigmas": [
+          4,
+          4,
+          4
+        ],
+        "rho_matrix": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "panel_votes": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "rho_cm_upper": 0.1
+      },
+      "expected": {
+        "decision": "FAIL",
+        "veto_triggered": true
+      }
+    }
+  ]
+}
