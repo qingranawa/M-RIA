@@ -1,0 +1,47 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+
+\title{M-RIA Phase 4 Candidate Mathematical Theorems: Small-N Synthetic Control, Sigma Confidence Regions, and CUSUM Drift Recalibration}
+\author{M-RIA Autonomous Scientific Research (Candidate Only)}
+\date{2027-01-02}
+
+\begin{document}
+\maketitle
+
+\section{Exact Resolution Floor of In-Space Fisher Randomization}
+\begin{theorem}[Exact Permutation Resolution Floor]
+Let a comparative micro-organization panel contain $N = J + 1$ units (one treated unit and $J$ control donors) observed over $T_0$ pre-treatment and $T_1$ post-treatment periods. Under the sharp null hypothesis $H_0: \tau_{i,t} = 0$ for all $i, t$ and uniform exchangeability of treatment assignment across the $N$ units, the exact in-space placebo randomization $p$-value based on the post/pre RMSPE ratio $r_i = \mathrm{RMSPE}_{i,\mathrm{post}} / \mathrm{RMSPE}_{i,\mathrm{pre}}$ satisfies
+\[
+p_{\mathrm{exact}} = \frac{1}{J+1} \sum_{i=0}^{J} \mathbb{I}(r_i \ge r_0) \ge \frac{1}{J+1}.
+\]
+\end{theorem}
+\begin{proof}
+Because the treated unit's own statistic $r_0$ always satisfies $r_0 \ge r_0$, the numerator contains at least one unit, yielding $p_{\mathrm{exact}} \ge 1/(J+1)$.
+\end{proof}
+
+\begin{corollary}[Impossibility of $\alpha=0.05$ Certification for $J < 19$]
+Whenever $J < 19$ ($N < 20$), $p_{\mathrm{exact}} \ge 1/19 > 0.05$, so any level-$0.05$ in-space Fisher randomization test has identically zero statistical power ($\beta(\tau) = 0$ for all $\tau \in \mathbb{R}$).
+\end{corollary}
+
+\section{Convex-Hull Failure and Imperfect Pre-Treatment Fit Bias}
+\begin{proposition}[Simplex Extrapolation Bias]
+Under the linear factor model $Y_{it}(0) = \alpha_i + \lambda_i f_t + \varepsilon_{it}$, if $(\alpha_0, \lambda_0) \notin \mathrm{conv}\{(\alpha_j, \lambda_j)\}_{j=1}^J$, then for every $w \in \Delta^{J-1}$ there exists a non-zero residual loading $\delta_\lambda(w) = \lambda_0 - \sum_{j=1}^J w_j \lambda_j \neq 0$ or level gap $\delta_\alpha(w) \neq 0$. Consequently, $\mathbb{E}[\hat{\tau}_{\mathrm{SC}} - \tau] = \delta_\alpha(\hat{w}) + \delta_\lambda(\hat{w}) \bar{f}_{\mathrm{post}} \neq 0$, and $\mathrm{RMSPE}_{0,\mathrm{pre}}$ remains bounded away from zero even as $\mathrm{Var}(\varepsilon_{it}) \to 0$ (Ferman \& Pinto, 2021).
+\end{proposition}
+
+\section{Contract $\Phi$ v2 Tightening and Ledoit--Wolf Under-Coverage Mechanism}
+\begin{proposition}[Downward Bias of Identity-Targeted Shrinkage Under Positive Correlation]
+Let $w \in \Delta^{K-1}$ be non-negative module weights and $\Sigma_{ij} = \sigma_i \sigma_j \rho_{ij}$ with $\rho_{ij} > 0$ for $i \neq j$. The Ledoit--Wolf (2004) linear shrinkage estimator toward the scaled identity target $\mu I_K$ yields
+\[
+w^\top \hat{\Sigma}_{\mathrm{LW}} w = (1 - \hat{\delta}) w^\top \hat{S} w + \hat{\delta} \mu \|w\|_2^2.
+\]
+When $\sigma_i = \sigma$ and $\rho_{ij} = \rho > 0$, $\mathbb{E}[w^\top \hat{\Sigma}_{\mathrm{LW}} w] < w^\top \Sigma w$ whenever $\hat{\delta} > 0$, because off-diagonal terms $2 \sum_{i<j} w_i w_j \sigma^2 \rho$ are shrunk toward zero. Thus naive identity-targeted shrinkage systematically under-covers predictive intervals in positively correlated multi-module pipelines.
+\end{proposition}
+
+\begin{proposition}[Bonferroni Fisher-$z$ Upper Variance Bound]
+For $K$ modules with $P = \binom{K}{2}$ off-diagonal pairs and $N \ge 15$ i.i.d. Gaussian paired error observations, setting $r_{ij}^{\mathrm{UCB}} = \tanh\!\left(\operatorname{atanh}(\hat{r}_{ij}) + z_{1 - \alpha/P} / \sqrt{N-3}\right)$ and capping by the Contract $\Phi$ v2 Cauchy--Schwarz bound $\sigma_{\mathrm{CS}} = \sum_{k=1}^K w_k \sigma_k$ yields a simultaneously conservative upper variance estimator $\hat{\sigma}_{\mathrm{FZ}} \le \sigma_{\mathrm{CS}}$ with asymptotic family-wise coverage $\ge 1 - \alpha$.
+\end{proposition}
+
+\end{document}

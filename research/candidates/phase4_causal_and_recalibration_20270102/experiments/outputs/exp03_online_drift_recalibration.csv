@@ -1,0 +1,7 @@
+regime,horizon,replications,mean_alerts_per_run,false_alarm_run_rate,detection_rate_post_break,mean_detection_delay_arl1,brier_raw,brier_recalibrated,winkler_raw,winkler_recalibrated,winkler_improvement_pct,coverage_90_raw,coverage_90_recalibrated
+stationary,60,120,0.308,0.2583,,,0.1819,0.1938,20.64,22.28,-7.93,0.9017,0.8885
+gradual_drift,60,120,1.1,0.0583,0.7167,21.71,0.2329,0.1243,57.33,24.16,57.85,0.605,0.874
+abrupt_break,60,120,1.733,0.0583,0.9667,1.76,0.2577,0.0932,79.34,27.22,65.69,0.4332,0.8888
+regime_switching_slow,60,120,2.667,0.0333,1.0,3.47,0.2127,0.1675,39.94,27.86,30.24,0.7161,0.8706
+rapid_oscillation_failure,60,120,13.25,0.5,1.0,1.13,0.2777,0.2671,78.15,47.83,38.79,0.3564,0.8825
+tiny_stream_N10,10,120,1.067,0.0083,0.9167,1.82,0.2383,0.1703,63.68,40.22,36.84,0.5767,0.7617

@@ -1,0 +1,66 @@
+{
+  "schema_version": "MRIA-PHASE4-TEST-VECTORS/1",
+  "candidate_only": true,
+  "seed": 20270105,
+  "vectors": {
+    "simplex_projection": {
+      "input": [
+        0.8,
+        -0.3,
+        0.7
+      ],
+      "expected_sum": 1,
+      "expected_nonnegative": true
+    },
+    "synthetic_control_insufficient_donors": {
+      "n_units": 5,
+      "j_donors": 4,
+      "expected_min_p_value": 0.2,
+      "expected_sufficient_at_005": false
+    },
+    "synthetic_control_convex_hull_violation": {
+      "treated_pre_mean": 20,
+      "donor_pre_means_range": [
+        4,
+        12
+      ],
+      "expected_convex_hull_violated": true
+    },
+    "rosenbaum_sensitivity": {
+      "paired_diffs": [
+        3.2,
+        2.8,
+        4.1,
+        3.5,
+        2.9,
+        3.7,
+        4.4,
+        3.1,
+        2.6,
+        3.9
+      ],
+      "gamma": 1.5,
+      "expected_p_upper_lt_005": true
+    },
+    "sigma_confidence_small_n_fallback": {
+      "n_obs": 10,
+      "expected_recommended_mode": "conservative_cauchy_schwarz_fallback"
+    },
+    "sigma_confidence_gaussian_tightening": {
+      "n_obs": 24,
+      "expected_recommended_mode": "fisher_z_ucb_tightened"
+    },
+    "online_drift_abrupt_break": {
+      "baseline_sigma": 5,
+      "step_shift": 12,
+      "break_step": 15,
+      "expected_alert_triggered": true
+    },
+    "readonly_adapter_contract": {
+      "expected_schema_version": "MRIA-PHASE4-READONLY-DIAGNOSTIC/1",
+      "expected_candidate_only": true,
+      "expected_modifies_frozen_baseline": false,
+      "expected_formal_acceptance": false
+    }
+  }
+}
