@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from engineering import m5_round3_supplement as supplement
 from engineering.m5_round3_measurement_error import run as run_measurement_error
@@ -66,5 +70,55 @@ class SupplementTest(unittest.TestCase):
         self.assertEqual(result['arm_transitions']['C']['after'],'E')
         self.assertEqual(result['formal_decisions'],0)
         self.assertEqual(result['human_reviews'],0)
+
+    def _run_check(self, json_path, md_path, *optimize):
+        env = os.environ.copy()
+        env['PYTHONOPTIMIZE'] = '0'
+        command = [sys.executable, '-B', *optimize, '-c',
+                   'from engineering import m5_round3_supplement as s; '
+                   'from pathlib import Path; import sys; '
+                   's.OUT_JSON=Path(sys.argv[1]); s.OUT_MD=Path(sys.argv[2]); '
+                   'sys.argv=["m5_round3_supplement","--check"]; s.main()',
+                   str(json_path), str(md_path)]
+        return subprocess.run(command, cwd=supplement.ROOT, env=env, capture_output=True, text=True)
+
+    def test_check_accepts_matching_artifacts_in_normal_and_optimized_modes(self):
+        matrix = supplement.build()
+        with tempfile.TemporaryDirectory() as temp:
+            json_path = Path(temp) / 'matrix.json'
+            md_path = Path(temp) / 'matrix.md'
+            json_path.write_text(json.dumps(matrix, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            md_path.write_text(supplement.markdown(matrix), encoding='utf-8')
+            for flags in ((), ('-O',), ('-OO',)):
+                with self.subTest(flags=flags):
+                    result = self._run_check(json_path, md_path, *flags)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_check_rejects_mismatched_artifacts_under_optimize(self):
+        matrix = supplement.build()
+        with tempfile.TemporaryDirectory() as temp:
+            json_path = Path(temp) / 'matrix.json'
+            md_path = Path(temp) / 'matrix.md'
+            json_path.write_text(json.dumps({'rows': []}, ensure_ascii=False) + '\n', encoding='utf-8')
+            md_path.write_text('# mismatch\n', encoding='utf-8')
+            for flags in ((), ('-O',), ('-OO',)):
+                with self.subTest(flags=flags):
+                    result = self._run_check(json_path, md_path, *flags)
+                    self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_invalid_matrix_is_rejected_before_write(self):
+        matrix = supplement.build()
+        matrix['rows'][0]['classification'] = ['not-a-real-class']
+        with tempfile.TemporaryDirectory() as temp:
+            json_path = Path(temp) / 'out.json'
+            md_path = Path(temp) / 'out.md'
+            with patch.object(supplement, 'build', return_value=matrix), \
+                    patch.object(supplement, 'OUT_JSON', json_path), \
+                    patch.object(supplement, 'OUT_MD', md_path), \
+                    patch.object(sys, 'argv', ['m5_round3_supplement']):
+                with self.assertRaises(ValueError):
+                    supplement.main()
+            self.assertFalse(json_path.exists())
+            self.assertFalse(md_path.exists())
 
 if __name__=='__main__': unittest.main()

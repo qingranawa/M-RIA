@@ -1,6 +1,6 @@
 """One deterministic, machine-readable Research/Documentation quality report."""
 from __future__ import annotations
-import argparse, hashlib, json, os, re, subprocess, sys
+import argparse, hashlib, json, os, re, signal, subprocess, sys
 from pathlib import Path
 import ast
 from research.validation.check_index import check, _unique_json_pairs
@@ -106,7 +106,139 @@ def acceptance_report(matrix,checks,mode,context=None):
     return {'version':matrix.get('version'),'mode':mode,'run_context':context,'checks':rows,'counts':{s:sum(1 for r in rows if r['latest_verification']['status']==s) for s in ('PASS','WARNING','NOTICE','ERROR','NOT_RUN_IN_THIS_WORKFLOW')}}
 
 
-def run(cmd): return subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace')
+def _quality_timeout(timeout=None):
+    if timeout is not None:
+        return timeout
+    raw=os.environ.get('MRIA_QUALITY_TIMEOUT','180')
+    try:
+        value=float(raw)
+    except ValueError:
+        value=180
+    return value if value>0 else 180
+
+
+def _windows_job_handle(proc):
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32=ctypes.WinDLL('kernel32', use_last_error=True)
+        handle=kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            return None
+        class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_=[('PerProcessUserTimeLimit', wintypes.LARGE_INTEGER),('PerJobUserTimeLimit', wintypes.LARGE_INTEGER),('LimitFlags', wintypes.DWORD),('MinimumWorkingSetSize', ctypes.c_size_t),('MaximumWorkingSetSize', ctypes.c_size_t),('ActiveProcessLimit', wintypes.DWORD),('Affinity', ctypes.c_size_t),('PriorityClass', wintypes.DWORD),('SchedulingClass', wintypes.DWORD)]
+        class IO_COUNTERS(ctypes.Structure):
+            _fields_=[('ReadOperationCount', ctypes.c_ulonglong),('WriteOperationCount', ctypes.c_ulonglong),('OtherOperationCount', ctypes.c_ulonglong),('ReadTransferCount', ctypes.c_ulonglong),('WriteTransferCount', ctypes.c_ulonglong),('OtherTransferCount', ctypes.c_ulonglong)]
+        class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_=[('BasicLimitInformation', JOBOBJECT_BASIC_LIMIT_INFORMATION),('IoInfo', IO_COUNTERS),('ProcessMemoryLimit', ctypes.c_size_t),('JobMemoryLimit', ctypes.c_size_t),('PeakProcessMemoryUsed', ctypes.c_size_t),('PeakJobMemoryUsed', ctypes.c_size_t)]
+        info=JOBOBJECT_EXTENDED_LIMIT_INFORMATION(); info.BasicLimitInformation.LimitFlags=0x2000
+        kernel32.SetInformationJobObject(handle, 9, ctypes.byref(info), ctypes.sizeof(info))
+        if not kernel32.AssignProcessToJobObject(handle, int(proc._handle)):
+            kernel32.CloseHandle(handle)
+            return None
+        return handle
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def _close_windows_job(handle):
+    if not handle:
+        return
+    try:
+        import ctypes
+        ctypes.WinDLL('kernel32', use_last_error=True).CloseHandle(handle)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
+def _terminate_process_tree(proc, job=None):
+    if os.name == 'nt':
+        if job:
+            try:
+                import ctypes
+                ctypes.WinDLL('kernel32', use_last_error=True).TerminateJobObject(job, 1)
+            except (AttributeError, OSError, ValueError):
+                pass
+        try:
+            killed=subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'], capture_output=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            killed=None
+        if killed is None or killed.returncode:
+            try:
+                listing=subprocess.check_output(['powershell','-NoProfile','-Command', f'Get-CimInstance Win32_Process -Filter "ParentProcessId={proc.pid}" | Select-Object -ExpandProperty ProcessId'], timeout=10, text=True)
+                for child in listing.split():
+                    if child.strip().isdigit():
+                        subprocess.run(['taskkill','/PID',child.strip(),'/T','/F'], capture_output=True, timeout=15)
+            except (OSError, subprocess.SubprocessError, ValueError):
+                pass
+        if proc.poll() is None:
+            try: proc.kill()
+            except OSError: pass
+    else:
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(proc.pid, sig)
+            except OSError:
+                if proc.poll() is None:
+                    try: proc.send_signal(sig)
+                    except OSError: pass
+            if sig == signal.SIGTERM:
+                try: proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired: pass
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        try: proc.kill()
+        except OSError: pass
+        try: proc.wait(timeout=5)
+        except subprocess.TimeoutExpired: pass
+
+
+def _decode_output(value):
+    if value is None:
+        return ''
+    if isinstance(value, bytes):
+        return value.decode('utf8', 'replace')
+    return value
+
+
+def _drain_output(proc, timeout=5):
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return _decode_output(stdout), _decode_output(stderr)
+    except subprocess.TimeoutExpired as exc:
+        stdout, stderr = _decode_output(exc.stdout), _decode_output(exc.stderr)
+        for pipe in (proc.stdin, proc.stdout, proc.stderr):
+            if pipe:
+                try: pipe.close()
+                except OSError: pass
+        try: proc.wait(timeout=1)
+        except subprocess.TimeoutExpired: pass
+        return stdout, stderr
+
+
+def run(cmd, timeout=None):
+    timeout=_quality_timeout(timeout)
+    popen_kw={'cwd':ROOT,'stdout':subprocess.PIPE,'stderr':subprocess.PIPE,'text':True,'encoding':'utf8','errors':'replace'}
+    if os.name == 'nt':
+        popen_kw['creationflags']=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+    else:
+        popen_kw['start_new_session']=True
+    proc=subprocess.Popen(cmd, **popen_kw)
+    job=_windows_job_handle(proc)
+    try:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+            return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+        except subprocess.TimeoutExpired:
+            _terminate_process_tree(proc, job)
+            stdout, stderr = _drain_output(proc)
+            detail=f'TIMEOUT after {timeout}s while running {cmd!r}'
+            return subprocess.CompletedProcess(cmd, 124, stdout, (stderr+'\n'+detail).strip())
+    finally:
+        _close_windows_job(job)
 
 def changed_markdown(base=None):
     names=set()
@@ -148,7 +280,15 @@ def research_report(out:Path):
         except Exception as ex: index_errors.append(f'{p.relative_to(ROOT)}: invalid JSON: {ex}')
     legacy=[]
     for prep in sorted((ROOT/'research').glob('PREP-*/01_案例初筛.csv')):
-        adapted=adapt_prep_csv(prep.relative_to(ROOT)); legacy.append({'path':str(prep.relative_to(ROOT)),'rows':len(adapted['rows']),'errors':adapted['errors'],'eligibility_inferred':adapted['eligibility_inferred']}); index_errors.extend(adapted['errors']); index_objects.append(adapted['index']); index_errors.extend(f'{prep.relative_to(ROOT)}: {x}' for x in check(adapted['index'],ROOT))
+        rel=prep.relative_to(ROOT)
+        try:
+            adapted=adapt_prep_csv(rel)
+        except Exception as ex:
+            message=f'{rel}: adapter failed: {type(ex).__name__}: {ex}'
+            legacy.append({'path':str(rel),'rows':0,'errors':[message],'eligibility_inferred':False})
+            index_errors.append(message)
+            continue
+        legacy.append({'path':str(rel),'rows':len(adapted['rows']),'errors':adapted['errors'],'eligibility_inferred':adapted['eligibility_inferred']}); index_errors.extend(adapted['errors']); index_objects.append(adapted['index']); index_errors.extend(f'{rel}: {x}' for x in check(adapted['index'],ROOT))
     evidence_errors=index_errors+migration_errors
     add('RCI-04','Evidence schema, IDs, source/hash and citation integrity','ERROR' if evidence_errors else 'PASS',f'{len(index_paths)} migrated structured indexes; {len(legacy)} legacy CSV adapters validated without inferring missing data.',evidence_errors,'Schema/reference/hash checks on structured indexes; evidence authenticity remains manual')
     cases_present=bool(index_paths)

@@ -26,7 +26,10 @@
       ],
       "tests": [
         "research/validation/test_quality.py",
-        "engineering/regression.py"
+        "engineering/regression.py",
+        "engineering/regression_provenance_test.py",
+        "engineering/regression_timeout_test.py",
+        "engineering/autonomous_admission_test.py"
       ],
       "ci": "engineering/regression.py",
       "automated": "mapped rules, formulas, boundary replays and Unknown behavior",

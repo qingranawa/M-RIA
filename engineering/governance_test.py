@@ -17,18 +17,40 @@ from engineering import governance_check as g
 # moves their live authority. Pin the independently verified pre-migration tree,
 # rather than quietly replacing old-path cases with new-path cases.
 _LEGACY_FIXTURE_SOURCE = '7ea838df9e59918dd9223bcfff769af8d5b1cf28'
+_LEGACY_FIXTURE_CACHE = None
+_LEGACY_REGISTRY_CACHE = None
+_GIT_FIXTURE_TEMPLATES = {}
+
+
+def _clone_fixture_tree(source, dest):
+    shutil.copytree(source, dest, dirs_exist_ok=True, symlinks=True)
+
+
+def _cached_git_fixture(key, builder):
+    cached = _GIT_FIXTURE_TEMPLATES.get(key)
+    if cached is None:
+        holder = tempfile.TemporaryDirectory()
+        builder(Path(holder.name))
+        cached = holder
+        _GIT_FIXTURE_TEMPLATES[key] = holder
+    return Path(cached.name)
 
 
 def _copy_legacy_fixture(root):
+    global _LEGACY_FIXTURE_CACHE
     import io
     import tarfile
-    payload = g._gate_git(g.ROOT, 'archive', '--format=tar', _LEGACY_FIXTURE_SOURCE,
-                          'docs', 'modules', 'proposals', 'reviews', 'standards')
-    with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
-        archive.extractall(root, filter='data')
-    for name in ('series.md', 'proposals.md'):
-        (root / 'docs/governance' / name).write_bytes(
-            g._gate_git(g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/{name}'))
+    if _LEGACY_FIXTURE_CACHE is None:
+        holder = tempfile.TemporaryDirectory()
+        payload = g._gate_git(g.ROOT, 'archive', '--format=tar', _LEGACY_FIXTURE_SOURCE,
+                              'docs', 'modules', 'proposals', 'reviews', 'standards')
+        with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+            archive.extractall(holder.name, filter='data')
+        for name in ('series.md', 'proposals.md'):
+            (Path(holder.name) / 'docs/governance' / name).write_bytes(
+                g._gate_git(g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/{name}'))
+        _LEGACY_FIXTURE_CACHE = holder
+    _clone_fixture_tree(_LEGACY_FIXTURE_CACHE.name, root)
 
 
 def _legacy_module_indexes(data):
@@ -41,8 +63,11 @@ def _legacy_module_indexes(data):
 
 
 def _legacy_fixture_registry():
-    return _legacy_module_indexes(json.loads(g._gate_git(
-        g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/governance_registry.json')))
+    global _LEGACY_REGISTRY_CACHE
+    if _LEGACY_REGISTRY_CACHE is None:
+        _LEGACY_REGISTRY_CACHE = _legacy_module_indexes(json.loads(g._gate_git(
+            g.ROOT, 'show', f'{_LEGACY_FIXTURE_SOURCE}:governance/governance_registry.json')))
+    return copy.deepcopy(_LEGACY_REGISTRY_CACHE)
 
 
 class GovernanceTest(unittest.TestCase):
@@ -1315,21 +1340,38 @@ class GovernanceDocumentationGateTest(unittest.TestCase):
     OTHER = 'docs/governance/development.md'
     FROZEN = 'standards/example.md'
 
+    @classmethod
+    def setUpClass(cls):
+        def build(root):
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, encoding='utf-8').strip()
+            def write(path, text):
+                target = root / path
+                target.parent.mkdir(exist_ok=True, parents=True)
+                target.write_text(text, encoding='utf-8')
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.name', 'Fixture')
+            git('config', 'user.email', 'fixture@example.invalid')
+            git('config', 'commit.gpgsign', 'false')
+            git('config', 'core.autocrlf', 'false')
+            git('config', 'gc.auto', '0')
+            write(cls.DOC, '# 治理\n\n## 1. 通则\n')
+            write(cls.OTHER, '# 研发\n\n[正文](../governance.md#1-通则)\n')
+            write(cls.FROZEN, '# Frozen\n')
+            for workflow in ('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'):
+                write('.github/workflows/' + workflow, '# trusted workflow fixture\n')
+            git('add', '.')
+            git('commit', '-qm', 'fixture update')
+            cls._template_base = git('rev-parse', 'HEAD')
+            git('switch', '-qc', 'governance/integration')
+        cls._template_root = _cached_git_fixture('documentation-gate', build)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        _clone_fixture_tree(self._template_root, self.temp.name)
         self.root = Path(self.temp.name)
-        self.git('init', '-q', '-b', 'main')
-        self.git('config', 'user.name', 'Fixture')
-        self.git('config', 'user.email', 'fixture@example.invalid')
-        self.git('config', 'commit.gpgsign', 'false')
-        self.write(self.DOC, '# 治理\n\n## 1. 通则\n')
-        self.write(self.OTHER, '# 研发\n\n[正文](../governance.md#1-通则)\n')
-        self.write(self.FROZEN, '# Frozen\n')
-        for workflow in ('acceptance.yml', 'docs.yml', 'research.yml', 'governance-documentation.yml'):
-            self.write('.github/workflows/' + workflow, '# trusted workflow fixture\n')
-        self.base = self.commit()
-        self.git('switch', '-qc', 'governance/integration')
+        self.base = self._template_base
         self.repo = {'id': 7, 'full_name': 'fixture/project'}
 
     def git(self, *args):
@@ -3353,23 +3395,37 @@ class JirrmRouteTest(unittest.TestCase):
     LEGACY = 'modules/IRRM/extensions/JIRRM/docs/legacy.md'
     OTHER = 'research/IRRM/unrelated.md'
 
+    @classmethod
+    def setUpClass(cls):
+        def build(root):
+            fixture = object.__new__(cls)
+            fixture.root = root
+            fixture.git('init','-q')
+            fixture.git('config','user.name','Synthetic fixture')
+            fixture.git('config','user.email','fixture@example.invalid')
+            fixture.git('config','commit.gpgsign','false')
+            fixture.git('config','core.autocrlf','false')
+            fixture.git('config','gc.auto','0')
+            fixture.git('commit','--allow-empty','-qm','shared')
+            cls._template_start = fixture.git('rev-parse','HEAD')
+            cls._template_research = fixture.change(cls._template_start, cls.LEGACY, 'legacy\n')
+            cls._template_public = fixture.change(cls._template_start, 'docs/approved.md', 'public\n')
+            cls._template_approval = fixture.change(cls._template_public, 'governance/decision.md', 'approved\n')
+            cls._template_synced = fixture.merged(cls._template_research, cls._template_approval, 'initial sync')
+            fixture.git('update-ref','refs/remotes/origin/main', cls._template_approval)
+        cls._template_root = _cached_git_fixture('jirrm-route', build)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        _clone_fixture_tree(self._template_root, tmp.name)
         self.root = Path(tmp.name)
-        self.git('init','-q')
-        self.git('config','user.name','Synthetic fixture')
-        self.git('config','user.email','fixture@example.invalid')
-        self.git('config','commit.gpgsign','false')
-        self.git('config','core.autocrlf','false')
-        self.git('commit','--allow-empty','-qm','shared')
-        self.start=self.git('rev-parse','HEAD')
-        self.research=self.change(self.start,self.LEGACY,'legacy\n')
-        self.public=self.change(self.start,'docs/approved.md','public\n')
-        self.approval=self.change(self.public,'governance/decision.md','approved\n')
-        self.synced=self.merged(self.research,self.approval,'initial sync')
+        self.start = self._template_start
+        self.research = self._template_research
+        self.public = self._template_public
+        self.approval = self._template_approval
+        self.synced = self._template_synced
         self.repo={'full_name':'fixture/test','id':123}
-        self.git('update-ref','refs/remotes/origin/main',self.approval)
 
     def git(self,*args):
         return subprocess.run(['git',*args],cwd=self.root,check=True,capture_output=True,

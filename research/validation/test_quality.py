@@ -1,8 +1,8 @@
-import copy, hashlib, json, tempfile, unittest
+import copy, hashlib, json, sys, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report
+from research.validation.quality import matrix_errors, coverage_errors, acceptance_report, changed_markdown, migration_register_errors, parameter_integrity_errors, docs_report, run
 
 ROOT=Path(__file__).resolve().parents[2]
 class QualityMatrixTests(unittest.TestCase):
@@ -337,5 +337,47 @@ class HistoricalReadingPairTests(unittest.TestCase):
         report = self.report(paths=(plain,))
         self.assertIn(plain, '\n'.join(self.errors(report, 'DCI-01')))
         self.assertIn('missing required section marker', '\n'.join(self.errors(report, 'DCI-08')))
+
+    def test_quality_run_completes_short_command(self):
+        result = run([sys.executable, '-c', 'print("quality-ok")'], timeout=10)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('quality-ok', result.stdout)
+
+    def test_quality_run_timeout_returns_error_without_hanging(self):
+        result = run([sys.executable, '-c', 'import time,sys; sys.stdout.write("partial"); sys.stdout.flush(); time.sleep(5)'], timeout=0.3)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('TIMEOUT', (result.stderr or '') + (result.stdout or ''))
+        self.assertIn('partial', result.stdout or '')
+
+    def test_quality_run_reaps_descendant_holding_pipes_after_parent_exit(self):
+        import os, time
+        descendant = r'''
+import subprocess, sys, time
+child = subprocess.Popen([sys.executable, "-c",
+    "import time,sys; sys.stdout.write('desc-out'); sys.stdout.flush(); time.sleep(8)"])
+open(sys.argv[1], "w", encoding="utf-8").write(str(child.pid))
+sys.stdout.write("partial-out")
+sys.stdout.flush()
+sys.exit(0)
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            pidfile = Path(temp) / 'descendant.pid'
+            started = time.perf_counter()
+            result = run([sys.executable, '-c', descendant, str(pidfile)], timeout=0.3)
+            elapsed = time.perf_counter() - started
+            self.assertLess(elapsed, 2.0, elapsed)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('TIMEOUT', (result.stderr or '') + (result.stdout or ''))
+            self.assertIn('partial-out', result.stdout or '')
+            pid = int(pidfile.read_text(encoding='utf-8'))
+            deadline = time.time() + 1.5
+            while time.time() < deadline:
+                try:
+                    os.kill(pid, 0)
+                except OSError:
+                    break
+                time.sleep(0.05)
+            else:
+                self.fail(f'descendant {pid} still alive')
 
 if __name__=='__main__': unittest.main()

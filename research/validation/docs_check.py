@@ -1,6 +1,6 @@
 """Documentation checks; deterministic local checks are blocking, web probes are advisory."""
 from __future__ import annotations
-import hashlib, json, os, re, stat, urllib.error, urllib.request, zipfile
+import fnmatch, hashlib, json, os, re, stat, subprocess, urllib.error, urllib.request, zipfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
@@ -210,7 +210,89 @@ def render_statistics(markdown: str, index: dict, required_names=()):
     return rendered,errors
 
 
+_BUNDLE_EXCLUDED_DIRS={'.git','research-ci','docs-ci','research-ci-local','docs-ci-local','ci-report',
+                       'private-data','real-cases','reviewer-identities','unblinded-data','acceptance-evidence'}
+_BUNDLE_EXCLUDED_DIR_GLOBS=('test-evidence-*',)
+
+
+def _gitignore_patterns(root):
+    path=root/'.gitignore'
+    if not path.is_file():
+        return []
+    patterns=[]
+    for raw in path.read_text(encoding='utf-8',errors='replace').splitlines():
+        line=raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        patterns.append(line)
+    return patterns
+
+
+def _gitignore_excludes(rel, patterns):
+    parts=rel.split('/')
+    candidates=[rel, parts[0], parts[0]+'/']
+    if len(parts)>1:
+        candidates.append('/'.join(parts[:-1])+'/')
+    for pattern in patterns:
+        anchored=pattern.startswith('/')
+        directory=pattern.endswith('/')
+        token=pattern[1:] if anchored else pattern
+        token=token[:-1] if directory else token
+        if not token:
+            continue
+        targets=parts[:1] if anchored else parts
+        if any(fnmatch.fnmatch(part, token) for part in targets):
+            return True
+        if fnmatch.fnmatch(rel, token) or fnmatch.fnmatch(rel, token+'/*'):
+            return True
+        if any(fnmatch.fnmatch(candidate, pattern.lstrip('/')) for candidate in candidates):
+            return True
+    return False
+
+
+def _excluded_bundle_dir(name):
+    return name in _BUNDLE_EXCLUDED_DIRS or any(fnmatch.fnmatch(name, glob) for glob in _BUNDLE_EXCLUDED_DIR_GLOBS)
+
+
+def _sensitive_bundle_path(rel, patterns):
+    parts=rel.split('/')
+    if any(_excluded_bundle_dir(part) for part in parts[:-1]):
+        return True
+    return _gitignore_excludes(rel, patterns)
+
+
+def _tracked_bundle_paths(root):
+    try:
+        probe=subprocess.run(['git','-C',str(root),'rev-parse','--is-inside-work-tree'],
+                             capture_output=True,text=True,timeout=15)
+        if probe.returncode or probe.stdout.strip()!='true':
+            return None
+        raw=subprocess.check_output(['git','-C',str(root),'ls-files','-z'],
+                                    stderr=subprocess.DEVNULL,timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    names=[]
+    for item in raw.split(b'\0'):
+        if not item:
+            continue
+        names.append(item.decode('utf-8'))
+    return names
+
+
 def _bundle_source_paths(root,out):
+    patterns=_gitignore_patterns(root)
+    tracked=_tracked_bundle_paths(root)
+    if tracked is not None:
+        for rel in tracked:
+            path=root/rel
+            if (rel=='document-manifest.json' or path.suffix.lower() not in {'.md','.json'}
+                    or _sensitive_bundle_path(rel, patterns) or not path.is_file() or path.is_symlink()):
+                continue
+            resolved=path.resolve()
+            if resolved==out or out in resolved.parents:
+                continue
+            yield rel, path
+        return
     excluded={'.git','research-ci','docs-ci','research-ci-local','docs-ci-local','ci-report'}
     def walk_error(error):
         raise error
@@ -219,14 +301,16 @@ def _bundle_source_paths(root,out):
         if directory==out:
             folders.clear()
             continue
-        folders[:]=[name for name in folders if name not in excluded and
+        folders[:]=[name for name in folders if name not in excluded and not _excluded_bundle_dir(name) and
                     directory/name!=out and not (directory/name).is_symlink()]
         for name in names:
             path=directory/name
             rel=path.relative_to(root).as_posix()
             # The root manifest is reserved for the freshly generated inventory.
-            if rel!='document-manifest.json' and path.suffix.lower() in {'.md','.json'}:
+            if (rel!='document-manifest.json' and path.suffix.lower() in {'.md','.json'}
+                    and not _sensitive_bundle_path(rel, patterns)):
                 yield rel,path
+
 
 
 def _read_bundle_source(path,root):

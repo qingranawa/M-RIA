@@ -51,10 +51,16 @@ def normative_sections():
             for indicator, anchor in sections.items()}
 
 
+def check(ok, message):
+    # Runtime validation stays active under python -O/-OO.
+    if not ok:
+        raise ValueError(message)
+
+
 def build():
     source = json.loads(SOURCE.read_text(encoding='utf-8'))
     diag = json.loads(DIAGNOSTIC.read_text(encoding='utf-8'))
-    assert len(source['rows']) == len(SPECS) == 19
+    check(len(source['rows']) == len(SPECS) == 19, 'Expected 19 Round 3 source rows')
     sections = normative_sections()
     rows=[]
     for summary in source['rows']:
@@ -85,16 +91,21 @@ def build():
 
 def validate(matrix):
     source=json.loads(SOURCE.read_text(encoding='utf-8'))
-    assert len(matrix['rows']) == 19
-    assert [r['id'] for r in matrix['rows']] == [r['id'] for r in source['rows']]
+    check(len(matrix['rows']) == 19, 'Expected 19 supplement rows')
+    check([r['id'] for r in matrix['rows']] == [r['id'] for r in source['rows']],
+          'Supplement indicator order does not match the Round 3 matrix')
     sections = normative_sections()
     for row, summary in zip(matrix['rows'], source['rows']):
-        assert row['research_summary'] == summary, f'research summary changed: {row["id"]}'
-        assert row['normative_reference'] == sections[row['id']]
-        assert all(row.get(k) for k in FIELDS), f'missing detail: {row["id"]}'
-        assert sum(row['availability_counts'].values()) == 9
-        assert row['public_measurement_level'] in {'direct_partial','proxy_only','authorized_only','not_located'}
-        assert all(x in {'public_partial','public_proxy','internal_authorized','human_judgment','currently_unreliable'} for x in row['classification'])
+        check(row['research_summary'] == summary, f'research summary changed: {row["id"]}')
+        check(row['normative_reference'] == sections[row['id']],
+              f'normative reference changed: {row["id"]}')
+        check(all(row.get(k) for k in FIELDS), f'missing detail: {row["id"]}')
+        check(sum(row['availability_counts'].values()) == 9,
+              f'availability counts must total 9: {row["id"]}')
+        check(row['public_measurement_level'] in {'direct_partial','proxy_only','authorized_only','not_located'},
+              f'invalid public measurement level: {row["id"]}')
+        check(all(x in {'public_partial','public_proxy','internal_authorized','human_judgment','currently_unreliable'} for x in row['classification']),
+              f'invalid classification: {row["id"]}')
     return True
 
 def markdown(matrix):
@@ -132,10 +143,15 @@ def main():
     matrix=build(); validate(matrix)
     if args.check:
         current=json.loads(OUT_JSON.read_text(encoding='utf-8'))
-        assert current==matrix
-        assert OUT_MD.read_text(encoding='utf-8')==markdown(matrix)
+        check(current==matrix, 'saved JSON supplement does not match regenerated matrix')
+        check(OUT_MD.read_text(encoding='utf-8')==markdown(matrix),
+              'saved Markdown supplement does not match regenerated matrix')
     else:
         OUT_JSON.write_text(json.dumps(matrix,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         OUT_MD.write_text(markdown(matrix),encoding='utf-8')
 
-if __name__=='__main__': main()
+if __name__=='__main__':
+    try:
+        main()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
