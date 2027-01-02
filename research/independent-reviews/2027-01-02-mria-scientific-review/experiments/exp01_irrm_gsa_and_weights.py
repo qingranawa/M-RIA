@@ -89,7 +89,7 @@ def part_a_weight_concentration() -> dict:
     s1_exact_iri7 = {c: float((w7[c] * w7[c]) / hhi7) for c in INDICATORS}
 
     with open(OUT_DIR / "exp01_weight_concentration.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()) + ["iri5_exact_sobol_S1", "iri7_exact_sobol_S1"])
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()) + ["iri5_exact_sobol_S1", "iri7_exact_sobol_S1"], lineterminator="\n")
         writer.writeheader()
         for r in rows:
             c = r["indicator"]
@@ -190,7 +190,7 @@ def part_b_gsa(rng: np.random.Generator) -> dict:
         })
 
     with open(OUT_DIR / "exp01_gsa_sobol_morris.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(gsa_rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=list(gsa_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(gsa_rows)
 
@@ -402,7 +402,7 @@ def part_e_counterexamples_and_unknown_phase(rng: np.random.Generator) -> dict:
         })
 
     with open(OUT_DIR / "exp01_unknown_phase_transition.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(phase_rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=list(phase_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(phase_rows)
 

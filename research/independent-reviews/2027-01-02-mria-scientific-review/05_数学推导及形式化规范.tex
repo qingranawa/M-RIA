@@ -52,9 +52,11 @@
 \end{itemize}
 \end{counterexample}
 
-\section{JIRRM 聚合缺陷、少数异议与相关性尾界}
+\section{多人审查等权联合区间（RP-001 Rev.3 §8.4）聚合、少数异议与相关性尾界}
 
-\begin{counterexample}[等权区间均值稀释少数严重异议（\texttt{exp02}）]
+勘误：本节反例针对 RP-001 Rev.3 §8.4 的审查员等权联合区间，不针对 RP-007 v0.3 JIRRM 的联合方案指数 $J=\sum_i w_iX_i/\sum_i w_i$ 及 MRC、INT。反例编号 \texttt{CE-JIRRM-*} 为历史标识，予以保留以便追溯。
+
+\begin{counterexample}[RP-001 §8.4 等权区间均值稀释少数严重异议（\texttt{exp02}）]
 设 $M=5$ 位评审员给出 $[78,78]\times 4$ 与 $[45,45]\times 1$，等权均值为 $\frac{357}{5} = 71.4 \ge 70$（$I=1$）；若 $4$ 人给出 $[80,80]$、$1$ 人标 $P_{01}=\mathrm{U}$ 得 $[48.75, 80]$，联合均值为 $\left[\frac{295}{4}, 80\right] = [73.75, 80]$（仍 $I=1$）。
 \end{counterexample}
 

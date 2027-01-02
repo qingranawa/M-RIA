@@ -174,7 +174,7 @@ def part_b_expost_causal_power_and_calibration(rng: np.random.Generator) -> dict
             })
 
     with open(OUT_DIR / "exp03_micro_org_mde.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(mde_rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=list(mde_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(mde_rows)
 
@@ -194,7 +194,7 @@ def part_b_expost_causal_power_and_calibration(rng: np.random.Generator) -> dict
             })
 
     with open(OUT_DIR / "exp03_zero_reports_fallacy.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(zero_report_rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=list(zero_report_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(zero_report_rows)
 
