@@ -1,0 +1,270 @@
+{
+  "experiment": "exp03_ricm_properties_and_expost_causal",
+  "seed": 20270102,
+  "validation_type": "理论证明 + 计算验证 + 模拟验证 + 构造案例验证（非真实实证验证）",
+  "part_a_ricm_properties": {
+    "property_A_contraction_200_trials": true,
+    "property_A_idempotence_200_trials": true,
+    "property_B_counterexample": {
+      "feasible_set": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "marginal_bounds": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "ricm_interval_output": [
+        0,
+        2
+      ],
+      "true_realizable_max_levels": [
+        2
+      ]
+    },
+    "property_B_1000_coupled_sets": {
+      "outer_lo_strictly_too_low_rate": 0.699,
+      "outer_hi_strictly_too_high_rate": 0.0,
+      "false_intermediate_or_endpoint_rate": 0.754,
+      "mean_excess_interval_width": 0.969
+    },
+    "property_C_axiomatic_uniqueness_of_max": {
+      "verified_on_2d_and_3d": true,
+      "admissible_functions_count": 1,
+      "implication": "Cumulative escalation (L1,L1)->L2 requires dropping Idempotence or adding an explicit interaction construct."
+    },
+    "property_D_union_bound_1000_trials": true,
+    "ordinal_averaging_rank_reversal": {
+      "A": [
+        "L0",
+        "L3"
+      ],
+      "B": [
+        "L2",
+        "L2"
+      ],
+      "encoding_linear_0123": {
+        "mean_A": "3/2",
+        "mean_B": "2",
+        "order": "A < B"
+      },
+      "encoding_monotone_01210": {
+        "mean_A": "5",
+        "mean_B": "2",
+        "order": "A > B"
+      },
+      "critical_threshold": "Any order-preserving map (0,1,2,c) with c > 4 reverses A and B."
+    }
+  },
+  "part_b_expost_causal_power_and_calibration": {
+    "micro_org_mde": [
+      {
+        "org_size_N": 20,
+        "baseline_rate_p0": 0.02,
+        "MDE_absolute_pp": 33.61,
+        "MDE_relative_multiplier": 17.8
+      },
+      {
+        "org_size_N": 20,
+        "baseline_rate_p0": 0.05,
+        "MDE_absolute_pp": 36.27,
+        "MDE_relative_multiplier": 8.25
+      },
+      {
+        "org_size_N": 20,
+        "baseline_rate_p0": 0.1,
+        "MDE_absolute_pp": 39.28,
+        "MDE_relative_multiplier": 4.93
+      },
+      {
+        "org_size_N": 20,
+        "baseline_rate_p0": 0.2,
+        "MDE_absolute_pp": 42.33,
+        "MDE_relative_multiplier": 3.12
+      },
+      {
+        "org_size_N": 50,
+        "baseline_rate_p0": 0.02,
+        "MDE_absolute_pp": 16.96,
+        "MDE_relative_multiplier": 9.48
+      },
+      {
+        "org_size_N": 50,
+        "baseline_rate_p0": 0.05,
+        "MDE_absolute_pp": 19.69,
+        "MDE_relative_multiplier": 4.94
+      },
+      {
+        "org_size_N": 50,
+        "baseline_rate_p0": 0.1,
+        "MDE_absolute_pp": 22.69,
+        "MDE_relative_multiplier": 3.27
+      },
+      {
+        "org_size_N": 50,
+        "baseline_rate_p0": 0.2,
+        "MDE_absolute_pp": 26.04,
+        "MDE_relative_multiplier": 2.3
+      },
+      {
+        "org_size_N": 200,
+        "baseline_rate_p0": 0.02,
+        "MDE_absolute_pp": 6.12,
+        "MDE_relative_multiplier": 4.06
+      },
+      {
+        "org_size_N": 200,
+        "baseline_rate_p0": 0.05,
+        "MDE_absolute_pp": 7.99,
+        "MDE_relative_multiplier": 2.6
+      },
+      {
+        "org_size_N": 200,
+        "baseline_rate_p0": 0.1,
+        "MDE_absolute_pp": 9.97,
+        "MDE_relative_multiplier": 2.0
+      },
+      {
+        "org_size_N": 200,
+        "baseline_rate_p0": 0.2,
+        "MDE_absolute_pp": 12.27,
+        "MDE_relative_multiplier": 1.61
+      },
+      {
+        "org_size_N": 1000,
+        "baseline_rate_p0": 0.02,
+        "MDE_absolute_pp": 2.16,
+        "MDE_relative_multiplier": 2.08
+      },
+      {
+        "org_size_N": 1000,
+        "baseline_rate_p0": 0.05,
+        "MDE_absolute_pp": 3.1,
+        "MDE_relative_multiplier": 1.62
+      },
+      {
+        "org_size_N": 1000,
+        "baseline_rate_p0": 0.1,
+        "MDE_absolute_pp": 4.07,
+        "MDE_relative_multiplier": 1.41
+      },
+      {
+        "org_size_N": 1000,
+        "baseline_rate_p0": 0.2,
+        "MDE_absolute_pp": 5.24,
+        "MDE_relative_multiplier": 1.26
+      }
+    ],
+    "zero_reports_fallacy": [
+      {
+        "org_size_N": 20,
+        "detection_prob_q": 0.1,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 100.0
+      },
+      {
+        "org_size_N": 20,
+        "detection_prob_q": 0.25,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 55.64
+      },
+      {
+        "org_size_N": 20,
+        "detection_prob_q": 0.5,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 27.82
+      },
+      {
+        "org_size_N": 20,
+        "detection_prob_q": 1.0,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 13.91
+      },
+      {
+        "org_size_N": 50,
+        "detection_prob_q": 0.1,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 58.16
+      },
+      {
+        "org_size_N": 50,
+        "detection_prob_q": 0.25,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 23.26
+      },
+      {
+        "org_size_N": 50,
+        "detection_prob_q": 0.5,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 11.63
+      },
+      {
+        "org_size_N": 50,
+        "detection_prob_q": 1.0,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 5.82
+      },
+      {
+        "org_size_N": 200,
+        "detection_prob_q": 0.1,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 14.87
+      },
+      {
+        "org_size_N": 200,
+        "detection_prob_q": 0.25,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 5.95
+      },
+      {
+        "org_size_N": 200,
+        "detection_prob_q": 0.5,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 2.97
+      },
+      {
+        "org_size_N": 200,
+        "detection_prob_q": 1.0,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 1.49
+      },
+      {
+        "org_size_N": 1000,
+        "detection_prob_q": 0.1,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 2.99
+      },
+      {
+        "org_size_N": 1000,
+        "detection_prob_q": 0.25,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 1.2
+      },
+      {
+        "org_size_N": 1000,
+        "detection_prob_q": 0.5,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 0.6
+      },
+      {
+        "org_size_N": 1000,
+        "detection_prob_q": 1.0,
+        "observed_0_reports_95pct_upper_bound_on_true_harm_pct": 0.3
+      }
+    ],
+    "exante_expost_calibration": {
+      "n_sim": 10000,
+      "calibrated_BOUNDED": {
+        "coverage_vs_true": 0.9848,
+        "coverage_vs_noisy_expost_N50": 0.8447,
+        "mean_width": 0.2303,
+        "winkler_score_vs_true": 0.2356,
+        "winkler_score_vs_noisy_expost": 0.3575
+      },
+      "overconfident_BOUNDED": {
+        "coverage_vs_true": 0.5788,
+        "coverage_vs_noisy_expost_N50": 0.3735,
+        "mean_width": 0.0788,
+        "winkler_score_vs_true": 0.315,
+        "winkler_score_vs_noisy_expost": 0.7723
+      }
+    }
+  }
+}

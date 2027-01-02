@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[UTF8]{ctex}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.4cm}
+
+\newtheorem{definition}{定义}
+\newtheorem{theorem}{定理}
+\newtheorem{proposition}{命题}
+\newtheorem{counterexample}{反例}
+\newtheorem{remark}{注记}
+
+\title{M-RIA 科学理论独立复核：数学推导及形式化规范}
+\author{M-RIA 独立理论复核研究组（只读核验，非正式发布）}
+\date{2027年1月2日（UTC+8）}
+
+\begin{document}
+\maketitle
+
+\section{IRRM 形式化结构与精确权重集中度定理}
+
+\begin{definition}[IRRM 区间评分与词典式半非补偿门禁]
+设指标集 $\mathcal{I}_5$（$|\mathcal{I}_5|=11$，组权重 $P=25, S=15, N=20, C=10, R=10$，总和 $80$）与 $\mathcal{I}_7 = \mathcal{I}_5 \cup \{E_{01..04}, F_{01..04}\}$（$|\mathcal{I}_7|=19$，新增 $E=15, F=5$，总和 $100$）。每项指标 $j$ 的取值为 $x_j \in \{0,1,2,3,4,\mathrm{U}\}$，映射为闭区间
+\[
+\iota(x_j) = \begin{cases} [x_j, x_j], & x_j \in \{0,1,2,3,4\}, \\ [0, 4], & x_j = \mathrm{U}. \end{cases}
+\]
+归一化权重 $w_j^{(5)} \in \mathbb{Q}_{>0}$ 满足 $\sum_{j \in \mathcal{I}_5} w_j^{(5)} = 1$，则区间综合分定义为
+\[
+\mathrm{IRI5}(x) = [L_5(x), U_5(x)] = \left[25 \sum_{j \in \mathcal{I}_5} w_j^{(5)} \underline{\iota}(x_j),\; 25 \sum_{j \in \mathcal{I}_5} w_j^{(5)} \overline{\iota}(x_j)\right].
+\]
+在阈值 $T=70$ 下，综合分门禁 $I \in \{-1, 0, 1\}$ 定义为：$L \ge 70 \Rightarrow I=1$；$U < 70 \Rightarrow I=0$；$L < 70 \le U \Rightarrow I=-1$。联合硬门禁 $(H, K, I, F_s, V)$ 按词典式优先序输出 $G_1 \in \{A,B,C,D,E\}$。
+\end{definition}
+
+\begin{theorem}[P01 隐性方差支配与有效指标数坍缩]
+在等方差独立评分假设 $\mathrm{Var}(X_j)=\sigma^2$ 下：
+\begin{enumerate}
+  \item 对 $\mathrm{IRI5}$，精确 Herfindahl--Hirschman 指数为
+  \[
+  \mathrm{HHI}_5 = \sum_{j \in \mathcal{I}_5} \left(w_j^{(5)}\right)^2 = \left(\frac{5}{16}\right)^2 + 4\left(\frac{3}{64}\right)^2 + 2\left(\frac{1}{8}\right)^2 + 4\left(\frac{1}{16}\right)^2 = \frac{157}{1024} \approx 0.15332,
+  \]
+  有效指标数 $N_{\mathrm{eff}}^{(5)} = \frac{1024}{157} \approx 6.522 < 11$，单指标 $P_{01}$ 独占总方差的 $\frac{(5/16)^2}{157/1024} = \frac{100}{157} \approx 63.694\%$。
+  \item 对 $\mathrm{IRI7}$，$\mathrm{HHI}_7 = \frac{167}{1600} = 0.104375$，$N_{\mathrm{eff}}^{(7)} = \frac{1600}{167} \approx 9.581 < 19$，$P_{01}$ 独占总方差的 $\frac{100}{167} \approx 59.880\%$，且单点杠杆比 $w_{P_{01}}^{(7)}/w_{F_{01}}^{(7)} = 20$。
+\end{enumerate}
+\end{theorem}
+
+\begin{counterexample}[IRRM 边界与逻辑张力精确反例（\texttt{exp01} 精确有理数验证）]
+\begin{itemize}
+  \item \textbf{CE-IRRM-01（高分门禁否决）}：$P_{01}=N_{01}=N_{02}=4$，其余 8 项为 $3$，则 $\mathrm{IRI5} = \frac{1375}{16} = 85.9375 \ge 70$（$I=1$），但 $K_{02}=0 \Rightarrow G_1 = E$。
+  \item \textbf{CE-IRRM-02a/02b（IRI5/IRI7 双向跨阈分歧）}：存在配置使 $\mathrm{IRI5} = \frac{2225}{32} = 69.53125 < 70$ 而 $\mathrm{IRI7} = \frac{1155}{16} = 72.1875 \ge 70$；亦存在配置使 $\mathrm{IRI5} = 75 \ge 70$ 而 $\mathrm{IRI7} = 65 < 70$。
+  \item \textbf{CE-IRRM-03（单 $P_{01}=\mathrm{U}$ 宽区间挂起）}：仅 $P_{01}=\mathrm{U}$ 即产生 $\mathrm{IRI5} = \left[\frac{825}{16}, \frac{1325}{16}\right] = [51.5625, 82.8125]$（宽度 $31.25$），迫使 $I=-1 \Rightarrow G_1=C$。
+\end{itemize}
+\end{counterexample}
+
+\section{JIRRM 聚合缺陷、少数异议与相关性尾界}
+
+\begin{counterexample}[等权区间均值稀释少数严重异议（\texttt{exp02}）]
+设 $M=5$ 位评审员给出 $[78,78]\times 4$ 与 $[45,45]\times 1$，等权均值为 $\frac{357}{5} = 71.4 \ge 70$（$I=1$）；若 $4$ 人给出 $[80,80]$、$1$ 人标 $P_{01}=\mathrm{U}$ 得 $[48.75, 80]$，联合均值为 $\left[\frac{295}{4}, 80\right] = [73.75, 80]$（仍 $I=1$）。
+\end{counterexample}
+
+\begin{theorem}[R-IRRM-001 A1 精确线性规划尾界与共模相关膨胀]
+设 $n$ 位评审员的错误指示变量 $E_1,\dots,E_n \in \{0,1\}$ 满足边际错误率 $\mathbb{P}(E_i=1)=p$，令 $N=\sum_{i=1}^n E_i$。不作独立性假设时，对任意 $1 \le k \le n$，
+\[
+\max\left(0, \frac{np - k + 1}{n - k + 1}\right) \le \mathbb{P}(N \ge k) \le \min\left(1, \frac{np}{k}\right),
+\]
+且上下界均紧（可由显式联合分布达到）。在 Beta--Binomial 共模相关模型（相关系数 $\rho=0.5, p=0.10, n=5, k=3$）下，多数错误率达 $0.08424$，为 i.i.d.\ 二项值 $0.00856$ 的 $9.84$ 倍（A1 上界为 $0.16667$，即 $19.47$ 倍）。
+\end{theorem}
+
+\section{RICM-1 数学性质 A--D 与事后因果检测界}
+
+\begin{theorem}[RICM-1 性质 C：公理化唯一性与累积升级不可兼容性]
+设有限全序后果格 $\mathcal{L} = \{0,1,2,3\}$，聚合算子 $F: \mathcal{L}^m \to \mathcal{L}$ 若同时满足：
+(1) 单调性：$x \le y \Rightarrow F(x) \le F(y)$；
+(2) 幂等性：$F(c,\dots,c)=c$；
+(3) 支配性：$F(x) \ge \max_i x_i$；
+则对所有 $x \in \mathcal{L}^m$ 必有 $F(x) = \max_i x_i$。
+\end{theorem}
+\begin{proof}
+对任意 $x \in \mathcal{L}^m$，令 $c = \max_i x_i$。由支配性得 $F(x) \ge c$；另一方面 $x \le (c,\dots,c)$，由单调性与幂等性得 $F(x) \le F(c,\dots,c) = c$。故 $F(x)=c=\max_i x_i$ 唯一成立。由此立得：若要求累积升级（如 $F(1,1)=2$），必与幂等性 $F(1,1)=1$ 矛盾。
+\end{proof}
+
+\begin{counterexample}[性质 B 耦合外包络松弛与序数均值排序反转（\texttt{exp03}）]
+(1) 耦合可行集 $S=\{(0,2),(2,0)\}$ 的边际投影为 $[0,2]\times[0,2]$，边际 $\max$ 区间输出 $[0,2]$，而真实可达 $\max$ 集合仅为 $\{2\}$。
+(2) 对序数轮廓 $A=(L_0,L_3)$ 与 $B=(L_2,L_2)$，保序映射 $(0,1,2,c)$ 在 $c=3$ 时得 $\bar{A}=1.5 < \bar{B}=2$，而在任意 $c>4$（如 $c=10$）时反转为 $\bar{A}=5 > \bar{B}=2$。
+\end{counterexample}
+
+\begin{proposition}[“零投诉 $\neq$ 零影响”精确 Clopper--Pearson 上界]
+设微型组织规模为 $N$，真实受害率为 $r \in [0,1]$，成员检出/上报概率为 $q_{\mathrm{det}} \in (0,1]$。观测到 $0$ 起报告时，真实受害率的 $1-\alpha$ 精确上界为
+\[
+r_{\max}(N, q_{\mathrm{det}}, \alpha) = \min\left(1, \frac{1 - \alpha^{1/N}}{q_{\mathrm{det}}}\right).
+\]
+当 $\alpha=0.05, N=50, q_{\mathrm{det}}=0.25$ 时，$r_{\max} = 23.26\%$。
+\end{proposition}
+
+\section{跨模型状态保持态射（RICM $\to$ IRRM $\to$ JIRRM）}
+定义状态保持态射 $\Phi: \Sigma_{\mathrm{RICM}} \to \mathcal{I}_{\mathrm{IRRM}} \times \mathcal{G}_{\mathrm{IRRM}}$：
+\[
+\begin{aligned}
+\Phi(\mathrm{KNOWN}(v)) &= ([v,v], \text{pass}), &
+\Phi(\mathrm{BOUNDED}([a,b])) &= ([a,b], \text{pass}), \\
+\Phi(\mathrm{UNKNOWN}) &= ([0,4], \text{check}), &
+\Phi(\mathrm{CONFLICT}([a,b])) &= ([a,b], K_{03}\leftarrow -1),
+\end{aligned}
+\]
+并对 $\mathrm{NA}$ 执行所属组内权重重归一化、对 $\mathrm{OUT\_OF\_SCOPE}$ 触发 $H$ 范围审查而非填 $0$。在 $10{,}000$ 次跨模型模拟中（\texttt{exp04}），$\Phi$ 将 $\mathrm{IRI5}$ 平均区间宽度降低 $37.42\%$、不可判定率降低 $17.92$ 个百分点，并对 $\mathrm{CONFLICT}$ 实现 $100\%$ 门禁拦截。
+
+\end{document}

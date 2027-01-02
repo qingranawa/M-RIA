@@ -1,0 +1,87 @@
+{
+  "schema": "mria-independent-review-experiments-v1",
+  "seed": 20270102,
+  "generated_at_cst": "2027-01-02 20:29:26 UTC+8",
+  "python_version": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "validation_boundary": "仅包含理论证明、计算验证、模拟验证与构造案例验证；不包含真实案件、独立人类评审员或真实实证验证。",
+  "total_elapsed_sec": 2.638,
+  "scripts": [
+    {
+      "script": "exp01_irrm_gsa_and_weights.py",
+      "sha256": "e0eea8f5ba16336956cfaf0f912b403e1b5bd65bd098148bb748f19a23045865",
+      "exit_code": 0,
+      "elapsed_sec": 0.603
+    },
+    {
+      "script": "exp02_jirrm_aggregation_and_dissent.py",
+      "sha256": "e49889d49a117443668f17724f6cb69cce468994108d74a25c03cc25b72eadbc",
+      "exit_code": 0,
+      "elapsed_sec": 0.299
+    },
+    {
+      "script": "exp03_ricm_properties_and_expost_causal.py",
+      "sha256": "499d835ff75bc864714895abb045da865718306b576798c5a3a10d5d2a0b35f4",
+      "exit_code": 0,
+      "elapsed_sec": 1.22
+    },
+    {
+      "script": "exp04_cross_model_unification.py",
+      "sha256": "9cd6e61b813639452a52171200c93f1cce7a0b4b13c6a57c7693a7360e7c34fb",
+      "exit_code": 0,
+      "elapsed_sec": 0.515
+    }
+  ],
+  "outputs": [
+    {
+      "file": "outputs/exp01_gsa_sobol_morris.csv",
+      "bytes": 1342,
+      "sha256": "67796da2d137c43ea6a75155e633fa7b1d58abe6d6286171bccede4beb622828"
+    },
+    {
+      "file": "outputs/exp01_summary.json",
+      "bytes": 15237,
+      "sha256": "362c69838916cc4ef4425fb58c467c662f6dcb7ed298783eba3d4457301750cc"
+    },
+    {
+      "file": "outputs/exp01_unknown_phase_transition.csv",
+      "bytes": 447,
+      "sha256": "9863732df490c2e637110deb6e13c1693b9f47f6c8c0d73b64ebc177dad2c79a"
+    },
+    {
+      "file": "outputs/exp01_weight_concentration.csv",
+      "bytes": 1178,
+      "sha256": "79e665e7979a0a0979bf251d925b4f7ad07adb919dc979e29e3d0ca7ef4c4474"
+    },
+    {
+      "file": "outputs/exp02_correlated_reviewer_bounds.csv",
+      "bytes": 2180,
+      "sha256": "b9cf0474092246eb71014f72702ae6c16246dc2d476e2c14fa384e3763d5a86f"
+    },
+    {
+      "file": "outputs/exp02_summary.json",
+      "bytes": 20429,
+      "sha256": "4355e8cd6c00b9ea8876903ac8d8e25d512d0f924e88796ea84cce85c64b82d6"
+    },
+    {
+      "file": "outputs/exp03_micro_org_mde.csv",
+      "bytes": 382,
+      "sha256": "eb23cd537f842b1210a383076a68887e3ba7c5c1538f6aa1baa5d397efa73408"
+    },
+    {
+      "file": "outputs/exp03_summary.json",
+      "bytes": 7181,
+      "sha256": "646b95b4f3eea20fe3bfc8c734bec68b299470e03b7f48207d6bbe99bcb70991"
+    },
+    {
+      "file": "outputs/exp03_zero_reports_fallacy.csv",
+      "bytes": 312,
+      "sha256": "c65a48a97a855d1a11bbefcf930c4abfb9189232e08fa09474f0063e5d5d6ce0"
+    },
+    {
+      "file": "outputs/exp04_summary.json",
+      "bytes": 1551,
+      "sha256": "19978fba051b8d4313dba82623861a9a5409c1fc7b7e04f1b3c41a0840490730"
+    }
+  ]
+}

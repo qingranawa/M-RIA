@@ -32,11 +32,24 @@ git config --local user.email github@qingran.vip
 
 跨模块候选若锁定独立研发分支的 Git 对象，普通全引用克隆可取得该历史；非浅单分支克隆仍可能缺件。以候选锁登记的提交、路径、文件模式、blob 和 SHA-256 为准，从本仓官方远端补取精确提交，不使用随分支更新的源码替代，也不自动重写锁。
 
-JR02 v0.6 工程候选的共享准入源来自 JIRRM 固定基线，共享账本来自已合入 ENG/dev 的 #223。以下命令从已检出的候选仓库根目录执行（macOS、Linux 或 Windows Git Bash）：
+JR02 v0.6 工程候选脚本位于 `JIRRM/dev` 分支（由 PR #239 合并至提交 `6a270b39c69397914a97a475a97ff046db6049ba`），**不存在于 `main` 分支**（`main` 中 `research/JIRRM/proposals/R-JR02-001/` 仅包含 `v0.1/`）。其共享准入源来自 JIRRM 固定基线，共享账本来自已合入 `ENG/dev` 的 #223。
+
+请严格区分“**检出固定候选工作树**”与“**补取共享依赖 Git 对象**”，先基于已核验候选提交创建独立工作树，再在其根目录执行校验（macOS、Linux 或 Windows Git Bash；如后续更换候选，应同步更新固定提交 SHA）：
 
 ```sh
-git remote get-url origin  # 核对为 qingranawa/M-RIA 官方仓库
-git fetch --no-tags origin fc1c6e6cc68625f0ae7f9e29de25a17e8fa29b57
+git remote get-url origin  # 核对为 qingran-meow/M-RIA（原 qingranawa/M-RIA 301 重定向）官方仓库
+
+# 1. 检出固定候选提交的独立工作树（来自 JIRRM/dev，避免直接追踪变动分支）
+git fetch --no-tags origin 6a270b39c69397914a97a475a97ff046db6049ba
+git worktree add --detach ../wt-jr02-v06 6a270b39c69397914a97a475a97ff046db6049ba
+cd ../wt-jr02-v06
+
+# 2. 核对目标候选脚本在当前工作树中存在
+test -f research/JIRRM/proposals/R-JR02-001/v0.6/verify_dual_objects.py
+test -f research/JIRRM/proposals/R-JR02-001/v0.6/check_candidate.py
+
+# 3. 补取共享依赖 Git 对象并执行双对象与候选校验
+git fetch --no-tags origin fc1c6e6cc68625f0ae7f9e29de25a17e8fa29b57 0612dd7b8b3f820ead9b2db212092ed297c755eb
 git ls-tree fc1c6e6cc68625f0ae7f9e29de25a17e8fa29b57 -- engineering/autonomous_research.py
 python -B research/JIRRM/proposals/R-JR02-001/v0.6/verify_dual_objects.py
 python -B -OO research/JIRRM/proposals/R-JR02-001/v0.6/verify_dual_objects.py
